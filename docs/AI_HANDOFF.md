@@ -1,3 +1,12 @@
+## 2026-11-29 — V10 工項族 C# 移植及部署前建置驗證
+
+研究分支 `research/bid-identity-quantity-20261128`，基線 `3d52f92`，程式提交 [4caff922](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/commit/4caff922f7fdb456b160fe44cebd7cb900628558)。使用者已確認最終需部署至伺服器，但未指定主機、網域、存取方式或授權實際上線。此輪不部署、不變更正式系統。
+
+- 更新 `崴正/Services/Research/BidCandidatePreviewService.cs`：移植凍結 Python V1 35、V2 24、V6 22及V7六條明示子類規則，共87條名稱/單位規則，保留上下位、複合工項與組成證據及身分狀態；不使用合成後綴作分類。仍是隔離候選服務，未註冊DI或接入API；C#未完全等價於Python所有主檔/數量審查（例如校對標單範圍），全844列一致性未測。數量預覽只限結構體鋼筋/混凝土，原主檔守門及CanPublish=false保留；鋼骨僅身分。
+- 更新 `tests/BidCandidateContract/Program.cs` 及 `.github/workflows/research-candidate-contract.yml`，新增26項（兩用途各13）候選/複合證據/歧義與非主材混凝土預覽守門契約，並加入完整Web Release publish、原WorkbookParserTests、Vue type-check/build、Compose config（假連線字串，不接真實DB）。實際 [Run 46177729083](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46177729083)，contract job 141080126963 completed/success，logs ALL 68 CHECKS PASSED。release-build job 141080126694：in_progress/尚無結果；Publish full backend: completed/success；Existing workbook parser regression: completed/success；Build Vue production assets: in_progress/尚無結果；Validate Compose configuration without real credentials: pending/尚無結果。以上為本次提交交接時觀察結果，未確認的步驟不得視為通過。
+- 既有部署檔 `compose.yaml`、`崴正/Dockerfile`、`frontend/Dockerfile`、`frontend/nginx.conf` 可沿用，Nginx同源/api轉發至backend:8080、前端映射8081:80、DB連線由環境變數DB_CONNECTION_STRING供應。現行Program.cs缺少完整Authentication/Authorization中介軟體，Swagger正式環境也開放，ForwardedHeaders信任清單清除，Compose前端綁所有介面；不得直接暴露公網。應先完成存取控制、可信代理/HTTPS、權限回歸、環境隔離、備份及可回滾發布；確認主機/網路後再決定具體部署方案。尚未測Docker映像建置、容器啟動、實際API或DB連線。未上傳企業資料、未修改正式DB/Migration、共享分支/main/PR#4或估算範圍，外部補樣0。
+- 下一步：確認release-build實際結果；在私有本機環境完成844列跨語言重播，驗證正式後端唯讀候選接點及權限隔離、Docker測試環境與資料庫回滾，之後再建立固定commit的可部署版本。真實標單核定/獨立盲測仍不足。
+
 ## 2026-11-28 — V9 隔離 C# 候選契約與 .NET 10 CI
 
 研究分支 `research/bid-identity-quantity-20261128`，基線 `67d27a0`，程式提交 [f1eff51](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/commit/f1eff51e7b37802180c83bf5655b169f1f27c382)。新增 `崴正/Services/Research/BidCandidatePreviewService.cs`（WorkItemClassifier、ProjectTypeRuleProvider、MaterialCandidateResolver、QuantityEligibilityPolicy、BidCandidatePreviewService）、`tests/BidCandidateContract/BidCandidateContract.csproj`、`tests/BidCandidateContract/Program.cs`、`.github/workflows/research-candidate-contract.yml`。此為基礎純C#候選契約，非 V1–V8 全工項字典移植；不註冊 DI、不變更既有服務、不暴露 API、不讀寫 DB。候選結果 CanPublish 固定 false。
