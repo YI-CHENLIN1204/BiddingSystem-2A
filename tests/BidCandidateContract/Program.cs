@@ -23,4 +23,19 @@ try {service.EvaluateDocument(new[]{R("鋼筋"),R("鋼筋",doc:"other")});throw 
 try {new BidCandidatePreviewService(snapshot.Append(new(9,"鋼筋","kg",true,true,1)));throw new Exception("accepted ambiguous master");}catch(ArgumentException){Check(true,"ambiguous master rejected");}
 try {new BidCandidatePreviewService(snapshot.Where(s=>s.Id!=2));throw new Exception("accepted missing master");}catch(ArgumentException){Check(true,"missing master rejected");}
 Check(service.Evaluate(R("鋼筋","噸",decimal.MaxValue)).Reason=="QUANTITY_OVERFLOW","overflow guarded");
+// Additional catalog contracts: expected identities do not constitute engineering truth.
+foreach(var t in new[]{"住宅","廠房"}){
+    foreach(var (n,u,want) in new (string,string,string)[]{
+        ("抽水電費","月","臨時水電及設備"),("施工電梯","式","施工機具及運輸服務"),
+        ("防雷避雷針","式","防雷工程"),("木纖門","樘","門窗工程"),
+        ("消防警報探測器","只","消防設備"),("空調風管","M2","空調設備"),
+        ("電氣配管 EMT","M","電氣配管配線"),("地下室連續壁止水處理","M","防水工程"),
+        ("金屬鋼板屋面","M2","金屬屋面工程"),("F11 整體粉光","M2","整體粉光工資")})
+        Check(service.Evaluate(R(n,u,t:t)).Families.SequenceEqual(new[]{want}),t+" catalog "+n);
+    var composite=service.Evaluate(R("水泥砂漿打底貼磁磚","M2",t:t));
+    Check(composite.Families.SequenceEqual(new[]{"磁磚鋪貼複合工項"}) && composite.ComponentEvidence.Length==2 && composite.IdentityState=="COMPOSITE_REVIEW" && composite.PreviewQuantity==null,t+" composite evidence");
+    var ambiguous=service.Evaluate(R("金屬鋼板屋面及金屬外牆板","M2",t:t));
+    Check(ambiguous.Families.Length==2 && ambiguous.IdentityState=="AMBIGUOUS_REVIEW" && !ambiguous.CanPublish,t+" ambiguous identities");
+    Check(service.Evaluate(R("混凝土試體","M3",t:t)).PreviewQuantity==null,t+" non-main concrete name");
+}
 Console.WriteLine($"ALL {checks} CHECKS PASSED");

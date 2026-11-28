@@ -18,3 +18,28 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - run: dotnet run --project tests/BidCandidateContract/BidCandidateContract.csproj --configuration Release
+
+  release-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish full backend
+        run: dotnet publish "崴正/崴正.csproj" -c Release -o /tmp/2a-publish /p:UseAppHost=false
+      - name: Existing workbook parser regression
+        run: dotnet run --project tests/WorkbookParserTests/WorkbookParserTests.csproj -c Release
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build Vue production assets
+        working-directory: frontend
+        run: npm ci && npm run build
+      - name: Validate Compose configuration without real credentials
+        env:
+          DB_CONNECTION_STRING: 'Host=127.0.0.1;Database=placeholder;Username=placeholder;Password=placeholder'
+        run: docker compose config --quiet
