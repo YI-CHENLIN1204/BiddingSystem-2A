@@ -1,0 +1,20 @@
+name: Research candidate contract
+on:
+  push:
+    branches: [research/bid-identity-quantity-20261128]
+    paths:
+      - '崴正/Services/Research/**'
+      - 'tests/BidCandidateContract/**'
+      - '.github/workflows/research-candidate-contract.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/BidCandidateContract/BidCandidateContract.csproj --configuration Release
