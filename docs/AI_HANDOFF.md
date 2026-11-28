@@ -1,5 +1,7 @@
 ## 2026-11-29 — V10 工項族 C# 移植及部署前建置驗證
 
+> 同輪 CI 補充核對：Run 46177729083 的 release-build 實際已完成四個關鍵步驟且各自 success（完整 Web Release publish、原 WorkbookParserTests、Vue 正式建置、Compose config）。Job 最終狀態 completed/success；仍非容器啟動或 API/DB 實測。此補充不改變上線安全限制。
+
 研究分支 `research/bid-identity-quantity-20261128`，基線 `3d52f92`，程式提交 [4caff922](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/commit/4caff922f7fdb456b160fe44cebd7cb900628558)。使用者已確認最終需部署至伺服器，但未指定主機、網域、存取方式或授權實際上線。此輪不部署、不變更正式系統。
 
 - 更新 `崴正/Services/Research/BidCandidatePreviewService.cs`：移植凍結 Python V1 35、V2 24、V6 22及V7六條明示子類規則，共87條名稱/單位規則，保留上下位、複合工項與組成證據及身分狀態；不使用合成後綴作分類。仍是隔離候選服務，未註冊DI或接入API；C#未完全等價於Python所有主檔/數量審查（例如校對標單範圍），全844列一致性未測。數量預覽只限結構體鋼筋/混凝土，原主檔守門及CanPublish=false保留；鋼骨僅身分。
