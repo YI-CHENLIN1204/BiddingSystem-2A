@@ -1,3 +1,12 @@
+## 2026-11-28 — V9 隔離 C# 候選契約與 .NET 10 CI
+
+研究分支 `research/bid-identity-quantity-20261128`，基線 `67d27a0`，程式提交 [f1eff51](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/commit/f1eff51e7b37802180c83bf5655b169f1f27c382)。新增 `崴正/Services/Research/BidCandidatePreviewService.cs`（WorkItemClassifier、ProjectTypeRuleProvider、MaterialCandidateResolver、QuantityEligibilityPolicy、BidCandidatePreviewService）、`tests/BidCandidateContract/BidCandidateContract.csproj`、`tests/BidCandidateContract/Program.cs`、`.github/workflows/research-candidate-contract.yml`。此為基礎純C#候選契約，非 V1–V8 全工項字典移植；不註冊 DI、不變更既有服務、不暴露 API、不讀寫 DB。候選結果 CanPublish 固定 false。
+
+- 18條基礎工項族規則含三大目標材料、施工服務及跨用途明示工項；用途只作提示，未知用途不給主檔/數量候選。依啟用主檔快照精確名稱、單位及基準係數核對，缺漏、重複主檔拒絕建立服務；鋼骨僅身分候選。只在結構體鋼筋/混凝土且正量、單位相容、非拆/增項、名稱規格備註無衝突時提供待核預覽。所有值未核定，工料合併不得發布。保守規則可能排除本可用工料，尚未與 Python 真實樣本做逐列對照。
+- 同文件跨工作表依材料ID、正規化名稱、單位及換算量檢查重複，同組撤銷預覽；拒絕重複來源列、混合文件及 decimal 溢位。不能證明異名或拆分計量無重複。正式價格估算與數量範圍未改。
+- 實際 GitHub Actions [Run 46155381227](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46155381227)，commit f1eff51e7b37802180c83bf5655b169f1f27c382，job 141010773094 completed/success。執行 `dotnet run --project tests/BidCandidateContract/BidCandidateContract.csproj --configuration Release`，核對 job logs 明示 ALL 42 CHECKS PASSED；住宅/廠房各17例＋8項共用例（未知用途、用途提示、跨工作表重複、重複定位、混合文件、歧義/缺失主檔、溢位）。CI只編譯連結同一C#原始檔的獨立net10.0 console，不代表正式 Web API 或完整後端已編譯/驗證。GitHub runner 有 Node action deprecation 提示，非測試失敗。本地環境無 dotnet，未本地編譯。測試全為人工構造資料，未上傳企業資料。
+- 下一步：先做 C# 與凍結 Python 844列離線對照（僅本地企業檔，不能上傳公開 repo；如環境缺 SDK，需本機驗證或使用去識別合成契約），擴充全工項規則並保留複合、歧義證據，再於隔離環境編譯正式 Web 專案及驗證唯讀預覽接點。企業核定真值、真實廠房盲測、正式匯入/API及發布守門仍未完成。未修改正式資料庫、Migration、估算模型、共享分支、main、PR#4；外部補樣0。
+
 ## 2026-11-28 — V8 原始明細核對與大宗材料主檔候選橋接
 
 研究分支 `research/bid-identity-quantity-20261128`，基線 `3b76cd7`，新增 `scripts/replay_bid_candidate_v8.py`，提交 [14af7eb6](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/commit/14af7eb6ab410f1a01bb8283cfb8071fa8afc280)，GitHub blob 99a86e41a1d2c9e15f531bfc7bb9a079f0593618 與本地執行檔一致。V6/V7 blob 分別 73102953f0bef43d96eec112573a4f48f081b7f2、6ef1dc891cd84ab15459af987703ae07003907fc 一致，回歸37/36項 PASS。
