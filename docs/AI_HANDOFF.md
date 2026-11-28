@@ -1,3 +1,13 @@
+## 2026-11-28 — V8 原始明細核對與大宗材料主檔候選橋接
+
+研究分支 `research/bid-identity-quantity-20261128`，基線 `3b76cd7`，新增 `scripts/replay_bid_candidate_v8.py`，提交 [14af7eb6](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/commit/14af7eb6ab410f1a01bb8283cfb8071fa8afc280)，GitHub blob 99a86e41a1d2c9e15f531bfc7bb9a079f0593618 與本地執行檔一致。V6/V7 blob 分別 73102953f0bef43d96eec112573a4f48f081b7f2、6ef1dc891cd84ab15459af987703ae07003907fc 一致，回歸37/36項 PASS。
+
+- 唯讀 Supabase SELECT 確認鋼筋、混凝土、結構鋼骨分別為啟用材料ID 2/1/3，單位kg/m3/kg亦啟用，標準單位基準換算係數均1。V8以本地唯讀查詢快照依精確標準名稱、啟用狀態、單位與係數取得唯一主檔，若缺漏/重複拒絕處理；不是把整份目錄強行套入三種材料，其他族保留V3/V7證據。快照不提交GitHub。
+- 三份原始Excel（兩份實務、一份合成）對既有V7 CSV依工作表及列號核對名稱/單位/數量/項次/工程大項，844/844相符；重量及體積單位原始明細33/5/15，共53筆，另外獨立核對原始工作表範圍無遺漏（未宣稱所有其他單位列完整）。實際結構體或校對鋼筋/混凝土章節10/5/6筆該維度明細。最終標單結構體10筆：6主材計量候選，1材料組成歧義回填，2施工架體積，1鋼柱重量；後四者不進入正式鋼筋/混凝土量。查核依現有原始標單文字，不是企業獨立人工真值。
+- 單一V7族＋明示名稱＋單位相容＋名稱/規格/備註無非料或相異材料線索，產生31筆三目標主檔候選（最終17=鋼筋8/混凝土8/鋼骨1，校對5=2/3/0，合成9=3/3/3）。相同三目標V3特徵候選29筆；新增2筆為最終標單拆項身分候選，仍不得加入數量。主檔候選不是核定ID，31/844不得當作全目錄正確率。鋼骨只做身分連結，不擴大正式偵錯範圍。
+- V8僅保留或取消原V7換算量，不解除既有拆/增項/工程範圍/重複計量等守門。本批17筆預覽全部逐值一致（6/5/6），立彩2174580kg、11091.42779m3，祐翰3026670kg、14280.29m3（校對非核定決標），合成171638.031kg、6336.708m3（非工程真值）。全844筆原V7欄位逐值不變，禁止發布。12項主檔候選規則測試 PASS；未測主檔服務正式API、CI、核定真值或完整端到端匯入。保守字詞守門可能排除本可用者，原V6/V7候選機制仍非完備。
+- 重現：`python scripts/replay_bid_candidate_v8.py --selftest --masters <local-query.json> --final <V7-final.csv> <original.xlsx> --review <V7-review.csv> <original.xlsx> --factory <V7-factory.csv> <synthetic.xlsx> --outdir <new-dir>`；主檔JSON由 material_master join unit_master 取 material_id/material_name/is_active/unit_name/unit_active/to_base_factor。逐列CSV及53筆維度覆核表僅本地對話交付。無外部補樣、正式DB寫入、Migration、估算模型或共享分支/PR#4變更。下一步應請企業確認6筆最終標單工料計量及追加/拆項、取得真實獨立標單；可先做隔離C#候選契約驗證，但不可宣稱正式上線或材料量準確率。全工項標準目錄與主檔連結仍未完成。
+
 ## 2026-11-28 — V7 工項上下位關係與跨用途明示名稱
 
 研究分支 `research/bid-identity-quantity-20261128`，基線 `0ebc343`，新增 `scripts/replay_bid_candidate_v7.py`，提交 [99a6004d](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/commit/99a6004d659eb2446c03dcea10d07cff489bea9b)，GitHub blob 6ef1dc891cd84ab15459af987703ae07003907fc 與本地實測完全一致。V6 blob 73102953f0bef43d96eec112573a4f48f081b7f2 一致，重跑37項 PASS。V6不覆寫。
