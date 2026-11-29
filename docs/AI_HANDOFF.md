@@ -1,3 +1,8 @@
+## 2026-11-29 — 公開總覽403修正已提交
+
+- 外部瀏覽器可載入 SPA，ss 確認0.0.0.0:9973；但 /api/one-d/status 403，Dashboard Promise.all 因一支非必要請求失敗而全數未賦值，畫面0不代表資料遺失。本機 API 已確認336。
+- 修正提交 `4798edaee2d23fd977d0f37df83f2127022d9146`：Program.cs 只放行 GET 精確 /api/one-d/status（控制器僅讀取本機設定，不發出外部請求），其他1D路徑仍擋；DashboardView.vue 增加非必要狀態 fallback；smoke 驗證200/configured false、外部結果與POST阻擋。CI、部署與瀏覽器重驗待完成。未操作9974、Supabase、Linux設定或外部1D。現行224fdd1仍公開運作；匿名寫入與HTTP風險不變。
+
 ## 2026-11-29 — 公開互動新版 Linux 部署及本機資料讀取 PASS
 
 - 使用者終端證據：224fdd16c7fb4fd381a63d97100c4dc325d4274d 套件內部 tar SHA256 OK、RELEASE_COMMIT 一致；沿用 Supabase service.env（600），新增 PublicInteractive=true、AcceptAnonymousWrites=true、PublicHost=140.125.111.220。備份6ef195e unit後切換新版，22:34:04 CST systemd active/running、enabled，PID2328239，啟動日誌0.0.0.0:9973；本機 /api/projects 回傳336。
