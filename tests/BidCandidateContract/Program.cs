@@ -1,4 +1,5 @@
 using 崴正.Services.Research;
+if(args.Length>0)return ReplayAudit.Run(args);
 var snapshot=new MasterSnapshot[]{new(1,"混凝土","m3",true,true,1),new(2,"鋼筋","kg",true,true,1),new(3,"結構鋼骨","kg",true,true,1)};
 var service=new BidCandidatePreviewService(snapshot);
 int checks=0;
@@ -39,3 +40,5 @@ foreach(var t in new[]{"住宅","廠房"}){
     Check(service.Evaluate(R("混凝土試體","M3",t:t)).PreviewQuantity==null,t+" non-main concrete name");
 }
 Console.WriteLine($"ALL {checks} CHECKS PASSED");
+
+return 0;
