@@ -16,7 +16,11 @@ var standalone = builder.Configuration.GetValue<bool>("Standalone:Enabled");
 var publicDemo = builder.Configuration.GetValue<bool>("Standalone:PublicDemo");
 if (publicDemo && !standalone)
     throw new InvalidOperationException("Public demo requires standalone mode.");
-var standaloneAccess = standalone && !publicDemo ? new StandaloneAccess(builder.Configuration) : null;
+var interactiveDemo = builder.Configuration.GetValue<bool>("Standalone:InteractiveDemo");
+if (interactiveDemo && (!standalone || publicDemo))
+    throw new InvalidOperationException("Interactive demo requires standalone mode without public demo.");
+// Anonymous write access is intended for a controlled demonstration via SSH forwarding.
+var standaloneAccess = standalone && !publicDemo && !interactiveDemo ? new StandaloneAccess(builder.Configuration) : null;
 var standalonePort = builder.Configuration.GetValue<int?>("Standalone:Port") ?? 9973;
 if (standalone && (standalonePort < 1024 || standalonePort > 65535))
     throw new InvalidOperationException("Invalid standalone port.");
@@ -212,6 +216,36 @@ if (standalone)
             if (context.Request.Path.StartsWithSegments("/api/oned", StringComparison.OrdinalIgnoreCase)
                 || context.Request.Path.StartsWithSegments("/api/onedintegration", StringComparison.OrdinalIgnoreCase)
                 || context.Request.Path.StartsWithSegments("/api/one-d", StringComparison.OrdinalIgnoreCase))
+            {
+                context.Response.StatusCode = 403;
+                return;
+            }
+            await next();
+        });
+    }
+    else if (interactiveDemo)
+    {
+        app.Use(async (context, next) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            var request = context.Request;
+            var host = request.Host.Host;
+            if (!string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
+                && host != "127.0.0.1" && host != "[::1]" && host != "::1")
+            {
+                context.Response.StatusCode = 403;
+                return;
+            }
+            var origin = request.Headers.Origin.ToString();
+            if (request.Headers["Sec-Fetch-Site"].ToString() == "cross-site"
+                || (origin.Length > 0 && !string.Equals(origin, request.Scheme + "://" + request.Host.Value, StringComparison.OrdinalIgnoreCase)))
+            {
+                context.Response.StatusCode = 403;
+                return;
+            }
+            // Require the existing frontend request marker for mutations; not user authentication.
+            if (!HttpMethods.IsGet(request.Method) && !HttpMethods.IsHead(request.Method)
+                && request.Headers["X-2A-Request"].ToString() != "1")
             {
                 context.Response.StatusCode = 403;
                 return;

@@ -1,3 +1,10 @@
+## 2026-11-29 — 免登入完整操作展示候選
+
+- 新增 Standalone:InteractiveDemo，與既有 PublicDemo 互斥；不要求網站登入，維持 loopback 監聽及 SSH forwarding，保留同源／Host／既有 X-2A-Request 請求檢查，不阻擋正常寫入 API。可用 Supabase 連線字串；不得直接暴露未驗證共享資料庫於公開網路。
+- 修改 Program.cs 與 smoke-standalone.sh。新增無真實資料庫的 HTTP 路由契約驗證；CI 尚未執行完成，實際資料庫寫入與 UI 尚未驗收。
+- 已唯讀盤點 Supabase：住宅210、廠房126，皆 Approved；決標117952、待偵錯16、稽核142。待偵錯15有測試/合成標記，1無；不能推定所有資料可公開。無資料庫、演算法、Migration 或伺服器變更。
+- 下一步：CI 驗證後，使用受控 SSH 通道啟動候選、確認資料範圍與完整操作，勿直接公開匿名寫入共用資料庫。原公開唯讀和安全模式保留。回滾使用 908f243 與既有設定。
+
 ## 2026-11-29 — 免登入展示發布包主機驗證
 
 依使用者SSH截圖，908f2434d28dad0d566e0d26ae336795ea0d7167 已上傳、sha256sum OK、RELEASE_COMMIT吻合。command -v psql 無輸出，5432未監聽；docker ps 只列圖面比對兩服務。未確認主機已切換新版。下一步可用獨立PostgreSQL16容器（僅loopback）、固定提交既有 MappingReviewFixture 產生合成完整schema及少量示範列、獨立SELECT-only reader，驗證後才啟用免登入展示。既有fixture不含完整歷史樣本，不宣稱正式估算功能驗收。此次僅記錄使用者實測，不執行遠端操作、不修改主機防火牆、正式Supabase或其他服務。
