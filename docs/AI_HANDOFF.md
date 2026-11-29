@@ -1,3 +1,8 @@
+## 2026-11-29 — 9973 外部 TCP 轉發測試 PASS
+
+- 使用者終端證據：2A 仍監聽 loopback:9973；以空暫存目錄、120秒 timeout 的 Python HTTP 測試服務綁定實體介面 192.168.0.121:9973，Windows 對外部 140.125.111.220:9973 的 Test-NetConnection 回傳 True。證明此次來源的 TCP 路徑可達，並非正式 2A HTTP 或寫入驗收。
+- 未修改程式、2A systemd、Supabase、路由器或防火牆；依使用者要求不操作圖面比對9974（含後續探測）。下一步須確認授權來源範圍及公開資料資格，才能選擇受控免登入對外模式。現行 SSH forwarding 維持可用。
+
 ## 2026-11-29 — 背景服務及 SSH 瀏覽器讀取 PASS
 
 - user systemd 背景服務 `/api/projects` 實測 336；Windows SSH local forwarding 9973 成功，使用者截圖確認免網站登入總覽顯示 16 待偵錯、336 已定案及數量歷史、結構體價格336、鋼筋274、混凝土319、正式偵錯2/2。
