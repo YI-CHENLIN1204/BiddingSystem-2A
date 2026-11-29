@@ -1,3 +1,10 @@
+## 2026-11-29 — Linux 獨立展示部署：備份還原驗證
+
+- 部署程式固定 `908f2434d28dad0d566e0d26ae336795ea0d7167`；使用者終端回報 release SHA256 驗證通過，.NET 10.0.9 已安裝。原 user systemd `2a-standalone.service` 已停止，9973 已釋放；未變更圖面比對 9974。
+- 展示資料庫使用獨立本機 Docker PostgreSQL；16 無法讀取 archive 1.16，查明來源／pg_dump 為 17.12，改用 18 新容器及新 volume，保留已停止的 16 容器與原 volume。資料庫僅綁 loopback。
+- 原畢專備份 `bidding2a_graduation_src_20261122_014010.dump`（SHA256 `8c30a97a66b067191a5aad17b7c34774c2601a33f75ab3423471aec4e8816f2f`）傳輸後雜湊一致；使用者實際 `pg_restore --no-owner --no-privileges --single-transaction --exit-on-error` 回報 RESTORE SUCCESS。SELECT 計數 `project_master=210`、`final_bid_item=101166`、`historical_transaction=101166`，與來源既有紀錄一致。不是新版 API 或瀏覽器驗收。
+- 尚待：確認所有對外可讀資料均為可公開合成／去識別資料（含工作案件、來源檔名與 audit），建立並實測唯讀帳號、檢查新版 schema/API 相容性、更新 user systemd、驗證 9973 對外轉發及啟動持久性。匿名模式封鎖非 GET/HEAD，不可宣稱支援完整寫入與上傳。未取得 sudo，不修改主機防火牆；未修改 Supabase 或應用程式原始碼。本節僅記錄使用者提供之終端證據，非助手直接操作伺服器。
+
 ## 2026-11-25 — 合成資料口徑與第二文獻初步交叉核對
 
 延續前節，唯讀 SQL 實測，未修改原資料、A0、任何程式或報告；本節提交為本次稽核紀錄。
