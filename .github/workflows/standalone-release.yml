@@ -1,0 +1,38 @@
+name: Standalone release smoke
+on:
+  push:
+    branches: [research/bid-identity-quantity-20261128]
+    paths:
+      - '崴正/Program.cs'
+      - 'scripts/publish-standalone.sh'
+      - 'scripts/smoke-standalone.sh'
+      - '.github/workflows/standalone-release.yml'
+permissions:
+  contents: read
+jobs:
+  standalone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Publish same-origin Vue and API package
+        run: bash scripts/publish-standalone.sh /tmp/2a-standalone
+      - name: Verify Kestrel route isolation (no database)
+        run: bash scripts/smoke-standalone.sh /tmp/2a-standalone
+      - name: Package verified release
+        run: |
+          tar -C /tmp/2a-standalone -czf 2a-standalone.tar.gz .
+          sha256sum 2a-standalone.tar.gz > 2a-standalone.tar.gz.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 2a-standalone-${{ github.sha }}
+          path: |
+            2a-standalone.tar.gz
+            2a-standalone.tar.gz.sha256
+          retention-days: 7

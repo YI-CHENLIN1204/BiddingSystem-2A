@@ -11,8 +11,19 @@ System.Text.Encoding.RegisterProvider(
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Opt-in standalone package: loopback only until authentication and TLS are accepted.
+var standalone = builder.Configuration.GetValue<bool>("Standalone:Enabled");
+var standalonePort = builder.Configuration.GetValue<int?>("Standalone:Port") ?? 9973;
+if (standalone && (standalonePort < 1024 || standalonePort > 65535))
+    throw new InvalidOperationException("Invalid standalone port.");
+var spaRoot = Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
+if (standalone && !File.Exists(Path.Combine(spaRoot, "index.html")))
+    throw new InvalidOperationException("Standalone frontend build is missing.");
+
 builder.WebHost.ConfigureKestrel(options =>
 {
+    if (standalone)
+        options.ListenLocalhost(standalonePort);
     options.Limits.MaxRequestBodySize =
         100 * 1024 * 1024;
 });
@@ -121,7 +132,22 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 });
 
 var app = builder.Build();
-app.UseForwardedHeaders();
+if (!standalone)
+    app.UseForwardedHeaders();
+else
+{
+    // Do not accept untrusted forwarded headers or non-loopback clients.
+    app.Use(async (context, next) =>
+    {
+        var address = context.Connection.RemoteIpAddress;
+        if (address == null || !System.Net.IPAddress.IsLoopback(address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address))
+        {
+            context.Response.StatusCode = 403;
+            return;
+        }
+        await next();
+    });
+}
 
 if (!app.Environment.IsDevelopment())
 {
@@ -145,6 +171,15 @@ if (!app.Environment.IsDevelopment())
 
 //app.UseHttpsRedirection();
 
+if (standalone)
+{
+    var files = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(spaRoot);
+    app.UseWhen(context => !context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
+        && !context.Request.Path.StartsWithSegments("/swagger", StringComparison.OrdinalIgnoreCase)
+        && !context.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase),
+        branch => branch.UseStaticFiles(new StaticFileOptions { FileProvider = files }));
+}
+
 app.UseRouting();
 app.UseCors("Frontend");
 
@@ -154,7 +189,31 @@ app.UseCors("Frontend");
 
 app.MapControllers();
 
-app.UseSwagger();
-app.UseSwaggerUI();
+if (standalone)
+{
+    app.MapGet("/health/live", () => Results.Ok(new { status = "live" }));
+    app.MapFallback(async context =>
+    {
+        var path = context.Request.Path;
+        if ((!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method))
+            || path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWithSegments("/swagger", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWithSegments("/assets", StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.StatusCode = 404;
+            return;
+        }
+        context.Response.ContentType = "text/html; charset=utf-8";
+        context.Response.Headers.CacheControl = "no-store";
+        if (!HttpMethods.IsHead(context.Request.Method))
+            await context.Response.SendFileAsync(Path.Combine(spaRoot, "index.html"));
+    });
+}
+else
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
 app.Run();
