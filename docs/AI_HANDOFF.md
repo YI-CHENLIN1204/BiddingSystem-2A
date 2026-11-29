@@ -1,3 +1,8 @@
+## 2026-11-29 — 公開互動候選 CI 成功（使用者截圖）
+
+- Commit `224fdd16c7fb4fd381a63d97100c4dc325d4274d`，使用者 GitHub Actions 截圖顯示 Isolated candidate API #8 成功（62秒）、Standalone release smoke #10 成功（43秒）。尚未取得 run ID、個別測試日誌與 artifact 雜湊，不宣稱實際 Supabase 寫入或公網驗收。
+- 下一步取得 #10 artifact、驗證雜湊及固定 commit、部署並保留6ef195e回滾。未變更 Linux、Supabase 或9974。
+
 ## 2026-11-29 — 公開互動候選已提交
 
 - 使用者確認現有 Supabase 資料可公開，接受匿名新增／修改／刪除永久保存。功能提交 `224fdd16c7fb4fd381a63d97100c4dc325d4274d`，research/bid-identity-quantity-20261128。修改 Program.cs、scripts/smoke-standalone.sh、分支交接。新增 PublicInteractive、AcceptAnonymousWrites、PublicHost 明確啟用設定，保留 loopback 及唯讀模式；公開模式拒絕外部1D整合、異常 Host/Origin，請求標記不代表認證。HTTP 無 TLS、匿名寫入與資源濫用風險仍存在。
