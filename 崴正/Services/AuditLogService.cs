@@ -11,8 +11,7 @@ namespace 崴正.Services
             _context;
         private readonly IHttpContextAccessor? _httpContext;
 
-        public AuditLogService(
-            ApplicationDbContext context)
+        public AuditLogService(ApplicationDbContext context, IHttpContextAccessor? httpContext = null)
         {
             _context = context;
             _httpContext = httpContext;
