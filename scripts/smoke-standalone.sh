@@ -119,3 +119,9 @@ done
 test "$(curl -sS -H 'Host: demo.example:19973' -o /dev/null -w '%{http_code}' "$base/api/oned")" = 403
 ss -ltn 'sport = :19973' | grep -q '0.0.0.0:19973'
 echo "PUBLIC INTERACTIVE SMOKE PASS: external bind, explicit acknowledgement, host/origin and mutation routing"
+
+# Regression: local status is metadata only; external integration remains blocked.
+curl -fsS -H 'Host: demo.example:19973' "$base/api/one-d/status" | grep -q '"configured":false'
+test "$(curl -sS -H 'Host: demo.example:19973' -o /dev/null -w '%{http_code}' "$base/api/one-d/projects/1/result")" = 403
+test "$(curl -sS -H 'Host: demo.example:19973' -X POST -H 'X-2A-Request: 1' -o /dev/null -w '%{http_code}' "$base/api/one-d/status")" = 403
+echo "PUBLIC INTERACTIVE LOCAL STATUS REGRESSION PASS"

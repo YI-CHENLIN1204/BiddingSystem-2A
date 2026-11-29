@@ -244,7 +244,8 @@ if (standalone)
                 context.Response.StatusCode = 403;
                 return;
             }
-            if (publicInteractive && (request.Path.StartsWithSegments("/api/oned", StringComparison.OrdinalIgnoreCase)
+            if (publicInteractive && !(HttpMethods.IsGet(request.Method) && string.Equals(request.Path.Value, "/api/one-d/status", StringComparison.OrdinalIgnoreCase))
+                && (request.Path.StartsWithSegments("/api/oned", StringComparison.OrdinalIgnoreCase)
                 || request.Path.StartsWithSegments("/api/onedintegration", StringComparison.OrdinalIgnoreCase)
                 || request.Path.StartsWithSegments("/api/one-d", StringComparison.OrdinalIgnoreCase)))
             {

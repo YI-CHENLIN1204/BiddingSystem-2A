@@ -1,3 +1,7 @@
+## 2026-11-29 — 公開總覽403修正候選
+
+- 使用者外部瀏覽器已載入 SPA，ss 確認0.0.0.0:9973，惟 /api/one-d/status 403 導致 Dashboard Promise.all 全部不賦值、顯示0。核對控制器 status 只讀本機 HttpClient.BaseAddress 設定，不呼叫外部服務。修正 Program.cs 僅允許 GET 精確 status 路徑；其他1D路徑維持阻擋；DashboardView.vue 對非必要狀態請求提供 fallback；smoke 新增 status 200/configured false 與外部結果及POST阻擋。未修改9974、資料庫或外部1D。CI及部署待驗證。
+
 ## 2026-11-29 — 公開互動模式候選
 
 - 使用者確認現有資料可公開且接受匿名永久寫入。新增 opt-in `Standalone:PublicInteractive`、`AcceptAnonymousWrites`、`PublicHost`，保留原模式，公開模式拒絕外部1D整合及異常Host/Origin；請求標記不是認證。HTTP 無 TLS、匿名可任意修改，仍有濫用與資料污染風險。未改資料庫、Linux 或9974。新增 smoke，CI 尚待確認；此提交不代表已部署。

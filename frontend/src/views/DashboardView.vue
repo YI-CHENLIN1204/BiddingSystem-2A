@@ -93,7 +93,7 @@ async function load() {
       api<{ items: ProjectSummary[] }>('/projects'),
       api<ReadinessResponse>('/detection-category/readiness'),
       api<StructuralReadiness>('/major-category-price/readiness'),
-      api<OneDStatus>('/one-d/status'),
+      api<OneDStatus>('/one-d/status').catch(() => ({ configured: false, message: '1D 狀態暫時無法取得；2A 核心功能仍可使用。' })),
     ])
 
     cases.value = caseResult
