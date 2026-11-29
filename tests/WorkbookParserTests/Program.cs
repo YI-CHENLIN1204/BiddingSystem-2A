@@ -1,6 +1,17 @@
 using ClosedXML.Excel;
 using 崴正.Services;
 
+if (args is ["--material-replay", var input, var output])
+{
+    MaterialDictionaryChecks.Replay(input, output);
+    return;
+}
+if (args is ["--material-postgres"])
+{
+    await MaterialDictionaryPostgres.RunAsync();
+    return;
+}
+
 if (args.Length == 1 && args[0] == "--mapping-review-fixture") { MappingReviewFixture.Create(); return; }
 
 if (args.Length == 2 && args[0] == "--candidate-fixture")
@@ -30,6 +41,8 @@ static void Check(bool condition, string message)
     if (!condition) throw new Exception("FAIL: " + message);
     Console.WriteLine("PASS: " + message);
 }
+
+MaterialDictionaryChecks.Run();
 
 using var wb = new XLWorkbook();
 var work = wb.Worksheets.Add("建築工程-預算單");
