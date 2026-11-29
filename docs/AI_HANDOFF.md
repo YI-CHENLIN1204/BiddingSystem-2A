@@ -1,3 +1,11 @@
+## 2026-11-29 — V11 私有逐列 C# / Python V8 對照工具
+
+研究分支 `research/bid-identity-quantity-20261128`，基線 10d263a，程式提交 [1e34df2](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/commit/1e34df2f821454284288402295730b1b4323f9c5)。新增 `tests/BidCandidateContract/ReplayAudit.cs`，更新同目錄 Program.cs 及研究候選 CI。以 --replay <private-fixture.json> <new-report.json> 模式讀取私有凍結 V8 結果，使用同一 C# 候選服務按文件整批重播（包括跨頁重複守門）。不讀寫資料庫、無HTTP/網路呼叫、不修改正式候選規則、不覆寫報告。比對族集合、狀態、主檔候選ID、數量（絕對容差0.000001另列完全相同數）、新增/移除預覽、校對章節範圍差異與CanPublish。逐列差異報告留本地，終端僅列各文件統計。一般差異是待審，不以相符率當真值或上線門檻通過；發布違規回傳非零。
+
+- 本地讀取既有三份V8 CSV，製作私有JSON fixture（844筆，600/80/164；參考候選覆蓋598/78/164、三材料ID候選17/5/9、預覽6/5/6）。以原始名稱（合成資料沿用V6去生成尾碼名稱及移除合成情境規格）、單位/量/項次/工程大項/規格備註及原工作表列號輸入，兩實務文件用途沿用住宅假設。原V8發布資格844筆全禁止，列定位唯一，數量用十進位字串，主檔快照沿用V8三筆。未重跑Excel parser，沒有新歷史資料。JSON不包含單價複價，但含合作方名稱及數量，僅對話私下交付，不上傳GitHub、共享實驗室主機或雲端CI。校對表5筆Python預覽來自鋼筋工程/混凝土工程章節，C#正式範圍不同，若因此拒絕獨立分類，不放寬範圍。
+- GitHub Actions [Run 46234231204](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46234231204)，contract job 141256563556 completed/success，logs ALL 68 CHECKS PASSED，新增離線比較自測5人工構造列、3刻意差異全部正確報告（包含容差、用途/身分差異、新增預覽與校對章節撤銷）。release-build job 141256563307：completed/success；Publish full backend: completed/success；Existing workbook parser regression: completed/success；Build Vue production assets: completed/success；Validate Compose configuration without real credentials: completed/success。本地工具環境無.NET SDK，不得將CI五例自測視作844列實際C#對照。使用者本機.NET 10環境執行 `dotnet run --project tests/BidCandidateContract/BidCandidateContract.csproj -c Release -- --replay <private-fixture.json> <new-report.json>`，回報統計即可。
+- 下一步取得844列實際對照結果後逐一處理差異，再做受保護的正式API接點及權限/隔離DB回歸。實驗室9973維持已驗證的398cf2f smoke服務、假DB及loopback；未遠端操作、未改正式DB、估算範圍、main、共享分支或PR#4。真實工程核定真值不足，未測正式API或對外存取。
+
 ## 2026-11-29 — 實驗室發布包完整性與路由實測通過
 
 依使用者終端截圖，實驗室部署目錄 smoke release 的 RELEASE_COMMIT 顯示 398cf2faf960ee2359585641bddf536456602644，sha256sum -c 回傳 2a-standalone.tar.gz: OK；127.0.0.1:9973 首頁 HTTP 200、/projects HTTP 200、/api/not-found HTTP 404。前輪 systemd user active/enabled 與 loopback IPv4/IPv6 監聽、/health/live HTTP 200 亦已確認。這是實際主機部署及基本 HTTP 路由驗收，不是瀏覽器完整功能或真實 DB 驗收；SHA256 驗證為發布壓縮包完整性，不等同逐一驗證已解壓檔案。尚未驗證重啟/登出後存活。
