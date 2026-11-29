@@ -1,3 +1,14 @@
+## 2026-11-29 — XLSX 候選預覽與 Vue 測試介面串接
+
+研究分支 `research/bid-identity-quantity-20261128`，基線 e29509c，程式提交 [592a7ea](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/commit/592a7ea398551bb8b736db7dd6c8b2b8b9d63792)。修改 Program.cs、TenderExcelParser.cs、Models/TenderImportRowDto.cs、Services/Research/CandidatePreviewEndpoint.cs，新增 Services/Research/CandidateWorkbookEndpoint.cs（均在崴正/）；修改 frontend/src/router/index.ts，新增 frontend/src/views/ResearchCandidatePreviewView.vue；修改 tests/WorkbookParserTests/Program.cs、scripts/smoke-candidate-api.sh、.github/workflows/candidate-api.yml。
+
+- 沿用既有 Excel 解析器，在原本預設關閉且 loopback/Bearer 保護的 ResearchCandidate 模式新增 POST /api/research/candidate-sheets 與 /api/research/candidate-workbook。先列出可選工作表（排除名稱含總表），再明確指定住宅/廠房與工作表；來源採檔案SHA256、工作表及列號，使用伺服器唯讀主檔和同一候選服務。新增 ExplicitNote 只擷取標頭為備註/備考的第一欄；保留原 Note 整列字串及原匯入行為。未修改原決標匯入/人工對應/發布邏輯，未擴大估算範圍。
+- 隔離預覽只支援 XLSX，1800KiB檔案、2MiB請求、ZIP宣告解壓大小32MiB/256 entries、選定工作表掃描500000 cells、最多2000解析明細，超限拒絕。這些是初步限額，不是完整惡意Excel資源耗盡防護。原 parser 仍可能略過無數量/單價/複價的列，未證明實務全列解析覆蓋率；明示備註只認兩種表頭。
+- 新 Vue 頁 /research-candidate-preview，憑證僅頁面記憶體、不寫localStorage或打包固定token；檔案選擇、工作表勾選、用途、預覽、分類/主檔ID/數量/原因、50筆分頁與多義/無主檔篩選。前端檢查所有結果CanPublish=false。獨立測試頁並非已取代現有正式回寫頁、尚未做實際瀏覽器E2E或真實標單上傳。未完成正式身份驗證、角色授權與歷史發布限制；正常模式既有API權限缺口仍存在。
+- 實際 CI [Run 46237851528](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46237851528) job 141267746784 completed/success，logs WORKBOOK UPLOAD PREVIEW PASS 及 CANDIDATE API ISOLATED READ-ONLY SMOKE PASS。C# ClosedXML 生成兩工作表三列合成 XLSX；未授權列工作表401、合法列工作表200、未選/無效表400、單表解析2列與噸轉kg、真正備註不含材料阻擋、雙表3列重複換算量撤銷、非XLSX400；原隔離JSON/權限/主檔停用/SELECT-only帳號UPDATE拒絕皆回歸通過。無真實資料或完整正式schema。
+- [Run 46237851547](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46237851547) contract及release-build兩job completed/success（68項、比較工具、後端publish、既有parser回歸、Vue build、舊Compose config）；[Run 46237851531](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46237851531) standalone job completed/success，Kestrel路由、無Nginx發布包及artifact成功。未部署該包至實驗室，9973維持398cf2f smoke/假DB；未修改正式DB、Migration、歷史、main、共享分支或PR#4。
+- 下一步優先完成真正全系統身份驗證/授權與隔離完整schema，然後將同一候選服務接入既有決標草稿審核與前端，候選不能自行變成核定/歷史；取得本機真實Excel端到端解析比較及獨立核定資料。保持C#正式架構、無Nginx、9973、systemd，尚不開放真實資料。
+
 ## 2026-11-29 — 隔離 C# 候選 API 與 PostgreSQL 唯讀驗證
 
 研究分支 `research/bid-identity-quantity-20261128`，基線 9e43ad7，程式提交 [8455171](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/commit/84551710db6af91e3184c1cf897a5b30052ad12a)。更新 `崴正/Program.cs`，新增 `崴正/Services/Research/CandidatePreviewEndpoint.cs`、`tests/CandidateApi/schema.sql`、`scripts/smoke-candidate-api.sh`、`.github/workflows/candidate-api.yml`。
