@@ -1,3 +1,13 @@
+## 2026-11-29 — 隔離 C# 候選 API 與 PostgreSQL 唯讀驗證
+
+研究分支 `research/bid-identity-quantity-20261128`，基線 9e43ad7，程式提交 [8455171](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/commit/84551710db6af91e3184c1cf897a5b30052ad12a)。更新 `崴正/Program.cs`，新增 `崴正/Services/Research/CandidatePreviewEndpoint.cs`、`tests/CandidateApi/schema.sql`、`scripts/smoke-candidate-api.sh`、`.github/workflows/candidate-api.yml`。
+
+- 新增預設關閉的 ResearchCandidate__Enabled 模式，必須搭配 Standalone loopback、64字元hex Bearer token；無效/缺失token回401、常數時間比較、API no-store、此模式不啟用CORS、不映射既有Controllers，僅 POST /api/research/candidate-preview，拒絕其他API。此為隔離測試用單一服務憑證，非正式使用者登入/角色授權。現行正常模式的既有API權限缺口尚未修復。健康檢查及靜態SPA仍可讀；不在共用主機使用真實機密資料。
+- 接收單份已解析明細（最多2000列、2MiB body），檢查用途、欄位長度、來源定位及同一文件/用途、重複列；EF Core AsNoTracking 直接查詢三目標材料及單位主檔，客戶端不能傳入主檔ID，主檔不可用/未就緒503，不呼叫SaveChanges；沿用87條候選規則、重複守門及 CanPublish=false。未串接Excel匯入、前端或既有核定回寫，不擴大正式估算範圍。
+- 實際隔離 CI [Run 46236605282](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46236605282) job 141263915440 completed/success，logs CANDIDATE API ISOLATED READ-ONLY SMOKE PASS。PostgreSQL16臨時合成兩表三主檔，SELECT-only帳號查詢成功且UPDATE實際permission denied。HTTP缺token/錯token/偽造Forwarded header 401；合法請求200、噸轉公斤、規格排除、鋼骨僅身分、全禁止發布；空/NULL/未知用途/重複列/混合文件用途400；跨工作表重複候選撤銷；四條既有或未知API GET/POST均404；停用合成主檔後503且未授權仍401。未測正式Supabase資料或完整schema，沒有Migration。
+- 其他同提交CI狀態：Run 46236605271: release-build completed/success (Publish full backend: completed/success; Existing workbook parser regression: completed/success; Build Vue production assets: completed/success; Validate Compose configuration without real credentials: completed/success)；contract completed/success (Run dotnet run --project tests/BidCandidateContract/BidCandidateContract.csproj --configuration Release: completed/success; Verify offline replay comparison contract: completed/success)。Run 46236605252: standalone completed/success (Publish same-origin Vue and API package: completed/success; Verify Kestrel route isolation (no database): completed/success; Run actions/upload-artifact@v4: completed/success)。未確認項目不視為通過。844筆本機對照結果維持前輪，不重新上傳企業資料。
+- 實驗室9973仍運行398cf2f smoke，未部署新artifact，未修改正式DB/main/共享分支/PR#4。下一步確認既有權限與身份設計（正式認證、角色/稽核、TLS及受保護的全部API）、隔離完整schema與匯入/候選預覽串接，正式上線前才接真實資料。保留無Nginx/systemd路線。
+
 ## 2026-11-29 — 844 筆私有 C# / V8 實際重播完成
 
 基線 c1f82bd，使用者在本機 detached worktree 1e34df2 執行 ReplayAudit（非雲端CI），提供完整終端統計。資料600/80/164筆，C#候選覆蓋598/78/164，與V8完全一致（840/844）。工項族集合相符599/79/164=842/844；身分狀態與三目標主檔候選ID各844/844；換算量完全相符600/75/164=839/844；所有比較欄位相符599/74/164=837/844。共7個欄位差異，2族與5預覽；C#預覽6/0/6，V8為6/5/6，5筆均由工具標記 REVIEW_LAYOUT_SCOPE_DIFFERENCE，新增預覽0、非預期移除0、違規發布0。31筆三目標主檔候選不變。不將含大量空候選的ID一致率或數量一致率稱為準確率。
