@@ -1,3 +1,8 @@
+## 2026-11-29 — 背景服務及 SSH 瀏覽器讀取 PASS
+
+- user systemd 背景服務 `/api/projects` 實測 336；Windows SSH local forwarding 9973 成功，使用者截圖確認免網站登入總覽顯示 16 待偵錯、336 已定案及數量歷史、結構體價格336、鋼筋274、混凝土319、正式偵錯2/2。
+- 以上為讀取及總覽驗收；完整操作、寫入、直接外部存取及重開機實測仍待驗證。現有模式僅 loopback，未開放匿名公網寫入，未修改 Supabase 資料及9974。
+
 ## 2026-11-29 — Linux user systemd 背景部署成功
 
 - 使用者終端證據：`6ef195e` 前景服務正常停止，使用 Supabase 連線設定建立權限600之 service.env，備份舊 user unit，更新 `2a-standalone.service` 指向新版 app，daemon-reload、enable --now 成功。2026-11-29 21:18:55 CST 顯示 active (running)、enabled、localhost:9973、PID 2296635；Linger=yes。設定 Restart=on-failure、RestartSec=5。
