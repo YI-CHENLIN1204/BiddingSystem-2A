@@ -1,3 +1,11 @@
+## 2026-11-29 — 實驗室 SSH 主機部署與舊服務淘汰規劃
+
+使用者確認舊版2A可淘汰，新版沿用既有9973連接埠，不需新增9977。依使用者提供的伺服器終端畫面：Debian x64、.NET SDK 10.0.301/runtime 10.0.9、Node 18.20.4（不適合現行Vite建置）、systemctl --user running、Linger=yes、tar/scp/curl可用；HOME所在SSD剩34GB、HDD根目錄不可寫。故建議在CI或開發機建置Vue及.NET發布包，以SCP上傳並用systemd user管理Kestrel，不使用Nginx、不必使用Docker、不升級共享主機全域Node。主機、帳號、IP、資料庫密碼及私有設定不提交公開repo。
+
+- 使用者授權淘汰舊版2A；建議先停止精確的舊版前後端及測試前後端容器，釋放9973/9975/9976，待新版驗證成功再永久刪除舊容器/映像，保留原部署設定與回滾資料。9974圖面比對及其他服務不動，不執行全域docker prune。尚未收到停止結果，不得視為已執行。
+- 新版沿用9973，先綁loopback並透過SSH tunnel測試，舊公開連接埠存在不等於新版已具安全公開條件。正式可公開之前仍須驗證認證授權、HTTPS、網路政策、備份/回滾。新發布包、無Nginx靜態資產與SPA fallback、API 404、候選API整合尚未完成。
+- 本次為部署決策紀錄，未執行伺服器操作、未部署、未更動程式、正式DB、Migration或估算範圍；無外部補樣。下一步完成無Nginx發布與隔離CI驗證，確認使用者停止舊服務結果，再交付固定commit的發布包及systemd user設定。
+
 ## 2026-11-29 — 部署不使用 Nginx（方向修正，尚未實作）
 
 使用者明確指定正式部署不需要 Nginx，取代 V10 交接中「沿用 Nginx Compose」的部署建議。基線 bba91f0a18360e12fd6b54ca93f66c269870d869；本次文件提交即方向紀錄。已核對 main README、現有 compose.yaml、崴正/Dockerfile、崴正/崴正.csproj 與 Program.cs。
