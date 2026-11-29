@@ -40,3 +40,32 @@ test "$(curl "${auth[@]}" -H "X-2A-Request: 1" -sS -X POST -o /dev/null -w '%{ht
 ss -ltn 'sport = :19973' | grep -q '127.0.0.1:19973'
 if ss -ltn 'sport = :19973' | grep -Eq '0\.0\.0\.0:19973|\*:19973|\[::\]:19973'; then exit 1; fi
 echo "STANDALONE SMOKE PASS: homepage, deep route, asset, API/Swagger 404, loopback"
+
+
+# Verify the distinct anonymous mode without connecting to any real database.
+kill "$pid"; wait "$pid" || true
+export Standalone__PublicDemo=true
+unset Standalone__Operator Standalone__PasswordSalt Standalone__PasswordHash
+if dotnet 崴正.dll > /tmp/2a-demo-invalid.log 2>&1; then
+  echo "Public demo unexpectedly accepted a non-demo DB"; exit 1
+fi
+grep -q 'Public demo requires the isolated local' /tmp/2a-demo-invalid.log
+export ConnectionStrings__DefaultConnection='Host=127.0.0.1;Port=1;Database=2a_demo;Username=2a_demo_reader;Password=placeholder'
+dotnet 崴正.dll > /tmp/2a-demo-smoke.log 2>&1 &
+pid=$!
+trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; cat /tmp/2a-demo-smoke.log' EXIT
+for i in $(seq 1 40); do
+  if curl -fsS "$base/health/live" >/dev/null 2>&1; then break; fi
+  sleep 1
+done
+curl -fsS "$base/health/live" | grep -q '"status":"live"'
+curl -fsS "$base/" | cmp - wwwroot/index.html
+curl -fsS "$base/projects" | cmp - wwwroot/index.html
+curl -fsS "$base/${asset#wwwroot/}" | cmp - "$asset"
+for method in POST PUT DELETE PATCH; do
+  test "$(curl -sS -X "$method" -o /dev/null -w '%{http_code}' "$base/api/projects/1")" = 403
+done
+test "$(curl -sS -H 'Origin: https://attacker.invalid' -o /dev/null -w '%{http_code}' "$base/")" = 403
+test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/api/not-a-real-route")" = 404
+ss -ltn 'sport = :19973' | grep -q '0.0.0.0:19973'
+echo "PUBLIC DEMO SMOKE PASS: anonymous frontend, external bind, DB guard, writes blocked"

@@ -13,7 +13,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Opt-in standalone package: loopback only until authentication and TLS are accepted.
 var standalone = builder.Configuration.GetValue<bool>("Standalone:Enabled");
-var standaloneAccess = standalone ? new StandaloneAccess(builder.Configuration) : null;
+var publicDemo = builder.Configuration.GetValue<bool>("Standalone:PublicDemo");
+if (publicDemo && !standalone)
+    throw new InvalidOperationException("Public demo requires standalone mode.");
+var standaloneAccess = standalone && !publicDemo ? new StandaloneAccess(builder.Configuration) : null;
 var standalonePort = builder.Configuration.GetValue<int?>("Standalone:Port") ?? 9973;
 if (standalone && (standalonePort < 1024 || standalonePort > 65535))
     throw new InvalidOperationException("Invalid standalone port.");
@@ -23,7 +26,9 @@ if (standalone && !File.Exists(Path.Combine(spaRoot, "index.html")))
 
 builder.WebHost.ConfigureKestrel(options =>
 {
-    if (standalone)
+    if (publicDemo)
+        options.Listen(System.Net.IPAddress.Any, standalonePort);
+    else if (standalone)
         options.ListenLocalhost(standalonePort);
     options.Limits.MaxRequestBodySize =
         100 * 1024 * 1024;
@@ -107,6 +112,16 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 // 暫時性診斷設定：避免重用 Supabase Pooler 已關閉的連線。
 // 驗證連線穩定後，再依實測恢復連線池與調校效能。
+// A publicly reachable anonymous instance must never use the production database.
+if (publicDemo)
+{
+    var demo = new Npgsql.NpgsqlConnectionStringBuilder(connectionString);
+    if (demo.Host != "127.0.0.1" || demo.Database != "2a_demo" || demo.Username != "2a_demo_reader")
+        throw new InvalidOperationException("Public demo requires the isolated local 2a_demo database and reader account.");
+    if (!string.IsNullOrWhiteSpace(builder.Configuration["OneD:BaseUrl"]))
+        throw new InvalidOperationException("Public demo cannot use external 1D integration.");
+}
+
 var diagnosticConnectionString = new Npgsql.NpgsqlConnectionStringBuilder(connectionString)
 {
     Pooling = false
@@ -136,7 +151,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 var app = builder.Build();
 if (!standalone)
     app.UseForwardedHeaders();
-else
+else if (!publicDemo)
 {
     // Do not accept untrusted forwarded headers or non-loopback clients.
     app.Use(async (context, next) =>
@@ -175,7 +190,37 @@ if (!app.Environment.IsDevelopment())
 
 if (standalone)
 {
-    app.Use((context, next) => standaloneAccess!.Invoke(context, next));
+    if (publicDemo)
+    {
+        app.Use(async (context, next) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            if (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method))
+            {
+                context.Response.StatusCode = 403;
+                await context.Response.WriteAsJsonAsync(new { message = "公開展示模式僅供瀏覽，不開放修改或上傳。" });
+                return;
+            }
+            // No cross-origin browser access or integration proxy in the anonymous mode.
+            if (context.Request.Headers.ContainsKey("Origin") &&
+                !string.Equals(context.Request.Headers.Origin.ToString(),
+                    context.Request.Scheme + "://" + context.Request.Host.Value, StringComparison.OrdinalIgnoreCase))
+            {
+                context.Response.StatusCode = 403;
+                return;
+            }
+            if (context.Request.Path.StartsWithSegments("/api/oned", StringComparison.OrdinalIgnoreCase)
+                || context.Request.Path.StartsWithSegments("/api/onedintegration", StringComparison.OrdinalIgnoreCase)
+                || context.Request.Path.StartsWithSegments("/api/one-d", StringComparison.OrdinalIgnoreCase))
+            {
+                context.Response.StatusCode = 403;
+                return;
+            }
+            await next();
+        });
+    }
+    else
+        app.Use((context, next) => standaloneAccess!.Invoke(context, next));
     var files = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(spaRoot);
     app.UseWhen(context => !context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
         && !context.Request.Path.StartsWithSegments("/swagger", StringComparison.OrdinalIgnoreCase)
