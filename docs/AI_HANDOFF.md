@@ -1,3 +1,7 @@
+## 2026-11-29 — 免登入展示發布包主機驗證
+
+依使用者SSH截圖，908f2434d28dad0d566e0d26ae336795ea0d7167 已上傳、sha256sum OK、RELEASE_COMMIT吻合。command -v psql 無輸出，5432未監聽；docker ps 只列圖面比對兩服務。未確認主機已切換新版。下一步可用獨立PostgreSQL16容器（僅loopback）、固定提交既有 MappingReviewFixture 產生合成完整schema及少量示範列、獨立SELECT-only reader，驗證後才啟用免登入展示。既有fixture不含完整歷史樣本，不宣稱正式估算功能驗收。此次僅記錄使用者實測，不執行遠端操作、不修改主機防火牆、正式Supabase或其他服務。
+
 ## 2026-11-29 — 依使用者要求支援 IP:9973 免登入展示
 
 研究分支 `research/bid-identity-quantity-20261128`，基線 809052d，程式提交 [908f243](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/commit/908f2434d28dad0d566e0d26ae336795ea0d7167)。使用者確認期望沿用舊版直接IP+Port連線、訪客不輸入網站密碼。原SSH/Basic受保護模式保留備用，新增明確 opt-in Standalone__PublicDemo=true；Program.cs 與 scripts/smoke-standalone.sh 修改。公開模式監聽IPv4 Any、無網站帳密、不啟用CORS，所有非GET/HEAD拒絕403，阻擋跨來源與1D proxy；連線設定必須本機127.0.0.1、資料庫2a_demo、帳號2a_demo_reader，禁止設定1D外部URL。這僅為啟動組態限制，仍必須實際建立隔離、唯讀、無機密的展示DB及核對權限；不等同已完成DB隔離或全部功能。匿名展示不可修改、上傳或回寫；若要全功能免登入需確認受信任網路及資料授權，不自行放開正式資料。
