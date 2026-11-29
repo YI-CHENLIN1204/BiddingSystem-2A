@@ -1,3 +1,10 @@
+## 2026-11-29 — 依使用者要求支援 IP:9973 免登入展示
+
+研究分支 `research/bid-identity-quantity-20261128`，基線 809052d，程式提交 [908f243](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/commit/908f2434d28dad0d566e0d26ae336795ea0d7167)。使用者確認期望沿用舊版直接IP+Port連線、訪客不輸入網站密碼。原SSH/Basic受保護模式保留備用，新增明確 opt-in Standalone__PublicDemo=true；Program.cs 與 scripts/smoke-standalone.sh 修改。公開模式監聽IPv4 Any、無網站帳密、不啟用CORS，所有非GET/HEAD拒絕403，阻擋跨來源與1D proxy；連線設定必須本機127.0.0.1、資料庫2a_demo、帳號2a_demo_reader，禁止設定1D外部URL。這僅為啟動組態限制，仍必須實際建立隔離、唯讀、無機密的展示DB及核對權限；不等同已完成DB隔離或全部功能。匿名展示不可修改、上傳或回寫；若要全功能免登入需確認受信任網路及資料授權，不自行放開正式資料。
+
+- 實際 [Run 46245070143](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46245070143) job 141290270874 completed/success，logs STANDALONE ACCESS CHECKS PASS、STANDALONE SMOKE PASS、PUBLIC DEMO SMOKE PASS；受保護舊模式回歸、匿名首頁/深層路由/assets、IPv4 wildcard監聽、非展示DB組態啟動拒絕、POST/PUT/DELETE/PATCH403、未知API404。公開模式測試使用port1占位DB，沒有驗證公開資料查詢或真正外部網路可達。[Run 46245070160](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46245070160) 原受保護mapping HTTP回歸 job 141290270868 completed/success。新版發布包已產出。
+- 使用者已上傳acfd944並建立0600 access.env（畫面OK），未確認切換systemd；指示停止舊帳密部署流程，不再需要網站密碼供公開模式使用。未執行遠端操作或更改實際服務、資料庫、主機防火牆；正式DB不可連接匿名模式。下一步先確認展示資料庫及主機/校方網路規則，再切換固定版本並驗證外部瀏覽。原正式估算與候選邏輯不變，main/共享分支不變。
+
 ## 2026-11-29 — 實驗室 standalone 帳密存取控制及固定發布包
 
 研究分支 `research/bid-identity-quantity-20261128`，基線 d4efccc，程式提交 78b7e99，建置修正 [acfd944](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/commit/acfd9448f8db793f1d3667dcdad7a7c20dcc8d09)。修改崴正/Program.cs、Services/AuditLogService.cs，新增 Services/StandaloneAccess.cs，修改 frontend/src/services/api.ts、scripts/smoke-standalone.sh、scripts/smoke-mapping-review.sh。
