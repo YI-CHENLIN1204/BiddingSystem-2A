@@ -1,3 +1,8 @@
+## 2026-11-29 — Linux user systemd 背景部署成功
+
+- 使用者終端證據：`6ef195e` 前景服務正常停止，使用 Supabase 連線設定建立權限600之 service.env，備份舊 user unit，更新 `2a-standalone.service` 指向新版 app，daemon-reload、enable --now 成功。2026-11-29 21:18:55 CST 顯示 active (running)、enabled、localhost:9973、PID 2296635；Linger=yes。設定 Restart=on-failure、RestartSec=5。
+- 前景服務曾實際查詢 Supabase 336 建案成功；背景服務尚須重新 curl 驗證 DB 讀取及 restart，未實測主機重開機。尚未完成 SSH tunnel 瀏覽器操作、直接外部 9973 存取、完整寫入驗收及公開資料安全確認。未修改 Supabase 或 9974，未提交憑證。舊 unit 已備份，保留原 release 與本機 PostgreSQL。
+
 ## 2026-11-29 — Linux 新版實際連接 Supabase PASS
 
 - 使用者終端證據：release `6ef195e6ef7df5ca6c5eb27ea81302e22dc3fa4c` 已解壓與 SHA 驗證，使用 Session Pooler 5432、Npgsql 連線格式，InteractiveDemo=true、PublicDemo=false，Kestrel localhost:9973 啟動成功。
