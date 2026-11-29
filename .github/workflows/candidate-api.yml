@@ -4,6 +4,9 @@ on:
     branches: [research/bid-identity-quantity-20261128]
     paths:
       - '崴正/Program.cs'
+      - '崴正/Services/TenderExcelParser.cs'
+      - '崴正/Models/TenderImportRowDto.cs'
+      - 'tests/WorkbookParserTests/**'
       - '崴正/Services/Research/**'
       - 'scripts/smoke-candidate-api.sh'
       - 'tests/CandidateApi/**'
@@ -42,7 +45,9 @@ jobs:
           dotnet publish "崴正/崴正.csproj" -c Release -o /tmp/2a-candidate-api /p:UseAppHost=false
           mkdir -p /tmp/2a-candidate-api/wwwroot
           printf '<html>isolated test</html>' > /tmp/2a-candidate-api/wwwroot/index.html
+      - name: Generate synthetic XLSX in C#
+        run: dotnet run --project tests/WorkbookParserTests/WorkbookParserTests.csproj -c Release -- --candidate-fixture /tmp/candidate-fixture.xlsx
       - name: Run actual HTTP and read-only database checks
         env:
           ConnectionStrings__DefaultConnection: 'Host=127.0.0.1;Port=5432;Database=candidate_test;Username=candidate_reader;Password=ci-read-only-placeholder'
-        run: bash scripts/smoke-candidate-api.sh /tmp/2a-candidate-api "${{ job.services.postgres.id }}"
+        run: bash scripts/smoke-candidate-api.sh /tmp/2a-candidate-api "${{ job.services.postgres.id }}" /tmp/candidate-fixture.xlsx

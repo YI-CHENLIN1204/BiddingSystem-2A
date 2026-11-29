@@ -35,6 +35,22 @@ for path in /api/audit-logs /api/final-bids /api/projects /api/not-found; do
   test "$(curl -sS -o /dev/null -w '%{http_code}' -H "$auth" "$base$path")" = 404
   test "$(curl -sS -o /dev/null -w '%{http_code}' -H "$auth" -X POST "$base$path")" = 404
 done
+# Upload real synthetic XLSX through the same parser as legacy import.
+file="$3"
+sheets="$base/api/research/candidate-sheets"
+workbook="$base/api/research/candidate-workbook"
+test "$(curl -sS -o /tmp/2a-api-body -w '%{http_code}' -F "excelFile=@$file" "$sheets")" = 401
+test "$(curl -sS -o /tmp/2a-api-body -w '%{http_code}' -H "$auth" -F "excelFile=@$file" "$sheets")" = 200
+jq -e '.sheets==["A","B"]' /tmp/2a-api-body
+upload() { curl -sS -o /tmp/2a-api-body -w '%{http_code}' -H "$auth" -F "excelFile=@$file" -F 'projectType=住宅' "$@" "$workbook"; }
+test "$(upload)" = 400
+test "$(upload -F 'includedSheetNames=missing')" = 400
+test "$(upload -F 'includedSheetNames=A')" = 200
+jq -e '.count==2 and .canPublish==false and .rows[0].source.sheet=="A" and .rows[0].source.row==2 and .rows[0].previewQuantity==2000 and .rows[1].source.note=="不含材料" and .rows[1].previewQuantity==null' /tmp/2a-api-body
+test "$(upload -F 'includedSheetNames=A' -F 'includedSheetNames=B')" = 200
+jq -e '.count==3 and .rows[0].reason=="DUPLICATE_MEASUREMENT_REVIEW" and .rows[2].reason=="DUPLICATE_MEASUREMENT_REVIEW" and ([.rows[].previewQuantity]|all(.==null))' /tmp/2a-api-body
+test "$(curl -sS -o /tmp/2a-api-body -w '%{http_code}' -H "$auth" -F "excelFile=@$file;filename=bad.xls" "$sheets")" = 400
+echo "WORKBOOK UPLOAD PREVIEW PASS"
 # Deliberately invalidate a synthetic master via CI administrator, not through the API.
 docker exec "$2" psql -U postgres -d candidate_test -v ON_ERROR_STOP=1 -c "UPDATE material_master SET is_active=false WHERE material_id=2"
 test "$(request -H "$auth" -d "$fixture")" = 503

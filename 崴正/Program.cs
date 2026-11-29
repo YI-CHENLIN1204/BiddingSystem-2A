@@ -203,7 +203,7 @@ if (candidateOnly)
         if (context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
         {
             context.Response.Headers.CacheControl = "no-store";
-            if (!string.Equals(context.Request.Path.Value, CandidatePreviewEndpoint.Path, StringComparison.OrdinalIgnoreCase)
+            if (!CandidatePreviewEndpoint.IsAllowedPath(context.Request.Path.Value)
                 || !HttpMethods.IsPost(context.Request.Method))
             {
                 context.Response.StatusCode = 404;
@@ -219,6 +219,8 @@ if (candidateOnly)
         await next();
     });
     app.MapPost(CandidatePreviewEndpoint.Path, CandidatePreviewEndpoint.HandleAsync);
+    app.MapPost(CandidateWorkbookEndpoint.SheetsPath, CandidateWorkbookEndpoint.SheetsAsync);
+    app.MapPost(CandidateWorkbookEndpoint.PreviewPath, CandidateWorkbookEndpoint.PreviewAsync);
 }
 else
     app.MapControllers();

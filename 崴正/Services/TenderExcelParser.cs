@@ -10,7 +10,7 @@ namespace 崴正.Services
 {
     public class TenderExcelParser
     {
-        public List<TenderImportRowDto> Parse(Stream excelStream, string fileName, IReadOnlyCollection<string>? includedSheetNames = null)
+        public List<TenderImportRowDto> Parse(Stream excelStream, string fileName, IReadOnlyCollection<string>? includedSheetNames = null, long? maxScanCells = null)
         {
             string extension =
                     Path.GetExtension(fileName)
@@ -75,6 +75,7 @@ namespace 崴正.Services
                  includedSheetNames.Any(x => !worksheetNames.Contains(x, StringComparer.OrdinalIgnoreCase))))
                 throw new InvalidDataException("工作表選擇無效，請重新預覽並至少選擇一張有效的工作表。");
 
+            long scannedCells = 0;
             foreach (var ws in workbook.Worksheets)
             {
                 if (includedSheetNames != null &&
@@ -95,6 +96,10 @@ namespace 崴正.Services
                 int lastRow = ws.LastRowUsed()?.RowNumber() ?? 0;
                 int lastCol = ws.LastColumnUsed()?.ColumnNumber() ?? 0;
 
+                scannedCells += (long)lastRow * lastCol;
+                if (maxScanCells.HasValue && scannedCells > maxScanCells.Value)
+                    throw new InvalidDataException("工作表超出候選預覽掃描上限");
+
                 // 用來記錄欄位位置
                 int itemCodeCol = 0;   // 項次 / 項目
                 int itemNameCol = 1;   // 名稱與說明 / 項目名稱
@@ -104,6 +109,7 @@ namespace 崴正.Services
                 int priceCol = -1;     // 單價
                 int amountCol = -1;    // 複價 / 金額
                 int explicitMajorCategoryCol = -1; // 來源表中的逐列工程大項/工種分類
+                int noteCol = -1;
                 bool headerDetected = false;
 
                 for (int row = 1; row <= lastRow; row++)
@@ -134,6 +140,7 @@ namespace 崴正.Services
                         explicitMajorCategoryCol = values.FindIndex(v =>
                             NormalizeText(v) is "工種分類" or "工程大項" or "大項分類");
 
+                        noteCol = values.FindIndex(v => NormalizeText(v) is "備註" or "備考");
                         DetectColumns(
                             values,
                             ref itemCodeCol,
@@ -257,6 +264,7 @@ namespace 崴正.Services
                         Qty = qty,
                         UnitPrice = price,
                         Amount = amount,
+                        ExplicitNote = GetCell(values, noteCol),
                         Note = string.Join(" | ", values)
                     });
                 }

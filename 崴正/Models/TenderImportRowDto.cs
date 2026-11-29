@@ -32,6 +32,8 @@ namespace 崴正.Models
         public decimal? Amount { get; set; }
 
 
+        public string ExplicitNote { get; set; } = "";
+
         public string Note { get; set; } = "";
     }
 }

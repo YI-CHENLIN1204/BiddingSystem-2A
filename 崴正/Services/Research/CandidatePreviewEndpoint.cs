@@ -31,6 +31,8 @@ public static class CandidatePreviewEndpoint
 {
     public const string Path = "/api/research/candidate-preview";
     public const int MaxRows = 2000;
+    public static bool IsAllowedPath(string? path) => new[] { Path, CandidateWorkbookEndpoint.SheetsPath, CandidateWorkbookEndpoint.PreviewPath }
+        .Contains(path, StringComparer.OrdinalIgnoreCase);
 
     private static bool TextOk(string? text, int max, bool required = false) =>
         text is not null && text.Length <= max && (!required || !string.IsNullOrWhiteSpace(text));

@@ -1,6 +1,28 @@
 using ClosedXML.Excel;
 using 崴正.Services;
 
+if (args.Length == 2 && args[0] == "--candidate-fixture")
+{
+    using var fixture = new XLWorkbook();
+    foreach (var sheet in new[]{"A","B"})
+    {
+        var ws = fixture.Worksheets.Add(sheet);
+        string[] h = {"項次","工項名稱","規格","單位","數量","單價","複價","工程大項","備註"};
+        for(int i=0;i<h.Length;i++) ws.Cell(1,i+1).Value=h[i];
+        void Row(int row,string name,string unit,decimal qty,string note)
+        {
+            ws.Cell(row,1).Value=(row-1).ToString();
+            ws.Cell(row,2).Value=name; ws.Cell(row,4).Value=unit; ws.Cell(row,5).Value=qty;
+            ws.Cell(row,6).Value=50; ws.Cell(row,7).Value=qty*50;
+            ws.Cell(row,8).Value="結構體工程"; ws.Cell(row,9).Value=note;
+        }
+        Row(2,"鋼筋材料費",sheet=="A"?"T":"KG",sheet=="A"?2:2000,"");
+        if(sheet=="A") Row(3,"預拌混凝土","M3",3,"不含材料");
+    }
+    fixture.SaveAs(args[1]);
+    return;
+}
+
 static void Check(bool condition, string message)
 {
     if (!condition) throw new Exception("FAIL: " + message);
