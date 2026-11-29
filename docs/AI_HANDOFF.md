@@ -1,3 +1,9 @@
+## 2026-11-29 — 完整操作展示候選已提交
+
+- 功能提交 [6ef195e6](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/commit/6ef195e6ef7df5ca6c5eb27ea81302e22dc3fa4c)，research/bid-identity-quantity-20261128。新增 Standalone:InteractiveDemo，與 PublicDemo 互斥；免網站登入、允許正常 API 寫入、可使用 Supabase；維持 loopback + SSH forwarding，防跨來源與既有 X-2A-Request 檢查。修改 Program.cs、scripts/smoke-standalone.sh 及分支交接，保留舊安全／唯讀模式。
+- Supabase 唯讀盤點：住宅210、廠房126，皆 Approved；決標117952、工作案件16、稽核142；工作案件15有合成/測試名稱標記，1無。名稱標記不是內容安全驗證。未修改資料、schema、模型或伺服器。
+- 新增 HTTP 路由 smoke 測試，尚未取得 CI 結果；實際 Supabase 寫入、瀏覽器、9973 對外路徑尚未測試。不得宣稱已部署。下一步核對 CI、以 SSH 通道驗證完整操作，再確認可公開資料及受控網路範圍。回滾使用 908f243 原設定。
+
 ## 2026-11-29 — 部署方向調整：Supabase 與免登入需求
 
 - 使用者決定部署資料庫改回 Supabase，並要求不新增網站登入及角色權限控制。此為需求決策，尚未修改或部署應用程式。保留已還原的本機 PostgreSQL 18 作隔離測試／備份候選，不刪除容器與資料卷。
