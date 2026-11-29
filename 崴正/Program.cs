@@ -1,7 +1,6 @@
 using 崴正.Data;
 using System.Data;
 using 崴正.Services;
-using 崴正.Services.Research;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Http.Features;
@@ -14,12 +13,6 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Opt-in standalone package: loopback only until authentication and TLS are accepted.
 var standalone = builder.Configuration.GetValue<bool>("Standalone:Enabled");
-var candidateOnly = builder.Configuration.GetValue<bool>("ResearchCandidate:Enabled");
-if (candidateOnly && !standalone)
-    throw new InvalidOperationException("Research candidate mode requires standalone loopback.");
-var candidateGate = candidateOnly
-    ? new CandidateAccessGate(builder.Configuration["ResearchCandidate:Token"])
-    : null;
 var standalonePort = builder.Configuration.GetValue<int?>("Standalone:Port") ?? 9973;
 if (standalone && (standalonePort < 1024 || standalonePort > 65535))
     throw new InvalidOperationException("Invalid standalone port.");
@@ -32,7 +25,7 @@ builder.WebHost.ConfigureKestrel(options =>
     if (standalone)
         options.ListenLocalhost(standalonePort);
     options.Limits.MaxRequestBodySize =
-        candidateOnly ? 2 * 1024 * 1024 : 100 * 1024 * 1024;
+        100 * 1024 * 1024;
 });
 
 builder.Services.AddControllers();
@@ -188,42 +181,13 @@ if (standalone)
 }
 
 app.UseRouting();
-if (!candidateOnly)
-    app.UseCors("Frontend");
+app.UseCors("Frontend");
 
 
 // 資料庫連線由 EF Core / Npgsql 依照查詢與交易生命週期管理。
 // 不在每個 HTTP request 手動保持長連線，避免 pooler 中斷造成後續查詢失敗。
 
-if (candidateOnly)
-{
-    // No legacy controllers, including write endpoints, are mapped in this isolated mode.
-    app.Use(async (context, next) =>
-    {
-        if (context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
-        {
-            context.Response.Headers.CacheControl = "no-store";
-            if (!CandidatePreviewEndpoint.IsAllowedPath(context.Request.Path.Value)
-                || !HttpMethods.IsPost(context.Request.Method))
-            {
-                context.Response.StatusCode = 404;
-                return;
-            }
-            if (!candidateGate!.Allows(context.Request.Headers.Authorization.ToString()))
-            {
-                context.Response.StatusCode = 401;
-                context.Response.Headers.WWWAuthenticate = "Bearer";
-                return;
-            }
-        }
-        await next();
-    });
-    app.MapPost(CandidatePreviewEndpoint.Path, CandidatePreviewEndpoint.HandleAsync);
-    app.MapPost(CandidateWorkbookEndpoint.SheetsPath, CandidateWorkbookEndpoint.SheetsAsync);
-    app.MapPost(CandidateWorkbookEndpoint.PreviewPath, CandidateWorkbookEndpoint.PreviewAsync);
-}
-else
-    app.MapControllers();
+app.MapControllers();
 
 if (standalone)
 {

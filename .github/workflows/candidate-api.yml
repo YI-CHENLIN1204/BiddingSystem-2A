@@ -1,20 +1,18 @@
-name: Isolated candidate API
+name: Existing mapping review integration
 on:
   push:
     branches: [research/bid-identity-quantity-20261128]
     paths:
       - '崴正/Program.cs'
-      - '崴正/Services/TenderExcelParser.cs'
-      - '崴正/Models/TenderImportRowDto.cs'
-      - 'tests/WorkbookParserTests/**'
+      - '崴正/Services/FinalBidQueryService.cs'
       - '崴正/Services/Research/**'
-      - 'scripts/smoke-candidate-api.sh'
-      - 'tests/CandidateApi/**'
+      - 'scripts/smoke-mapping-review.sh'
+      - 'tests/WorkbookParserTests/**'
       - '.github/workflows/candidate-api.yml'
 permissions:
   contents: read
 jobs:
-  api:
+  review:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -35,19 +33,20 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Create synthetic master tables and SELECT-only role
+      - name: Create isolated EF schema and synthetic draft
+        env:
+          CANDIDATE_CI_ADMIN: 'Host=127.0.0.1;Port=5432;Database=candidate_test;Username=postgres;Password=ci-admin-placeholder'
+        run: dotnet run --project tests/WorkbookParserTests/WorkbookParserTests.csproj -c Release -- --mapping-review-fixture
+      - name: Grant SELECT only to API account
         run: |
-          docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d candidate_test -v ON_ERROR_STOP=1 < tests/CandidateApi/schema.sql
-          docker exec -e PGPASSWORD=ci-read-only-placeholder "${{ job.services.postgres.id }}" psql -h 127.0.0.1 -U candidate_reader -d candidate_test -v ON_ERROR_STOP=1 -c 'SELECT count(*) FROM material_master'
-          if docker exec -e PGPASSWORD=ci-read-only-placeholder "${{ job.services.postgres.id }}" psql -h 127.0.0.1 -U candidate_reader -d candidate_test -v ON_ERROR_STOP=1 -c 'UPDATE material_master SET is_active=false'; then exit 1; fi
-      - name: Publish web backend for isolated API
+          docker exec "${{ job.services.postgres.id }}" psql -U postgres -d candidate_test -v ON_ERROR_STOP=1 -c "CREATE ROLE candidate_reader LOGIN PASSWORD 'ci-read-only-placeholder'; GRANT USAGE ON SCHEMA public TO candidate_reader; GRANT SELECT ON ALL TABLES IN SCHEMA public TO candidate_reader;"
+          if docker exec -e PGPASSWORD=ci-read-only-placeholder "${{ job.services.postgres.id }}" psql -h 127.0.0.1 -U candidate_reader -d candidate_test -v ON_ERROR_STOP=1 -c 'UPDATE final_bid_item SET qty=0'; then exit 1; fi
+      - name: Publish existing web backend
         run: |
-          dotnet publish "崴正/崴正.csproj" -c Release -o /tmp/2a-candidate-api /p:UseAppHost=false
-          mkdir -p /tmp/2a-candidate-api/wwwroot
-          printf '<html>isolated test</html>' > /tmp/2a-candidate-api/wwwroot/index.html
-      - name: Generate synthetic XLSX in C#
-        run: dotnet run --project tests/WorkbookParserTests/WorkbookParserTests.csproj -c Release -- --candidate-fixture /tmp/candidate-fixture.xlsx
-      - name: Run actual HTTP and read-only database checks
+          dotnet publish "崴正/崴正.csproj" -c Release -o /tmp/2a-review /p:UseAppHost=false
+          mkdir -p /tmp/2a-review/wwwroot
+          printf '<html>isolated review</html>' > /tmp/2a-review/wwwroot/index.html
+      - name: Verify existing mapping API with synthetic data
         env:
           ConnectionStrings__DefaultConnection: 'Host=127.0.0.1;Port=5432;Database=candidate_test;Username=candidate_reader;Password=ci-read-only-placeholder'
-        run: bash scripts/smoke-candidate-api.sh /tmp/2a-candidate-api "${{ job.services.postgres.id }}" /tmp/candidate-fixture.xlsx
+        run: bash scripts/smoke-mapping-review.sh /tmp/2a-review "${{ job.services.postgres.id }}"

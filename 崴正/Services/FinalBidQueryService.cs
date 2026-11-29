@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using 崴正.Data;
+using 崴正.Services.Research;
 
 namespace 崴正.Services
 {
@@ -412,6 +413,17 @@ namespace 崴正.Services
                 })
                 .ToList();
 
+            MappingCandidateBatch candidateBatch;
+            try
+            {
+                candidateBatch = MappingCandidateReview.Load(_context, projectId);
+            }
+            catch (Exception ex) when (ex is System.Data.Common.DbException or System.Text.RegularExpressions.RegexMatchTimeoutException or InvalidOperationException or ArgumentException)
+            {
+                // A failed advisory query must not prevent access to the original review.
+                candidateBatch = new MappingCandidateBatch("UNAVAILABLE", new Dictionary<long, MappingCandidateSuggestion>());
+            }
+
             var items = rawItems
                 .Select(x => new
                 {
@@ -550,6 +562,8 @@ namespace 崴正.Services
                     x.matchedKeyword,
                     x.updatedAt,
 
+                    candidateSuggestion = candidateBatch.Items.GetValueOrDefault(x.finalBidItemId),
+
                     invalidQuantity =
                         !x.qty.HasValue ||
                         x.qty.Value <= 0,
@@ -584,6 +598,7 @@ namespace 崴正.Services
                     unit
                 },
 
+                candidateStatus = candidateBatch.Status,
                 items
             });
         }
