@@ -1,3 +1,12 @@
+## 2026-11-29 — 部署不使用 Nginx（方向修正，尚未實作）
+
+使用者明確指定正式部署不需要 Nginx，取代 V10 交接中「沿用 Nginx Compose」的部署建議。基線 bba91f0a18360e12fd6b54ca93f66c269870d869；本次文件提交即方向紀錄。已核對 main README、現有 compose.yaml、崴正/Dockerfile、崴正/崴正.csproj 與 Program.cs。
+
+- 建議正式發布由 ASP.NET Core 10 Kestrel 同源提供 Vue dist 靜態資產及 /api，保留 Vue/Vite 與 ASP.NET 開發及程式結構分離，不恢復 Razor。Docker 非必要，依公司伺服器環境決定；不預設外加反向代理、網域或主機。此為建議方案，尚未選定實際主機及 TLS 憑證管理方式。
+- 目前程式仍是 API-only，StaticWebAssetsEnabled=false；現有 compose.yaml 與 frontend/Dockerfile/nginx.conf 仍依賴 Nginx。下一階段在研究分支建立獨立的無 Nginx 發布方式：Vue 使用相對 /api，將 dist 納入發布靜態資產，明確配置靜態檔案及 SPA fallback（未知 /api 路徑不可回傳 index.html），驗證首頁、深層路由刷新、靜態資產、未知 API 404 及既有 API 行為。先保留舊部署檔作回滾，不直接刪除或替換共享分支設定。
+- 正式上線前仍須完成認證授權、HTTPS、可信代理設定（直連 Kestrel 不信任外部 Forwarded headers）、Swagger 存取限制、最小權限、備份與回滾；不可將未驗收系統直接暴露公網。
+- 本輪僅讀取程式及更新研究交接文件；未實作、未執行新測試、未部署，未修改正式資料庫、估算範圍、歷史樣本、共享分支、main 或 PR #4。V10 的 Compose config PASS 屬原 Nginx 架構，不能沿用為無 Nginx 部署通過證據。844列跨語言一致性、正式API候選整合與權限驗證仍待完成。
+
 ## 2026-11-29 — V10 工項族 C# 移植及部署前建置驗證
 
 > 同輪 CI 補充核對：Run 46177729083 的 release-build 實際已完成四個關鍵步驟且各自 success（完整 Web Release publish、原 WorkbookParserTests、Vue 正式建置、Compose config）。Job 最終狀態 completed/success；仍非容器啟動或 API/DB 實測。此補充不改變上線安全限制。
