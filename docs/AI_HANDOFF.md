@@ -1,3 +1,9 @@
+## 2026-11-29 — 實驗室 systemd user 背景服務啟動通過
+
+使用者提供終端截圖，確認已由前景程序切換至 2a-standalone.service（systemd --user），Loaded enabled、Active active (running)、Kestrel Production、健康檢查 HTTP 200 {"status":"live"}，ss 顯示僅 IPv4/IPv6 loopback 9973。啟動時服務狀態記憶體約35.1MB，非長期負載實測。前輪已確認 Linger=yes；開機自啟已設定，但未重啟伺服器或實際驗證登出後存活。工作目錄為前輪 smoke release；尚未取得 RELEASE_COMMIT 與 SHA256 實際輸出。無Nginx/Docker新版程序，舊容器仍保留。
+
+仍使用假資料庫連線；前景頁面請求曾出現例外堆疊，未取得完整根因，不代表正式API測試通過。下一步先確認瀏覽器首頁與深層路由、未知API 404、發布版本和服務狀態；再完成身份驗證及權限設計、隔離測試資料庫與候選機制整合，不能把正式資料庫憑證放入未受保護的 systemd Environment 或公開repo。共享主機 loopback 並非身份驗證。正式對外開放、TLS、真實資料庫、完整API及研究規則整合均未驗收。此次只記錄使用者執行結果，無遠端操作、程式或DB變更。
+
 ## 2026-11-29 — 實驗室 standalone 9973 啟動驗證
 
 依使用者 Windows CMD 截圖，經 SSH local forwarding 呼叫 http://127.0.0.1:9973/health/live，HTTP 200、Server: Kestrel、JSON {"status":"live"}，證明使用者端至實驗室 standalone 服務的連線及程序存活。發布版本依前輪指令預期為 398cf2f，尚未收到實際 RELEASE_COMMIT/sha256 終端證據；不視為已獨立核對部署版本。尚未驗證瀏覽器首頁、實際資料庫、完整 API、權限或 C# 候選功能。
