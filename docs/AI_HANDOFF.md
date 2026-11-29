@@ -1,3 +1,9 @@
+## 2026-11-29 — 實驗室 standalone 9973 啟動驗證
+
+依使用者 Windows CMD 截圖，經 SSH local forwarding 呼叫 http://127.0.0.1:9973/health/live，HTTP 200、Server: Kestrel、JSON {"status":"live"}，證明使用者端至實驗室 standalone 服務的連線及程序存活。發布版本依前輪指令預期為 398cf2f，尚未收到實際 RELEASE_COMMIT/sha256 終端證據；不視為已獨立核對部署版本。尚未驗證瀏覽器首頁、實際資料庫、完整 API、權限或 C# 候選功能。
+
+下一步使用 systemd --user 管理獨立 smoke 服務，既有 Linger=yes，保留 loopback 9973，先維持假資料庫設定，停止前景程序後再啟動，驗證 status、journal、health 與監聽位置。不在共享主機未具身份驗證的 loopback 服務接正式機密資料；待權限、TLS及隔離資料庫驗收再推進。未執行遠端操作、未改程式或資料庫、未刪除舊容器，未公開任何主機憑證。
+
 ## 2026-11-29 — 無 Nginx 單服務發布包與舊版停止確認
 
 研究分支 `research/bid-identity-quantity-20261128`，基線 fd11363，程式提交 [398cf2f](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/commit/398cf2faf960ee2359585641bddf536456602644)。依使用者終端畫面，已停止舊2A四個容器，9973/9975/9976無TCP監聽，圖面比對9974兩個容器仍運行；未永久刪除舊版、未執行全域清理。
