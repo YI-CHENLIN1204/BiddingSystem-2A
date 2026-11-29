@@ -1,3 +1,11 @@
+## 2026-11-29 — 無 Nginx 單服務發布包與舊版停止確認
+
+研究分支 `research/bid-identity-quantity-20261128`，基線 fd11363，程式提交 [398cf2f](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/commit/398cf2faf960ee2359585641bddf536456602644)。依使用者終端畫面，已停止舊2A四個容器，9973/9975/9976無TCP監聽，圖面比對9974兩個容器仍運行；未永久刪除舊版、未執行全域清理。
+
+- 更新 `崴正/Program.cs`：新增 opt-in Standalone__Enabled=true，要求發布目錄wwwroot/index.html存在，Kestrel ListenLocalhost（Standalone__Port預設9973），拒絕非loopback遠端、不採用forwarded headers、關閉該模式Swagger。Vue靜態檔與SPA fallback同源服務，/api、/swagger、/health、/assets不存在路徑不落入SPA；/health/live只確認程序存活，不檢查DB。舊API-only模式維持原行為，非完整認證授權。共享主機本機其他帳號仍可能存取loopback，不可用真實機密資料做未授權測試。
+- 新增 `scripts/publish-standalone.sh`（Node24建置Vue相對/api、dotnet publish Release、複製dist、記錄commit）、`scripts/smoke-standalone.sh`、`.github/workflows/standalone-release.yml`。CI使用假DB連線，不接資料庫；實測首頁、深層路由、JS、未知API與Swagger/資產/health 404、POST未知API、loopback監聽，成功才打包tar.gz及SHA256並上傳短期artifact。既有Nginx/Docker檔保留作舊方案，不是新版依賴。
+- CI [Run 46231685516](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46231685516)，job 141248659201，交接時 completed/success；Publish same-origin Vue and API package: completed/success；Verify Kestrel route isolation (no database): completed/success；Package verified release: completed/success；Run actions/upload-artifact@v4: completed/success。未確認項目不得宣稱PASS。無真實API/DB、C#844列對照或候選整合驗證；未在實驗室部署、未修改正式DB/歷史/估算範圍/main/共享分支/PR#4。下一步取得CI結果及發布artifact，先以loopback 9973和SSH tunnel、隔離測試資料驗證，再配置systemd user。正式存取控制與HTTPS仍是上線門檻。
+
 ## 2026-11-29 — 實驗室 SSH 主機部署與舊服務淘汰規劃
 
 使用者確認舊版2A可淘汰，新版沿用既有9973連接埠，不需新增9977。依使用者提供的伺服器終端畫面：Debian x64、.NET SDK 10.0.301/runtime 10.0.9、Node 18.20.4（不適合現行Vite建置）、systemctl --user running、Linger=yes、tar/scp/curl可用；HOME所在SSD剩34GB、HDD根目錄不可寫。故建議在CI或開發機建置Vue及.NET發布包，以SCP上傳並用systemd user管理Kestrel，不使用Nginx、不必使用Docker、不升級共享主機全域Node。主機、帳號、IP、資料庫密碼及私有設定不提交公開repo。
