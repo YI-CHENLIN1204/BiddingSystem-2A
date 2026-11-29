@@ -1,3 +1,8 @@
+## 2026-11-29 — 公開互動候選已提交
+
+- 使用者確認現有 Supabase 資料可公開，接受匿名新增／修改／刪除永久保存。功能提交 `224fdd16c7fb4fd381a63d97100c4dc325d4274d`，research/bid-identity-quantity-20261128。修改 Program.cs、scripts/smoke-standalone.sh、分支交接。新增 PublicInteractive、AcceptAnonymousWrites、PublicHost 明確啟用設定，保留 loopback 及唯讀模式；公開模式拒絕外部1D整合、異常 Host/Origin，請求標記不代表認證。HTTP 無 TLS、匿名寫入與資源濫用風險仍存在。
+- CI 尚未取得結果，未部署、未修改 Supabase、Linux 或9974。下一步確認 smoke 與 artifact，再固定 SHA 部署、驗證外部 HTTP 及受控操作；回滾至6ef195e及原 unit/env。公開資料資格為使用者確認，非獨立逐筆查核。
+
 ## 2026-11-29 — 9973 外部 TCP 轉發測試 PASS
 
 - 使用者終端證據：2A 仍監聽 loopback:9973；以空暫存目錄、120秒 timeout 的 Python HTTP 測試服務綁定實體介面 192.168.0.121:9973，Windows 對外部 140.125.111.220:9973 的 Test-NetConnection 回傳 True。證明此次來源的 TCP 路徑可達，並非正式 2A HTTP 或寫入驗收。
