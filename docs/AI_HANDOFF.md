@@ -1,3 +1,9 @@
+## 2026-11-29 — Linux 新版實際連接 Supabase PASS
+
+- 使用者終端證據：release `6ef195e6ef7df5ca6c5eb27ea81302e22dc3fa4c` 已解壓與 SHA 驗證，使用 Session Pooler 5432、Npgsql 連線格式，InteractiveDemo=true、PublicDemo=false，Kestrel localhost:9973 啟動成功。
+- 第二 SSH 視窗實測 `/health/live` 回傳 live，`/api/projects` items.Count=336，與先前 Supabase SELECT 的住宅210、廠房126一致。後端讀取 PASS；不是完整瀏覽器／寫入驗收。
+- 尚待 user systemd 持久化與重啟驗證、SSH tunnel 瀏覽器操作、直接外部9973可達性及匿名寫入資料安全確認。未修改 Supabase、9974、schema 或演算法；本機 PostgreSQL 保留。連線憑證不得提交 GitHub。
+
 ## 2026-11-29 — 完整操作展示候選 CI 通過
 
 - 功能提交 `6ef195e6ef7df5ca6c5eb27ea81302e22dc3fa4c`：Standalone release smoke [46263666761](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46263666761) completed/success，前後端 publish、三模式路由 smoke、封裝與 artifact upload 成功；Existing mapping review integration [46263666707](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46263666707) completed/success，隔離合成 DB 的既有 mapping API 查詢成功。
