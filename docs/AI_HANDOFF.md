@@ -1,3 +1,8 @@
+## 2026-11-29 — 完整操作展示候選 CI 通過
+
+- 功能提交 `6ef195e6ef7df5ca6c5eb27ea81302e22dc3fa4c`：Standalone release smoke [46263666761](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46263666761) completed/success，前後端 publish、三模式路由 smoke、封裝與 artifact upload 成功；Existing mapping review integration [46263666707](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46263666707) completed/success，隔離合成 DB 的既有 mapping API 查詢成功。
+- 此次 CI 並非 Supabase 完整寫入測試或瀏覽器驗收。Linux 尚未部署新套件，9973 直接外部存取尚未確認；先用 loopback + SSH forwarding。沒有變更資料庫、Linux、9974 或模型。下一步下載固定 SHA 的 artifact、驗證雜湊、保留舊版、設定後端 Supabase 連線、執行受控 smoke。
+
 ## 2026-11-29 — 完整操作展示候選已提交
 
 - 功能提交 [6ef195e6](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/commit/6ef195e6ef7df5ca6c5eb27ea81302e22dc3fa4c)，research/bid-identity-quantity-20261128。新增 Standalone:InteractiveDemo，與 PublicDemo 互斥；免網站登入、允許正常 API 寫入、可使用 Supabase；維持 loopback + SSH forwarding，防跨來源與既有 X-2A-Request 檢查。修改 Program.cs、scripts/smoke-standalone.sh 及分支交接，保留舊安全／唯讀模式。
