@@ -1,3 +1,8 @@
+## 2026-11-30 — 公開總覽修正 CI 通過（使用者截圖）
+
+- Commit `4798edaee2d23fd977d0f37df83f2127022d9146`：Research candidate contract #10 成功（39秒，contract及release-build皆成功）；standalone-release.yml 成功（51秒），產出一個6.32 MB artifact。Node.js 20 deprecation 為警告，非失敗。證據為使用者截圖；完整 digest、run ID及逐項日誌未取得。
+- 下一步傳輸套件、驗證內部 SHA256 及 RELEASE_COMMIT，沿用224fdd1 service.env，備份 unit 後切換；驗證本機及公開 status、projects 和瀏覽器總覽。尚未部署修正版或完成真實寫入驗收。未修改 Supabase 或9974。
+
 ## 2026-11-29 — 公開總覽403修正已提交
 
 - 外部瀏覽器可載入 SPA，ss 確認0.0.0.0:9973；但 /api/one-d/status 403，Dashboard Promise.all 因一支非必要請求失敗而全數未賦值，畫面0不代表資料遺失。本機 API 已確認336。
