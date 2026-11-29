@@ -3,6 +3,9 @@ on:
   push:
     branches: [research/bid-identity-quantity-20261128]
     paths:
+      - '崴正/Services/**'
+      - 'frontend/src/**'
+      - 'tests/WorkbookParserTests/**'
       - '崴正/Program.cs'
       - 'scripts/publish-standalone.sh'
       - 'scripts/smoke-standalone.sh'
