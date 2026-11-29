@@ -1,3 +1,8 @@
+## 2026-11-29 — 公開互動新版 Linux 部署及本機資料讀取 PASS
+
+- 使用者終端證據：224fdd16c7fb4fd381a63d97100c4dc325d4274d 套件內部 tar SHA256 OK、RELEASE_COMMIT 一致；沿用 Supabase service.env（600），新增 PublicInteractive=true、AcceptAnonymousWrites=true、PublicHost=140.125.111.220。備份6ef195e unit後切換新版，22:34:04 CST systemd active/running、enabled，PID2328239，啟動日誌0.0.0.0:9973；本機 /api/projects 回傳336。
+- ss 指令末尾誤多3，待重新確認；外部正式 HTTP、完整寫入、重開機仍未驗收。HTTP 無 TLS，匿名永久寫入風險為使用者確認接受；未獨立查核所有資料公開資格或 ZIP 外部 digest。未操作9974或修改資料庫。回滾使用 ~/.config/systemd/user/2a-standalone.service.6ef195e.bak 及舊版 env，daemon-reload/restart。
+
 ## 2026-11-29 — 公開互動候選 CI 成功（使用者截圖）
 
 - Commit `224fdd16c7fb4fd381a63d97100c4dc325d4274d`，使用者 GitHub Actions 截圖顯示 Isolated candidate API #8 成功（62秒）、Standalone release smoke #10 成功（43秒）。尚未取得 run ID、個別測試日誌與 artifact 雜湊，不宣稱實際 Supabase 寫入或公網驗收。
