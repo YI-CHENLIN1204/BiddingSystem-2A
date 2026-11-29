@@ -9,11 +9,13 @@ namespace 崴正.Services
     {
         private readonly ApplicationDbContext
             _context;
+        private readonly IHttpContextAccessor? _httpContext;
 
         public AuditLogService(
             ApplicationDbContext context)
         {
             _context = context;
+            _httpContext = httpContext;
         }
 
 
@@ -57,10 +59,9 @@ namespace 崴正.Services
                         SerializeValue(
                             newValue),
 
-                    // 目前系統不做登入 / 權限，
-                    // 因此不建立虛假的使用者身分。
-                    ActionUser =
-                        "System",
+                    // Trust only the authenticated server principal, not a request-supplied actor.
+                    ActionUser = _httpContext?.HttpContext?.User.Identity is { IsAuthenticated: true, Name: var name }
+                        && !string.IsNullOrWhiteSpace(name) ? name : "System",
 
                     CreatedAt =
                         DateTime.UtcNow

@@ -13,6 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Opt-in standalone package: loopback only until authentication and TLS are accepted.
 var standalone = builder.Configuration.GetValue<bool>("Standalone:Enabled");
+var standaloneAccess = standalone ? new StandaloneAccess(builder.Configuration) : null;
 var standalonePort = builder.Configuration.GetValue<int?>("Standalone:Port") ?? 9973;
 if (standalone && (standalonePort < 1024 || standalonePort > 65535))
     throw new InvalidOperationException("Invalid standalone port.");
@@ -29,6 +30,7 @@ builder.WebHost.ConfigureKestrel(options =>
 });
 
 builder.Services.AddControllers();
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
@@ -173,6 +175,7 @@ if (!app.Environment.IsDevelopment())
 
 if (standalone)
 {
+    app.Use((context, next) => standaloneAccess!.Invoke(context, next));
     var files = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(spaRoot);
     app.UseWhen(context => !context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
         && !context.Request.Path.StartsWithSegments("/swagger", StringComparison.OrdinalIgnoreCase)
@@ -181,7 +184,7 @@ if (standalone)
 }
 
 app.UseRouting();
-app.UseCors("Frontend");
+if (!standalone) app.UseCors("Frontend");
 
 
 // 資料庫連線由 EF Core / Npgsql 依照查詢與交易生命週期管理。
