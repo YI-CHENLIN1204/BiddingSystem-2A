@@ -1,3 +1,8 @@
+## 2026-11-30 — 公開網站待偵錯案件瀏覽驗收 PASS
+
+- 使用者回報沒有錯誤，截圖確認 http://140.125.111.220:9973/analysis-cases 可免登入顯示待偵錯案件及實際資料。外部 SPA 與案件讀取通過。修正版4798eda CI 已通過，但本次未提供 Linux RELEASE_COMMIT/status 或 /api/one-d/status 終端輸出，故不獨立宣稱修正版已切換或總覽403已直接驗證。
+- 下一步確認系統總覽數值、實際部署版本及受控合成案件寫入驗收；主機重開機尚未實測。公開HTTP無TLS、匿名永久寫入及濫用風險仍在，未獨立核對所有公開資料資格。未操作9974或修改Supabase資料。保留既有224fdd1及6ef195e回滾。
+
 ## 2026-11-30 — 公開總覽修正 CI 通過（使用者截圖）
 
 - Commit `4798edaee2d23fd977d0f37df83f2127022d9146`：Research candidate contract #10 成功（39秒，contract及release-build皆成功）；standalone-release.yml 成功（51秒），產出一個6.32 MB artifact。Node.js 20 deprecation 為警告，非失敗。證據為使用者截圖；完整 digest、run ID及逐項日誌未取得。
