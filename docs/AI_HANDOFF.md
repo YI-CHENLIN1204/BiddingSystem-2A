@@ -1,3 +1,9 @@
+## 2026-11-29 — 實驗室發布包完整性與路由實測通過
+
+依使用者終端截圖，實驗室部署目錄 smoke release 的 RELEASE_COMMIT 顯示 398cf2faf960ee2359585641bddf536456602644，sha256sum -c 回傳 2a-standalone.tar.gz: OK；127.0.0.1:9973 首頁 HTTP 200、/projects HTTP 200、/api/not-found HTTP 404。前輪 systemd user active/enabled 與 loopback IPv4/IPv6 監聽、/health/live HTTP 200 亦已確認。這是實際主機部署及基本 HTTP 路由驗收，不是瀏覽器完整功能或真實 DB 驗收；SHA256 驗證為發布壓縮包完整性，不等同逐一驗證已解壓檔案。尚未驗證重啟/登出後存活。
+
+伺服器基礎部署階段至此完成，不需再反覆操作容器或更換port。仍使用假資料庫、僅loopback，未公開服務。下一階段回到研究分支開發：身份驗證及授權、隔離資料庫、844列 C#/Python 本地對照、候選唯讀API整合、回歸及安全驗收，完成後再以固定commit發布包更新systemd。不得在未具身份驗證的共享主機服務接正式資料庫。保留舊版回滾檔及圖面比對服務。此次僅記錄使用者實測結果，未執行遠端操作、修改應用程式或DB。
+
 ## 2026-11-29 — 實驗室 systemd user 背景服務啟動通過
 
 使用者提供終端截圖，確認已由前景程序切換至 2a-standalone.service（systemd --user），Loaded enabled、Active active (running)、Kestrel Production、健康檢查 HTTP 200 {"status":"live"}，ss 顯示僅 IPv4/IPv6 loopback 9973。啟動時服務狀態記憶體約35.1MB，非長期負載實測。前輪已確認 Linger=yes；開機自啟已設定，但未重啟伺服器或實際驗證登出後存活。工作目錄為前輪 smoke release；尚未取得 RELEASE_COMMIT 與 SHA256 實際輸出。無Nginx/Docker新版程序，舊容器仍保留。
