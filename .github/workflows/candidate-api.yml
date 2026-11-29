@@ -1,0 +1,48 @@
+name: Isolated candidate API
+on:
+  push:
+    branches: [research/bid-identity-quantity-20261128]
+    paths:
+      - '崴正/Program.cs'
+      - '崴正/Services/Research/**'
+      - 'scripts/smoke-candidate-api.sh'
+      - 'tests/CandidateApi/**'
+      - '.github/workflows/candidate-api.yml'
+permissions:
+  contents: read
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-admin-placeholder
+          POSTGRES_DB: candidate_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d candidate_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Create synthetic master tables and SELECT-only role
+        run: |
+          docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d candidate_test -v ON_ERROR_STOP=1 < tests/CandidateApi/schema.sql
+          docker exec -e PGPASSWORD=ci-read-only-placeholder "${{ job.services.postgres.id }}" psql -h 127.0.0.1 -U candidate_reader -d candidate_test -v ON_ERROR_STOP=1 -c 'SELECT count(*) FROM material_master'
+          if docker exec -e PGPASSWORD=ci-read-only-placeholder "${{ job.services.postgres.id }}" psql -h 127.0.0.1 -U candidate_reader -d candidate_test -v ON_ERROR_STOP=1 -c 'UPDATE material_master SET is_active=false'; then exit 1; fi
+      - name: Publish web backend for isolated API
+        run: |
+          dotnet publish "崴正/崴正.csproj" -c Release -o /tmp/2a-candidate-api /p:UseAppHost=false
+          mkdir -p /tmp/2a-candidate-api/wwwroot
+          printf '<html>isolated test</html>' > /tmp/2a-candidate-api/wwwroot/index.html
+      - name: Run actual HTTP and read-only database checks
+        env:
+          ConnectionStrings__DefaultConnection: 'Host=127.0.0.1;Port=5432;Database=candidate_test;Username=candidate_reader;Password=ci-read-only-placeholder'
+        run: bash scripts/smoke-candidate-api.sh /tmp/2a-candidate-api "${{ job.services.postgres.id }}"
