@@ -1,3 +1,7 @@
+## 2026-11-29 — 公開互動模式候選
+
+- 使用者確認現有資料可公開且接受匿名永久寫入。新增 opt-in `Standalone:PublicInteractive`、`AcceptAnonymousWrites`、`PublicHost`，保留原模式，公開模式拒絕外部1D整合及異常Host/Origin；請求標記不是認證。HTTP 無 TLS、匿名可任意修改，仍有濫用與資料污染風險。未改資料庫、Linux 或9974。新增 smoke，CI 尚待確認；此提交不代表已部署。
+
 ## 2026-11-29 — 免登入完整操作展示候選
 
 - 新增 Standalone:InteractiveDemo，與既有 PublicDemo 互斥；不要求網站登入，維持 loopback 監聽及 SSH forwarding，保留同源／Host／既有 X-2A-Request 請求檢查，不阻擋正常寫入 API。可用 Supabase 連線字串；不得直接暴露未驗證共享資料庫於公開網路。

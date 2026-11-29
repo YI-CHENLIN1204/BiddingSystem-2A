@@ -19,7 +19,14 @@ if (publicDemo && !standalone)
 var interactiveDemo = builder.Configuration.GetValue<bool>("Standalone:InteractiveDemo");
 if (interactiveDemo && (!standalone || publicDemo))
     throw new InvalidOperationException("Interactive demo requires standalone mode without public demo.");
-// Anonymous write access is intended for a controlled demonstration via SSH forwarding.
+// Public interactive access is a separate, explicit opt-in; default stays loopback.
+var publicInteractive = builder.Configuration.GetValue<bool>("Standalone:PublicInteractive");
+var publicHost = builder.Configuration["Standalone:PublicHost"];
+if (publicInteractive && (!interactiveDemo || !builder.Configuration.GetValue<bool>("Standalone:AcceptAnonymousWrites") ||
+    string.IsNullOrWhiteSpace(publicHost) || Uri.CheckHostName(publicHost) == UriHostNameType.Unknown))
+    throw new InvalidOperationException("Public interactive requires interactive demo, explicit anonymous-write acknowledgement and a valid public host.");
+if (publicInteractive && !string.IsNullOrWhiteSpace(builder.Configuration["OneD:BaseUrl"]))
+    throw new InvalidOperationException("Public interactive cannot use external 1D integration.");
 var standaloneAccess = standalone && !publicDemo && !interactiveDemo ? new StandaloneAccess(builder.Configuration) : null;
 var standalonePort = builder.Configuration.GetValue<int?>("Standalone:Port") ?? 9973;
 if (standalone && (standalonePort < 1024 || standalonePort > 65535))
@@ -30,7 +37,7 @@ if (standalone && !File.Exists(Path.Combine(spaRoot, "index.html")))
 
 builder.WebHost.ConfigureKestrel(options =>
 {
-    if (publicDemo)
+    if (publicDemo || publicInteractive)
         options.Listen(System.Net.IPAddress.Any, standalonePort);
     else if (standalone)
         options.ListenLocalhost(standalonePort);
@@ -155,7 +162,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 var app = builder.Build();
 if (!standalone)
     app.UseForwardedHeaders();
-else if (!publicDemo)
+else if (!publicDemo && !publicInteractive)
 {
     // Do not accept untrusted forwarded headers or non-loopback clients.
     app.Use(async (context, next) =>
@@ -231,7 +238,15 @@ if (standalone)
             var request = context.Request;
             var host = request.Host.Host;
             if (!string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
-                && host != "127.0.0.1" && host != "[::1]" && host != "::1")
+                && host != "127.0.0.1" && host != "[::1]" && host != "::1"
+                && !(publicInteractive && string.Equals(host, publicHost, StringComparison.OrdinalIgnoreCase)))
+            {
+                context.Response.StatusCode = 403;
+                return;
+            }
+            if (publicInteractive && (request.Path.StartsWithSegments("/api/oned", StringComparison.OrdinalIgnoreCase)
+                || request.Path.StartsWithSegments("/api/onedintegration", StringComparison.OrdinalIgnoreCase)
+                || request.Path.StartsWithSegments("/api/one-d", StringComparison.OrdinalIgnoreCase)))
             {
                 context.Response.StatusCode = 403;
                 return;
