@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import ProjectSearch from '../components/ProjectSearch.vue'
 import { emptyProjectSearch, matchesProject, type SearchableProject } from '../services/projectSearch'
 import ProjectFields from '../components/ProjectFields.vue'
@@ -36,9 +36,6 @@ interface OneDStatus {
 
 const router = useRouter()
 const { options, error: optionsError } = useSystemOptions()
-const route = useRoute()
-const showEstimate = computed(() => route.query.tab === 'estimate')
-const EstimationView = defineAsyncComponent(() => import('./EstimationView.vue'))
 const filters = ref(emptyProjectSearch())
 const sources = [
   { value: 'Upload', label: '自行上傳' },
@@ -229,63 +226,34 @@ onMounted(load)
   <div class="page-stack">
     <div class="page-intro">
       <div>
-        <h2>待偵錯案件</h2>
+        <h2>標單異常偵測</h2>
       </div>
-      <button v-if="!showEstimate" class="btn btn-primary" type="button" @click="openCreate">新增待偵錯案件</button>
+      <button class="btn btn-primary" type="button" @click="openCreate">新增待偵錯案件</button>
     </div>
 
     <div v-if="optionsError || error" class="notice error">{{ optionsError || error }}</div>
     <div v-if="message" class="notice success">{{ message }}</div>
 
-    <nav class="nav nav-tabs" aria-label="待偵錯案件工作區">
-      <RouterLink to="/analysis-cases" class="nav-link" :class="{ active: !showEstimate }" :aria-current="!showEstimate ? 'page' : undefined">案件清單</RouterLink>
-      <RouterLink :to="{ path: '/analysis-cases', query: { tab: 'estimate' } }" class="nav-link" :class="{ active: showEstimate }" :aria-current="showEstimate ? 'page' : undefined">工程與材料估算</RouterLink>
-    </nav>
-
-    <EstimationView v-if="showEstimate" />
-    <template v-else>
-      <ProjectSearch v-model="filters" :projects="searchableCases" stage-label="資料來源" :stages="sources" />
-
-      <div v-if="loading" class="card p-4 text-muted">載入待偵錯案件中...</div>
-      <div v-else-if="!cases.length" class="card empty-state">
-        尚未建立待偵錯案件。{{ oneDStatus.configured ? '可從 1D 匯入，或直接上傳結構化標單。' : '目前未連接 1D，請直接上傳結構化標單建立案件。' }}
+    <ProjectSearch v-model="filters" :projects="searchableCases" stage-label="資料來源" :stages="sources" />
+    <div v-if="loading" class="card p-4 text-muted">載入案件中...</div>
+    <div v-else-if="!cases.length" class="card empty-state">尚未建立案件，請新增待偵錯案件。</div>
+    <div v-else-if="!filteredCases.length" class="card empty-state">找不到符合條件的案件。</div>
+    <section v-else class="card">
+      <div class="card-header"><h3>案件清單</h3><span class="text-muted small">共 {{ filteredCases.length }} 案</span></div>
+      <div class="table-wrap">
+        <table class="case-table">
+          <thead><tr><th>案件名稱</th><th>建案類型／結構</th><th>縣市</th><th>樓地板面積（m²）</th><th>基地面積（m²）</th><th>樓層</th><th>建案日期</th><th>來源</th><th>目前版本</th><th>操作</th></tr></thead>
+          <tbody><tr v-for="item in filteredCases" :key="item.analysisCaseId">
+            <td class="case-name"><RouterLink :to="`/analysis-cases/${item.analysisCaseId}`">{{ item.caseName }}</RouterLink></td>
+            <td>{{ item.projectType }}／{{ item.structureType }}</td><td>{{ item.city }}</td>
+            <td class="numeric">{{ formatNumber(item.totalFloorArea) }}</td><td class="numeric">{{ formatNumber(item.siteArea) }}</td>
+            <td>{{ item.floorCount }}F / B{{ item.basementFloorCount }}</td><td>{{ formatDate(item.projectDate) }}</td>
+            <td>{{ sourceLabel(item.currentSourceType) }}</td><td>V{{ item.currentVersionNo ?? '—' }}</td>
+            <td><RouterLink class="btn btn-sm btn-outline-primary" :to="`/analysis-cases/${item.analysisCaseId}`">查看</RouterLink></td>
+          </tr></tbody>
+        </table>
       </div>
-
-      <div v-else-if="!filteredCases.length" class="card empty-state">找不到符合條件的案件。</div>
-      <section v-else class="case-grid">
-        <RouterLink
-          v-for="item in filteredCases"
-          :key="item.analysisCaseId"
-          :to="`/analysis-cases/${item.analysisCaseId}`"
-          class="case-card"
-        >
-          <div class="case-card-head">
-            <div>
-              <h3>{{ item.caseName }}</h3>
-              <div class="text-muted small">
-                {{ item.projectType }} ・ {{ item.structureType }} ・ {{ item.city }}
-              </div>
-            </div>
-            <span class="source-badge" :class="item.currentSourceType === 'OneD' ? 'one-d' : 'upload'">
-              {{ sourceLabel(item.currentSourceType) }}
-            </span>
-          </div>
-
-          <div class="case-meta">
-            <div><span>總樓地板面積</span><strong>{{ formatNumber(item.totalFloorArea) }} m²</strong></div>
-            <div><span>基地面積</span><strong>{{ formatNumber(item.siteArea) }} m²</strong></div>
-            <div><span>樓層</span><strong>{{ item.floorCount }}F / B{{ item.basementFloorCount }}</strong></div>
-            <div><span>建案日期</span><strong>{{ formatDate(item.projectDate) }}</strong></div>
-            <div><span>版本</span><strong>{{ item.versionCount }} 版</strong></div>
-          </div>
-
-          <div class="case-card-foot">
-            <span>目前版本：V{{ item.currentVersionNo ?? '-' }}</span>
-            <span>查看案件 →</span>
-          </div>
-        </RouterLink>
-      </section>
-    </template>
+    </section>
 
     <div v-if="showCreate" class="modal-backdrop-custom" @mousedown.self="showCreate = false">
       <div class="modal-dialog modal-xl" role="dialog" aria-modal="true" aria-labelledby="create-analysis-title">
@@ -293,7 +261,7 @@ onMounted(load)
           <div class="modal-header">
             <div>
               <h5 id="create-analysis-title" class="modal-title">新增待偵錯案件</h5>
-              <div class="text-muted small mt-1">建立的是 Target Case，不會寫入 HistoricalTransaction。</div>
+              
             </div>
             <button type="button" class="btn-close" aria-label="關閉" @click="showCreate = false"></button>
           </div>
@@ -307,7 +275,7 @@ onMounted(load)
                 @click="sourceType = 'Upload'"
               >
                 <strong>自行上傳</strong>
-                <span>2A 可獨立使用。專題環境沒有 1D 時，直接從這裡建立待偵錯案件。</span>
+                <span>匯入 Excel 標單。</span>
               </button>
               <button
                 type="button"
@@ -317,8 +285,8 @@ onMounted(load)
                 @click="oneDStatus.configured && (sourceType = 'OneD')"
               >
                 <strong>從 1D 匯入</strong>
-                <span v-if="oneDStatus.configured">產學整合環境使用；讀取一次 1D 結果後存成 2A 快照。</span>
-                <span v-else>目前環境未連接 1D；不影響 2A 自行上傳與偵錯。</span>
+                <span v-if="oneDStatus.configured">匯入 1D 分析結果。</span>
+                <span v-else>1D 尚未連接。</span>
               </button>
             </div>
 
@@ -339,7 +307,7 @@ onMounted(load)
                 <input v-model.number="oneDProjectId" type="number" min="1" placeholder="輸入已完成 1D 的 ProjectId" required />
               </label>
               <div class="notice info mb-0">
-                只在建立版本時讀取 1D。匯入完成後即使 1D 不再執行，2A 仍可使用自己的快照反覆偵錯。
+                匯入結果將保存為案件版本。
               </div>
             </div>
 
@@ -356,7 +324,7 @@ onMounted(load)
               </label>
               <WorkbookSheetPicker :file="uploadFile" v-model="includedSheets" @update:ready="workbookReady = $event" />
               <div class="notice info mb-0">
-                暫定要求：標單解析後須具有工程大項、工項名稱或規格、單位與數量。若沒有工程大項分類，系統目前會拒絕建檔而不是自行猜測。
+                標單須包含工程大項、工項名稱或規格、單位與數量。
               </div>
             </div>
 
@@ -369,7 +337,7 @@ onMounted(load)
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" @click="showCreate = false">取消</button>
             <button type="submit" class="btn btn-primary" :disabled="saving">
-              {{ saving ? '建立中...' : '建立案件與 V1' }}
+              {{ saving ? '建立中...' : '建立案件' }}
             </button>
           </div>
         </form>
@@ -379,19 +347,11 @@ onMounted(load)
 </template>
 
 <style scoped>
-.case-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.case-card { display: block; padding: 20px; color: inherit; background: #fff; border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow); text-decoration: none; transition: transform .15s ease, border-color .15s ease; }
-.case-card:hover { transform: translateY(-1px); border-color: #aeb7c5; }
-.case-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-.case-card h3 { margin: 0 0 6px; font-size: 18px; }
-.case-meta { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 20px; }
-.case-meta div { min-width: 0; }
-.case-meta span { display: block; color: var(--muted); font-size: 12px; }
-.case-meta strong { display: block; margin-top: 4px; font-size: 14px; }
-.case-card-foot { display: flex; justify-content: space-between; margin-top: 18px; padding-top: 14px; border-top: 1px solid #edf0f4; color: var(--muted); font-size: 13px; }
-.source-badge { padding: 5px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
-.source-badge.one-d { color: #214f9c; background: #e8f0ff; }
-.source-badge.upload { color: #176e50; background: #e8f8f1; }
+.case-table { min-width: 1050px; }
+.case-table th, .case-table td { vertical-align: middle; }
+.case-name a { color: var(--wz-primary); font-weight: 650; text-decoration: none; }
+.case-name a:hover { text-decoration: underline; }
+.numeric { text-align: right; font-variant-numeric: tabular-nums; }
 .source-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .source-option { display: grid; gap: 5px; padding: 16px; text-align: left; color: #34425d; background: #fff; border: 1px solid var(--border); border-radius: 8px; }
 .source-option span { color: var(--muted); font-size: 13px; line-height: 1.5; }
@@ -411,12 +371,10 @@ onMounted(load)
 .modal-backdrop-custom :deep(.form-grid .span-2:first-child) { grid-column: span 2; }
 
 @media (max-width: 1050px) {
-  .case-grid { grid-template-columns: 1fr; }
-  .case-meta { grid-template-columns: 1fr 1fr; }
   .modal-backdrop-custom :deep(.form-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
-  .source-choice, .source-fields, .case-meta { grid-template-columns: 1fr; }
+  .source-choice, .source-fields { grid-template-columns: 1fr; }
   .modal-backdrop-custom :deep(.form-grid) { grid-template-columns: 1fr; }
   .modal-backdrop-custom :deep(.form-grid .span-2:first-child) { grid-column: auto; }
 }

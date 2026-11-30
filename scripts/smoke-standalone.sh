@@ -110,6 +110,8 @@ for i in $(seq 1 40); do
   sleep 1
 done
 curl -fsS -H 'Host: demo.example:19973' "$base/" | cmp - wwwroot/index.html
+curl -fsS -H 'Host: demo.example:19973' "$base/estimation" | cmp - wwwroot/index.html
+curl -fsS -H 'Host: demo.example:19973' "$base/analysis-cases?tab=estimate" | cmp - wwwroot/index.html
 test "$(curl -sS -H 'Host: attacker.invalid' -o /dev/null -w '%{http_code}' "$base/")" = 403
 test "$(curl -sS -H 'Host: demo.example:19973' -H 'Origin: https://attacker.invalid' -o /dev/null -w '%{http_code}' "$base/")" = 403
 for method in POST PUT DELETE PATCH; do

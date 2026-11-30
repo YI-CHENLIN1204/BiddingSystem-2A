@@ -121,50 +121,46 @@ function formatNumber(value: number | null | undefined, digits = 2) {
 function formatMonth(value?: string | null) {
   return value ? value.slice(0, 7) : '—'
 }
-const analysisMode = ref('price')
+const analysisMode = ref<'price' | 'bulk' | 'spec'>('price')
 </script>
 
 <template>
   <div class="page-stack structural-estimation">
-    <div v-if="optionsError || error" class="notice error">{{ optionsError || error }}</div>
-
-    <section class="card">
-      <div class="card-header">
-        <div>
-          <h3>目標建案條件</h3>
-          <div class="text-muted small mt-1">此處只做範圍估算，不建立待偵錯案件，也不寫入歷史資料。</div>
-        </div>
-      </div>
+    <div class="page-intro"><div><h2>工程與材料估算</h2><p>依歷史建案或產品規格估算，不建立案件或寫入歷史。</p></div></div>
+    <div class="estimate-modes" role="group" aria-label="估算類型">
+      <button v-for="mode in [{ key: 'price', label: '結構體工程價格' }, { key: 'bulk', label: '大宗工項數量' }, { key: 'spec', label: '產品規格試算' }] as const" :key="mode.key"
+        type="button" :class="{ active: analysisMode === mode.key }" :aria-pressed="analysisMode === mode.key" @click="analysisMode = mode.key">{{ mode.label }}</button>
+    </div>
+    <div v-if="(analysisMode !== 'spec' && optionsError) || (analysisMode === 'price' && error)" class="notice error">{{ (analysisMode !== 'spec' && optionsError) || error }}</div>
+    <section class="card estimate-form" v-if="analysisMode !== 'spec'">
+      <div class="card-header"><h3>建案條件</h3></div>
       <div class="card-body">
         <ProjectFields
           v-model="form"
           :options="options"
           area-label="總樓地板面積（m²）"
+          site-area-label="基地面積（m²）"
           floor-label="地上樓層"
           basement-floor-label="地下樓層"
         />
 
-        <div class="mt-4">
-          <label class="field">
-              <span>分析項目</span>
-              <select v-model="analysisMode" class="form-select">
-                <option value="price">結構體工程價格估算</option>
-                <option value="bulk">數量估算（鋼骨、模板、土方）</option>
-                <option value="spec">數量估算（養護劑、脫模劑）</option>
-              </select>
-            </label>
-        </div>
         <div v-if="analysisMode === 'price'" class="estimate-options mt-4">
           <div class="action-buttons">
             <button type="button" class="btn btn-outline-secondary" :disabled="loading" @click="clear">清除</button>
             <button type="button" class="btn btn-primary" :disabled="loading" @click="estimate">
-              {{ loading ? '估算中...' : '開始估算結構體工程' }}
+              {{ loading ? '估算中...' : '開始估算' }}
             </button>
           </div>
         </div>
       </div>
-      <BulkMaterialEstimatePanel v-if="analysisMode === 'bulk'" :target="bulkTarget" />
-      <MaterialCapabilityPanel v-else-if="analysisMode === 'spec'" />
+    </section>
+    <section v-if="analysisMode === 'bulk'" class="card">
+      <div class="card-header"><h3>大宗工項數量（鋼骨、模板、土方）</h3></div>
+      <BulkMaterialEstimatePanel :target="bulkTarget" />
+    </section>
+    <section v-if="analysisMode === 'spec'" class="card">
+      <div class="card-header"><h3>產品規格試算（養護劑、脫模劑）</h3></div>
+      <MaterialCapabilityPanel />
     </section>
 
     <section v-if="analysisMode === 'price' && result" class="card result-card">
@@ -200,17 +196,17 @@ const analysisMode = ref('price')
         <div class="range-title">每坪單價合理區間</div>
         <div class="range-grid">
           <div>
-            <span>P15 下界</span>
+            <span>下界</span>
             <strong>{{ formatNumber(result.lowerPricePerPing) }}</strong>
             <small>元 / 坪</small>
           </div>
           <div class="median">
-            <span>P50 中位</span>
+            <span>中位估算</span>
             <strong>{{ formatNumber(result.medianPricePerPing) }}</strong>
             <small>元 / 坪</small>
           </div>
           <div>
-            <span>P85 上界</span>
+            <span>上界</span>
             <strong>{{ formatNumber(result.upperPricePerPing) }}</strong>
             <small>元 / 坪</small>
           </div>
@@ -221,25 +217,25 @@ const analysisMode = ref('price')
         <div class="range-title">依本案樓地板面積換算總價區間</div>
         <div class="range-grid">
           <div>
-            <span>P15 下界</span>
+            <span>下界</span>
             <strong>{{ formatNumber(result.lowerAmount) }}</strong>
             <small>元</small>
           </div>
           <div class="median">
-            <span>P50 中位</span>
+            <span>中位估算</span>
             <strong>{{ formatNumber(result.medianAmount) }}</strong>
             <small>元</small>
           </div>
           <div>
-            <span>P85 上界</span>
+            <span>上界</span>
             <strong>{{ formatNumber(result.upperAmount) }}</strong>
             <small>元</small>
           </div>
         </div>
       </div>
 
-      <div class="reference-section">
-        <div class="reference-title">本次參考建案</div>
+      <details class="reference-section" open>
+        <summary class="reference-title">本次參考建案（{{ result.referenceProjectCount }} 案）</summary>
         <div v-if="!result.references?.length" class="empty-state">
           目前沒有可用的結構體工程歷史價格資料。
         </div>
@@ -269,13 +265,19 @@ const analysisMode = ref('price')
             </tbody>
           </table>
         </div>
-      </div>
+      </details>
     </section>
   </div>
 </template>
 
 <style scoped>
-.structural-estimation { max-width: 1500px; margin: 0 auto; }
+.structural-estimation { width: 100%; min-width: 0; max-width: 1500px; margin: 0 auto; gap: 18px; }
+.estimate-modes { display: flex; flex-wrap: wrap; gap: 8px; }
+.estimate-modes button { background: #fff; color: #526079; border: 1px solid var(--border); padding: 10px 16px; border-radius: 6px; font-weight: 600; }
+.estimate-modes button.active { color: #fff; border-color: var(--wz-primary); background: var(--wz-primary); }
+.estimate-form :deep(.form-grid) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1200px) { .estimate-form :deep(.form-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .estimate-form :deep(.form-grid) { grid-template-columns: 1fr; } }
 .card-header h3 { margin: 0; font-size: 16px; }
 .estimate-options { display: flex; justify-content: flex-end; }
 
@@ -291,9 +293,10 @@ const analysisMode = ref('price')
 .summary-grid strong { display: block; margin-top: 5px; font-size: 22px; }
 .range-section { padding: 20px; border-bottom: 1px solid #edf0f4; }
 .range-title, .reference-title { margin-bottom: 12px; font-weight: 800; }
-.range-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.range-grid > div { padding: 16px; border: 1px solid #e2e6ec; border-radius: 8px; background: #fff; }
-.range-grid > div.median { border-color: var(--wz-primary); background: var(--blue-soft); }
+.range-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid #e2e6ec; border-radius: 6px; overflow: hidden; }
+.range-grid > div { padding: 16px; border-right: 1px solid #e2e6ec; background: #fff; }
+.range-grid > div:last-child { border-right: 0; }
+.range-grid > div.median { background: var(--blue-soft); }
 .range-grid strong { display: block; margin-top: 7px; font-size: 23px; font-variant-numeric: tabular-nums; }
 .range-grid small { color: var(--muted); }
 .reference-section { padding: 20px; }

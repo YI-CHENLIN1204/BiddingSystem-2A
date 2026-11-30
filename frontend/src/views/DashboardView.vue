@@ -115,8 +115,8 @@ onMounted(load)
   <div class="page-stack dashboard-page">
     <div class="page-intro">
       <div>
-        <h2>2A 系統總覽</h2>
-        <p>目前流程分成「待偵錯案件」與「已定案歷史建案」兩條資料線，並以結構體工程、鋼筋、混凝土作為現階段分析範圍。</p>
+        <h2>系統總覽</h2>
+        
       </div>
     </div>
 
@@ -128,7 +128,7 @@ onMounted(load)
         <RouterLink to="/analysis-cases" class="stat stat-link">
           <span>待偵錯案件</span>
           <strong>{{ cases.length }}</strong>
-          <small>AnalysisCase</small>
+          
         </RouterLink>
 
         <RouterLink to="/projects" class="stat stat-link">
@@ -150,41 +150,17 @@ onMounted(load)
         </div>
       </section>
 
-      <section class="workflow-grid">
-        <RouterLink to="/analysis-cases" class="workflow-card">
-          <div class="workflow-number">01</div>
-          <div>
-            <h3>待偵錯案件</h3>
-            <p>建立目前正在估價、修改中的案件；保留 V1、V2、V3 等版本與每次偵錯結果。</p>
-            <div class="flow">
-              <span>自行上傳</span>
-              <span v-if="oneDStatus.configured">或 1D 匯入</span>
-              <span>→ Version</span>
-              <span>→ 偵錯</span>
-            </div>
-          </div>
-        </RouterLink>
-
-        <RouterLink to="/projects" class="workflow-card">
-          <div class="workflow-number">02</div>
-          <div>
-            <h3>歷史建案</h3>
-            <p>只保存已定案的正式最終標單，作為未來估算與異常判定的歷史基準。</p>
-            <div class="flow">
-              <span>最終標單</span>
-              <span>→ 工項／材料整理</span>
-              <span>→ 歷史基準</span>
-            </div>
-          </div>
-        </RouterLink>
-
+      <section class="workflow-grid" aria-label="常用作業">
+        <RouterLink to="/estimation" class="workflow-card"><div><h3>工程與材料估算</h3><p>預估工程價格與材料用量</p></div><span aria-hidden="true">→</span></RouterLink>
+        <RouterLink to="/analysis-cases" class="workflow-card"><div><h3>標單異常偵測</h3><p>檢查標單價格與數量</p></div><span aria-hidden="true">→</span></RouterLink>
+        <RouterLink to="/final-bid" class="workflow-card"><div><h3>決標回寫</h3><p>匯入與核定最終標單</p></div><span aria-hidden="true">→</span></RouterLink>
       </section>
 
       <section v-if="readiness" class="card">
         <div class="card-header">
           <div>
-            <h3>模型歷史基準準備度</h3>
-            <div class="text-muted small mt-1">結構體工程使用價格歷史；鋼筋與混凝土使用數量歷史。</div>
+            <h3>歷史基準狀態</h3>
+            
           </div>
         </div>
 
@@ -232,7 +208,7 @@ onMounted(load)
           <div class="card-header">
             <div>
               <h3>最近待偵錯案件</h3>
-              <div class="text-muted small mt-1">顯示最近更新的案件。</div>
+              
             </div>
             <RouterLink to="/analysis-cases" class="small-link">全部案件 →</RouterLink>
           </div>
@@ -256,16 +232,16 @@ onMounted(load)
         <div class="card environment-card">
           <div class="card-header">
             <div>
-              <h3>資料來源環境</h3>
-              <div class="text-muted small mt-1">2A 核心功能不依賴 1D。</div>
+              <h3>資料來源</h3>
+              
             </div>
           </div>
           <div class="environment-body">
             <div class="environment-status">
               <span class="status-dot" :class="{ online: oneDStatus.configured }"></span>
               <div>
-                <strong>{{ oneDStatus.configured ? '已連接 1D' : '獨立 2A 模式' }}</strong>
-                <p>{{ oneDStatus.configured ? '產學環境可額外從 1D 匯入待偵錯案件。' : '目前沒有 1D，直接使用自行上傳即可完整操作 2A。' }}</p>
+                <strong>{{ oneDStatus.configured ? '已連接 1D' : '自行上傳' }}</strong>
+                <p>{{ oneDStatus.configured ? '支援 1D 匯入與 Excel 上傳' : 'Excel 上傳可用' }}</p>
               </div>
             </div>
             <div class="scope-box">
@@ -280,15 +256,15 @@ onMounted(load)
 </template>
 
 <style scoped>
-.dashboard-page { max-width: 1500px; margin: 0 auto; }
+.dashboard-page { width: 100%; max-width: 1500px; margin: 0 auto; }
 .stat-link { color: inherit; text-decoration: none; }
 .stat small { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; }
 .workflow-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.workflow-card { display: flex; gap: 16px; padding: 20px; color: inherit; text-decoration: none; background: #fff; border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow); }
+.workflow-card { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px; color: inherit; text-decoration: none; background: #fff; border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow); }
 .workflow-card:hover { border-color: #aeb7c5; }
 .workflow-number { flex: 0 0 auto; color: #a4adba; font-size: 24px; font-weight: 900; }
 .workflow-card h3 { margin: 1px 0 7px; font-size: 17px; }
-.workflow-card p { min-height: 44px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.workflow-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
 .flow { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 14px; }
 .flow span { padding: 4px 7px; color: #45536c; background: #f1f3f6; border-radius: 5px; font-size: 11px; font-weight: 700; }
 .card-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
