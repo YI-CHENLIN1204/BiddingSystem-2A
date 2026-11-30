@@ -1,0 +1,34 @@
+services:
+  backend:
+    image: 2a-api:${TWO_A_API_TAG:?set API tag}
+    build:
+      context: ../..
+      dockerfile: 崴正/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Standalone__Enabled: "true"
+      Standalone__ApiOnly: "true"
+      Standalone__InteractiveDemo: "true"
+      Standalone__PublicInteractive: "true"
+      Standalone__AcceptAnonymousWrites: "true"
+      Standalone__PublicHost: ${TWO_A_PUBLIC_HOST:?set public hostname}
+      Standalone__Port: "8080"
+      OneD__BaseUrl: ""
+      ConnectionStrings__DefaultConnection: ${ConnectionStrings__DefaultConnection:?set existing demo connection}
+    expose:
+      - "8080"
+    restart: unless-stopped
+    networks: [app]
+  frontend:
+    image: 2a-web:${TWO_A_WEB_TAG:?set frontend tag}
+    build:
+      context: ../../frontend
+      dockerfile: Dockerfile.split
+    environment:
+      TWO_A_PUBLIC_HOST: ${TWO_A_PUBLIC_HOST:?set public hostname}
+    ports:
+      - "${TWO_A_BIND:-127.0.0.1}:${TWO_A_PORT:-19973}:80"
+    restart: unless-stopped
+    networks: [app]
+networks:
+  app: {}

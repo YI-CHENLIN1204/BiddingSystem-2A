@@ -1,0 +1,34 @@
+name: Docker split deployment smoke
+on:
+  push:
+    branches: [deploy/docker-split-20261201]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TWO_A_API_TAG: ci
+      TWO_A_WEB_TAG: ci
+      TWO_A_PUBLIC_HOST: demo.example
+      TWO_A_BIND: 127.0.0.1
+      TWO_A_PORT: 19973
+      ConnectionStrings__DefaultConnection: Host=127.0.0.1;Port=1;Database=placeholder;Username=placeholder;Password=placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -p 2a-split-ci -f deploy/docker/compose.yaml up -d --build
+      - run: bash scripts/smoke-docker-split.sh
+      - name: Verify API is private and contains no frontend bundle
+        run: |
+          test -z "$(docker compose -p 2a-split-ci -f deploy/docker/compose.yaml port backend 8080 2>/dev/null || true)"
+          docker compose -p 2a-split-ci -f deploy/docker/compose.yaml exec -T backend sh -c 'test ! -e /app/wwwroot/index.html'
+      - name: Verify frontend survives API restart
+        run: |
+          docker compose -p 2a-split-ci -f deploy/docker/compose.yaml stop backend
+          curl -fsS http://127.0.0.1:19973/estimation >/dev/null
+          docker compose -p 2a-split-ci -f deploy/docker/compose.yaml start backend
+          bash scripts/smoke-docker-split.sh
+      - if: always()
+        run: docker compose -p 2a-split-ci -f deploy/docker/compose.yaml down

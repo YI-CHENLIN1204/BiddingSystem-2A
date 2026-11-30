@@ -27,12 +27,15 @@ if (publicInteractive && (!interactiveDemo || !builder.Configuration.GetValue<bo
     throw new InvalidOperationException("Public interactive requires interactive demo, explicit anonymous-write acknowledgement and a valid public host.");
 if (publicInteractive && !string.IsNullOrWhiteSpace(builder.Configuration["OneD:BaseUrl"]))
     throw new InvalidOperationException("Public interactive cannot use external 1D integration.");
+var apiOnly = builder.Configuration.GetValue<bool>("Standalone:ApiOnly");
+if (apiOnly && (!standalone || !publicInteractive))
+    throw new InvalidOperationException("Container API-only mode requires explicit public interactive mode; do not publish the API container port.");
 var standaloneAccess = standalone && !publicDemo && !interactiveDemo ? new StandaloneAccess(builder.Configuration) : null;
 var standalonePort = builder.Configuration.GetValue<int?>("Standalone:Port") ?? 9973;
 if (standalone && (standalonePort < 1024 || standalonePort > 65535))
     throw new InvalidOperationException("Invalid standalone port.");
 var spaRoot = Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
-if (standalone && !File.Exists(Path.Combine(spaRoot, "index.html")))
+if (standalone && !apiOnly && !File.Exists(Path.Combine(spaRoot, "index.html")))
     throw new InvalidOperationException("Standalone frontend build is missing.");
 
 builder.WebHost.ConfigureKestrel(options =>
@@ -271,11 +274,14 @@ if (standalone)
     }
     else
         app.Use((context, next) => standaloneAccess!.Invoke(context, next));
+    if (!apiOnly)
+    {
     var files = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(spaRoot);
     app.UseWhen(context => !context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
         && !context.Request.Path.StartsWithSegments("/swagger", StringComparison.OrdinalIgnoreCase)
         && !context.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase),
         branch => branch.UseStaticFiles(new StaticFileOptions { FileProvider = files }));
+    }
 }
 
 app.UseRouting();
@@ -290,6 +296,9 @@ app.MapControllers();
 if (standalone)
 {
     app.MapGet("/health/live", () => Results.Ok(new { status = "live" }));
+}
+if (standalone && !apiOnly)
+{
     app.MapFallback(async context =>
     {
         var path = context.Request.Path;
@@ -308,7 +317,7 @@ if (standalone)
             await context.Response.SendFileAsync(Path.Combine(spaRoot, "index.html"));
     });
 }
-else
+if (!standalone)
 {
     app.UseSwagger();
     app.UseSwaggerUI();
