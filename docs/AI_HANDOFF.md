@@ -1,3 +1,8 @@
+## 2026-11-30 — 最終整合驗證候選已提交，尚未完成 CI
+
+- 研究分支 `research/bid-identity-quantity-20261128` 提交 `f8cb60808f0421b19fcd50b13ea0bca65762549b`。新增 `崴正/Services/Research/CoreAcceptanceCandidates.cs`（核定別名待審規劃、區間校準候選）、`tests/WorkbookParserTests/CoreAcceptance.cs`、Program.cs `--core-acceptance` 與 `.github/workflows/core-acceptance.yml`。未接入正式API/DI、不新增正式字典、不調整正式模型。受控全新PostgreSQL fixture預定336案、40320筆字典契約、2016次實際C# range服務呼叫，五折參考/校準/測試分離、P50不變與校準案重疊拒絕。刻意構造的Auto預期非真實效能。
+- 現環境無.NET SDK、原始45住宅+27廠房獨立留出及manifest未取得，新增CI尚未確認，不能宣稱編譯或測試通過、獨立工程驗收或正式導入。原網站/正式Supabase/9974不變。下一步核對Core acceptance controlled integration工作流程，再取得凍結留出資料與核定別名，以隔離實驗驗收後才考慮正式導入。
+
 ## 2026-11-30 — 估算216組參數比較及70%區間校準（五折隔離回溯）
 
 - 固定程式參考4798edaee2d23fd977d0f37df83f2127022d9146，核對ProjectSimilarityService、DetectionCategoryRangeService、MajorCategoryPriceRangeService；Supabase唯讀提取336案、929正觀測建案×項目（混凝土319、鋼筋274、結構體價格336），現行19項設定核對一致。六分層按md5('2a-range-20261130:'||project_id)排序輪流分5折70/70/66/65/65案。每輪外測試折f、驗證折(f+1)%5、其餘3折參考；參數選定後用四個非測試折作正式回溯參考。候選與現行同樣參考池，排除測試折。非先前LOO同分母參考池、非獨立外部或時間盲測。以JS重現C#六因子、兩位分數、時間權重、排序、離散加權分位數；浮點/同分tie與正式API未逐案核對。首次資料回傳過長、第二次空住宅SC鋼筋分組彙整失敗，改六分層取數與null處理後完成；無寫入。
