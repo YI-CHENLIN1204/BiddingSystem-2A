@@ -1,3 +1,8 @@
+## 2026-12-01 — Docker split 自動啟動設定驗證 PASS
+
+- 使用者終端實際回傳 systemctl --user is-enabled docker.service = enabled；loginctl show-user "$USER" -p Linger = Linger=yes；docker inspect 2a-split-frontend-1 與 2a-split-backend-1 的 RestartPolicy.Name 均為 unless-stopped。設定檢查 PASS，預期登出及主機重新開機後自動維持/恢復（非手動停止的容器）；未實際重開主機或測試登出，避免影響9974與其他組別。
+- 正式部署仍為020a40c64172f812b1955656a08ff6897143c5c7，9973 Docker 雙容器，舊 Standalone 已停用且保留回滾。主機建置、切換、唯讀API及自啟設定均通過；外部瀏覽器操作、正式寫入與實際重開機尚未驗收。下一步使用者確認公開頁面及新估算入口/案件版本，真實資料研究待資料提供。本次只更新交接，不修改應用、容器、資料庫或9974。
+
 ## 2026-12-01 — Docker split 正式 9973 切換 PASS
 
 - 使用者終端證據：候選 /health/live 成功、舊 2a-standalone.service 原為 active；停止舊服務後僅重新建立 frontend，沿用 020a40c 已建置映像，backend 未重啟（Up 2 minutes）。smoke-docker-split.sh 明確 PASS，/api/projects GET 成功，舊 unit 開機啟動 symlink 已移除，輸出 PRODUCTION CUTOVER PASS。
