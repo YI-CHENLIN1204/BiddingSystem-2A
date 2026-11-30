@@ -1,3 +1,8 @@
+## 2026-11-30 — 正式字典導入前來源稽核（阻塞：無人工核定真值）
+
+- 基線程式 f8cb60808f0421b19fcd50b13ea0bca65762549b，五個既有CI通過不重跑。核對 MaterialMappingService.UpdateMaterialMapping / UpdateDictionary：現有人工核定即可學習合格完整別名，衝突保留不覆寫；不需要重新實作此功能。Supabase 唯讀確認67字典、0合格分隔符；audit_log 僅126 PublishHistoryBaseline 與16 CreateAnalysisCaseFromUpload，0 UpdateMapping，住宅101166 Manual標記不能當作人工核定來源。嘗試稽核關聯查詢時 entity_id 字串與 bigint 型別不符，未執行成功；直接action_type聚合已足以確定無映射日誌。
+- 全量3087核心材料代理標籤：混凝土475不同名稱/規格、鋼筋318；各至少3案且所有歷史同鍵材料ID一致者241/170鍵，覆蓋1378/1160列（合計411鍵2538/3087；住宅1782列、廠房756列）。此為未核定候選，不是可直接Auto，廠房明確包含合成情境/作業區生成模板，不應納入真實字典。先以企業確認/真實規格及材料用量為核定來源，正式Auto仍未提升。未修改正式字典、歷史資料、模型、Linux或9974。
+
 ## 2026-11-30 — 最終核心 C# 受控整合與回歸 CI PASS（使用者截圖）
 
 - 使用者提供 GitHub Actions 清單截圖，固定程式提交 `f8cb60808f0421b19fcd50b13ea0bca65762549b`，研究分支 `research/bid-identity-quantity-20261128`。五個 workflow 均綠色成功：Core acceptance controlled integration #1（56秒）、Research candidate contract #11（32秒）、Safe mapping and publication regression #4（51秒）、Isolated candidate API #10（57秒）、Standalone release smoke #12（56秒）。證據是截圖，尚未取得 run ID、逐項日誌及 JSON 數值輸出。
