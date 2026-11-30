@@ -1,3 +1,9 @@
+## 2026-11-30 — 多階段對應突破，實際非核心Auto程式候選
+
+- 研究分支提交 f6aefe930c2ffed210803ad7c7d922cfaa745dd0。唯讀全量336案117952列104材料；標準主檔正規化名稱＋單位匹配114807/117952，加入鋼筋/混凝土特徵（不學習）116167/117952（核心2116/3087），其他四折一致且至少3案的名稱學習後117952/117952（核心3087/3087），保守量項守門116233/117952（核心1915/3087）。全部成功預測符合合成代理標籤；非真實精確率，合成命名位置尾碼已觀察，非盲測。
+- 實際產品候選採用不學習的唯一非核心主檔全名及明確位置正規化、樓層尾碼規格與spec一致、保留字典衝突/單位/正量/既有工料守門，不開放鋼筋、混凝土、結構鋼骨fallback；SQL近似113799/117952=96.48%，住宅98021/101166、廠房15778/16786，113799非核心列全數代理一致。核心守門1915/3087=62.03%，95%目標未達，不將100%身份辨識當量項發布資格。
+- 已修改崴正/Services/SafeMaterialDictionary.cs、FinalBidImportService.cs、FinalBidQueryService.cs、FinalBidService.cs；完整核定別名優先，後備非核心匹配實際儲存MaterialId、MappingStatus Auto及CATALOG:標記，不是只提示，原核心數量歷史規則不變。新增MaterialDictionaryChecks及MaterialDictionaryPostgres實際匯入/查詢/發布隔離契約。SQL同單位、C#用既有換算，尚未逐列等價驗證；已提交，CI未確認、尚未部署；不灌入合成學習標籤、不修改正式字典/歷史、Migration、Linux、9974。下一步確認新CI、真實獨立資料；不得宣稱正式網站96.48%。原先f8cb608已通過CI不等於此版通過。
+
 ## 2026-11-30 — 計價口徑與數量資格分離提示候選
 
 - 研究分支 `research/bid-identity-quantity-20261128` 提交 `97da71c42106d9e541fd4d566f9092c2dad1f135`。依78a450e敏感度結果撤回未部署98a320b新增一律排除規則，回復f8cb608既有守門；新增 `崴正/Services/BillingScopeReview.cs`、`FinalBidQueryService.cs` 欄位billingScopeAdvice、`frontend/src/views/FinalBidView.vue`/`ProjectDetailView.vue` 計價口徑提示。明示材料費/工料合併/工資/衝突/未知分開；不推定未知為純材料，不把kg/m3或計價文字當數量核定。唯讀提示不新增發布權、不修改Auto、數量、價格、歷史或資料庫schema。
