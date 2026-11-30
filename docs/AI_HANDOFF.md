@@ -1,3 +1,9 @@
+## 2026-12-01 — Supabase 展示名稱及版本整理完成（資料庫限定）
+
+- 使用者另行進行前後端分離，本對話只操作資料庫，不修改應用程式、Schema、Migration、Linux或9974。Supabase sbykuwypriudrgurmssb 實際盤點336個歷史案（住宅210、廠房126，來源分別SYNTHETIC_V2_PROJECTS.csv、FACTORY_20261122_V1_TRAIN），16個待偵錯案各V1。兩批原子DO交易：第一批更名336 project_master及16 analysis_case，audit_log action_type DemoRename20261201 保存各352筆完整舊/新名稱。歷史新名稱依現有縣市/用途/年度/唯一ID組成，尾端保留SYNTHETIC:來源代碼；現有BulkMaterialRangeCalculator、MaterialCapabilityService及前端來源提醒依名稱辨識合成資料，不可刪除該識別直到另一方改為可信來源欄位。原始檔名、來源hash不改；歷史案336名稱皆唯一。
+- 第二批新增10版、3707列、174筆相對上一版量價差異；case 5 V2/V3 m3數量×.85/.90，7 V2 kg×.85，9 V2 kg×.92，11 V2/V3/V4 結構體正量正價列單價×.94/.95/.97，13 V2 m3數量×.90及單價×.95，16 V2 kg數量×.96、V3 kg單價×.98。只依既有結構體大項及單位做合成展示修訂，並非工程師確認各列材料或真實議價；source_note明記非實際上傳、parent ID、係數、未工程核定，source_file_name/hash為NULL，因既有source_type約束僅Upload/OneD而沿用Upload相容值。audit_log action_type DemoRevision20261201記錄10筆新增版本ID、parent ID、case、列數與理由。created_at使用實際時間，不偽造歷史時間，未建立AnalysisRun。首輪交易因舊source_sequence全NULL而差異核對失敗，整筆回滾；改用已證唯一(sheet_name,row_number)核對後成功。序列可能跳號，不重設。16案均恰一current且為最大版本號，共26版。
+- 修改前後逐列JSON MD5聚合校驗完全一致：final_bid_item 117952列 46ed8f523807f358e5e6cc00a9eb99a0；historical_transaction 101922列 9796faca88b7997f7be1e04c4d1ac184；analysis_run 54列 22b818750b718dd177cd00f1704fad5d；原V1 analysis_bid_item 6082列 19463e42a4f695ba50f368498af887db。新版本未進歷史基準。原分析Run內嵌舊名稱仍保留，不修改研究證據。資料庫驗證PASS，尚未在公開9973瀏覽器實測新版本分析；真實資料尚未收到。未另作完整DB dump；名稱可依audit old_value恢復，新增版本可依audit parent/version ID逆序回滾（須先確認無後續版本或分析，還原V1 current及依原稽核時間檢查updated_at；不刪稽核紀錄）。本次僅資料操作及交接文件，不修改程式分支。
+
 ## 2026-11-30 — 使用者確認功能收斂、真實資料驗證與展示案件規劃
 
 - 使用者認為現階段產品用量試算缺乏實用性、獨立工程估算與待偵錯案件重複。確認收斂方向：取消獨立估算前端入口、移除產品用量試算前端入口，保留後端以免破壞既有研究及整合；鋼筋/混凝土/結構體價格集中於待偵錯案件，鋼骨/模板/土方保留案件內延伸參考，依驗證決定正式支援程度。全系統UI重新設計（所有頁面、表格、表單、結果、modal、操作流程），非只改導航。尚未實作。
