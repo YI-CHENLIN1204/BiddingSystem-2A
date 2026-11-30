@@ -1,3 +1,8 @@
+## 2026-11-30 — 前端專業版面與獨立估算入口
+
+- 使用者核准版面整理，研究分支提交 `ce40bf80a3c256eeff7f2a9d8bae945531c5bb0d`，基線 e8f6a23 已在9973運作。frontend/src/router/index.ts 將 /estimation 獨立並兼容舊 /analysis-cases?tab=estimate；App.vue 與 assets/main.css 重新分組總覽、工程作業、資料管理及系統管理，統一深藍白灰、替換空白圖示與頭像、合併頂欄。AnalysisCasesView.vue 案件改表格，保留查詢/新增/查看及來源、地區、面積、樓層、年月、目前版本；EstimationView.vue 寬版表單與三模式（結構體價格、大宗工項數量、產品規格試算），規格模式隱藏無關建案條件，保留結果與參考案；DashboardView.vue 精簡開發說明，新增估算、偵錯、決標快捷入口，保留基準狀態。未增加鋼筋混凝土獨立估算API；原案件功能不變。
+- scripts/smoke-standalone.sh 增公開模式 /estimation 與舊網址SPA回應檢查（伺服器fallback，不等同瀏覽器實際跳轉測試）。已核對提交差異及必要元件/路由靜態檢查；未取得新CI與瀏覽器實測，不宣稱已通過建置或部署。無後端、Migration、正式DB、歷史資料、估算參數或9974變動。下一步確認Standalone release smoke、新舊網址、三模式、案件清單、手機/桌面布局及9973部署。不重跑既有研究。
+
 ## 2026-11-30 — e8f6a23 正式9973部署成功（使用者終端驗證）
 
 - 使用者終端顯示舊版4798eda active、既有service.env權限600、新ZIP 6633014 bytes已上傳。初次部署因Linux缺unzip及殘留新版目錄中止，舊版保持正常；改用Python 3 zipfile解壓並沿用既有設定後成功。
