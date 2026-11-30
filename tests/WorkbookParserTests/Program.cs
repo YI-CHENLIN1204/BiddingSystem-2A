@@ -18,6 +18,11 @@ if (args is ["--material-postgres"])
     return;
 }
 
+if (args is ["--split-release-fixture"])
+{
+    MappingReviewFixture.Create(includeEstimation: true);
+    return;
+}
 if (args.Length == 1 && args[0] == "--mapping-review-fixture") { MappingReviewFixture.Create(); return; }
 
 if (args.Length == 2 && args[0] == "--candidate-fixture")

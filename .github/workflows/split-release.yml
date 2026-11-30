@@ -1,0 +1,75 @@
+name: Split deployment release
+
+on:
+  push:
+    branches: [deploy/split-20261201]
+    paths:
+      - '.github/workflows/split-release.yml'
+      - 'deploy/split/**'
+      - 'frontend/**'
+      - 'scripts/*-split.sh'
+      - 'tests/WorkbookParserTests/**'
+      - '崴正/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ci-admin-placeholder
+          POSTGRES_DB: candidate_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d candidate_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install Nginx for loopback test
+        run: |
+          if ! command -v nginx; then
+            sudo apt-get update
+            sudo apt-get install -y nginx
+          fi
+      - name: Build independent releases
+        run: |
+          bash scripts/publish-split.sh frontend "$RUNNER_TEMP/2a-web"
+          bash scripts/publish-split.sh api "$RUNNER_TEMP/2a-api"
+      - name: Run split deployment and isolated PostgreSQL workflow
+        env:
+          CANDIDATE_CI_ADMIN: 'Host=127.0.0.1;Port=5432;Database=candidate_test;Username=postgres;Password=ci-admin-placeholder'
+        run: |
+          project=tests/WorkbookParserTests/WorkbookParserTests.csproj
+          dotnet run --project "$project" -c Release -- --split-release-fixture
+          dotnet run --project "$project" -c Release --no-build -- --candidate-fixture "$RUNNER_TEMP/split-fixture.xlsx"
+          ConnectionStrings__DefaultConnection="$CANDIDATE_CI_ADMIN" bash scripts/smoke-split.sh "$RUNNER_TEMP/2a-web" "$RUNNER_TEMP/2a-api" "$RUNNER_TEMP/split-fixture.xlsx"
+      - name: Package each release
+        run: |
+          for component in web api; do
+            archive="2a-$component.tar.gz"
+            tar -C "$RUNNER_TEMP/2a-$component" -czf "$archive" .
+            sha256sum "$archive" > "$archive.sha256"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 2a-frontend-${{ github.sha }}
+          path: 2a-web.tar.gz*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 2a-api-${{ github.sha }}
+          path: 2a-api.tar.gz*
+          if-no-files-found: error

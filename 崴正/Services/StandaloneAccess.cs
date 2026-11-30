@@ -12,8 +12,19 @@ public sealed class StandaloneAccess
     private readonly string user;
     private readonly byte[] salt;
     private readonly byte[] hash;
+    private readonly string? proxyOrigin;
     public StandaloneAccess(IConfiguration config)
     {
+        if (config.GetValue<bool>("Standalone:ApiOnly") &&
+            config["Standalone:ProxyOrigin"] is { Length: > 0 } origin)
+        {
+            if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri) ||
+                uri.Scheme != Uri.UriSchemeHttps || uri.UserInfo.Length != 0 ||
+                !string.Equals(origin, uri.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Standalone proxy origin must be a canonical HTTPS origin.");
+            proxyOrigin = origin;
+        }
+
         user = config["Standalone:Operator"] ?? "";
         if (!Regex.IsMatch(user, @"\A[a-zA-Z0-9_.-]{1,48}\z") || user.Equals("System", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Standalone operator name is required.");
@@ -60,8 +71,8 @@ public sealed class StandaloneAccess
         }
         var origin = request.Headers.Origin.ToString();
         var fetchSite = request.Headers["Sec-Fetch-Site"].ToString();
-        var localOrigin = request.Scheme + "://" + request.Host.Value;
-        if (fetchSite == "cross-site" || (origin.Length > 0 && !string.Equals(origin, localOrigin, StringComparison.OrdinalIgnoreCase)))
+        var expectedOrigin = proxyOrigin ?? request.Scheme + "://" + request.Host.Value;
+        if (fetchSite == "cross-site" || (origin.Length > 0 && !string.Equals(origin, expectedOrigin, StringComparison.OrdinalIgnoreCase)))
         { context.Response.StatusCode = 403; return; }
         // Browser form submissions cannot supply a custom header without CORS.
         if (!HttpMethods.IsGet(request.Method) && !HttpMethods.IsHead(request.Method)

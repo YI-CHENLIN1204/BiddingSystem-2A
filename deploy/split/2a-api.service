@@ -1,0 +1,15 @@
+[Unit]
+Description=2A bidding system API
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/2a-split/api/current
+Environment=PATH=%h/.dotnet:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=%h/2a-split/api.env
+ExecStart=/usr/bin/env Standalone__Enabled=true Standalone__ApiOnly=true Standalone__Port=19973 ASPNETCORE_ENVIRONMENT=Production dotnet 崴正.dll
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
