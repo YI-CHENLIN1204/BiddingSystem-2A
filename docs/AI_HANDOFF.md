@@ -1,3 +1,9 @@
+## 2026-11-30 — e8f6a23 正式9973部署成功（使用者終端驗證）
+
+- 使用者終端顯示舊版4798eda active、既有service.env權限600、新ZIP 6633014 bytes已上傳。初次部署因Linux缺unzip及殘留新版目錄中止，舊版保持正常；改用Python 3 zipfile解壓並沿用既有設定後成功。
+- 實際終端輸出：`2a-standalone.tar.gz: OK`、`{"status":"live"}`、`DEPLOY SUCCESS`、完整 `e8f6a23d65f50a8b11ce990f34cb1700ba3ada6f`、`active`、`WorkingDirectory=/home/grpe/2a-bid-estimation/releases/e8f6a23/app`。部署命令set -Eeuo pipefail且成功前執行GET /health/live、/api/projects、/api/one-d/status（後兩者輸出丟棄，未取得實際筆數）。第一次啟動探測curl7後重試成功。原service.env複製至新release（600），備份原unit `2a-standalone.service.before-e8f6a23.<epoch>`，保留原4798eda release。未直接檢視主機/憑證或獨立執行部署；證據為使用者貼出的終端輸出。
+- 四項新版CI先前通過。部署後本機讀取驗證PASS；公開瀏覽器新版本UI、受控寫入操作及重開機尚待驗收，不宣稱正式網站98.76%實測。無Migration、未修改原歷史/字典/估算參數，未操作9974。下一步Ctrl+F5確認9973總覽/決標回寫及新版提示，正式寫入驗收使用獨立測試資料並明確隔離，勿重匯入已核定歷史。研究結論仍受合成代理真值限制。
+
 ## 2026-11-30 — 最新核心身份Auto與發布安全 CI PASS（使用者截圖）
 
 - 使用者提供 Actions 清單截圖，研究分支固定 `e8f6a23d65f50a8b11ce990f34cb1700ba3ada6f`，四個工作流程全部成功：Research candidate contract #15（50秒）、Standalone release smoke #16（41秒）、Isolated candidate API #14（46秒）、Safe mapping and publication regression #8（51秒）。已核對研究分支HEAD及該版測試程式、發布workflow。依成功狀態及強制斷言，非核心主檔Auto持久化、不自動寫入核心數量歷史或字典、核心衝突拒絕、IDENTITY: Auto待數量核定、未核定發布拒絕及人工核定後發布均通過隔離PostgreSQL契約。Standalone workflow包含.NET/Vue建置、無DB路由smoke、tar.gz及SHA256、artifact上傳；預期artifact `2a-standalone-e8f6a23d65f50a8b11ce990f34cb1700ba3ada6f`，保留7天。尚未取得run ID/逐項日誌/實際artifact bytes；截圖證據不等於全量C# 117952筆重播或正式網站部署。前次Core acceptance #1於f8cb608通過，本次未重跑；研究結果保留原快照。98.76%為SQL代理標籤身份回測，不是獨立真實標單精確率或自動量項核定率。
