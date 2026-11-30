@@ -121,7 +121,7 @@ namespace 崴正.Services
         // Match bundled services explicitly. Bare terms such as 泵送 or 加工
         // do not imply that the listed quantity includes both services.
         private static readonly System.Text.RegularExpressions.Regex BundledServices = new(
-            @"供料[及與](?:施工|安裝)|連工帶料|材料[及與](?:加工(?:及|與)?綁紮|綁紮)|含(?:泵送|泵浦輸送)[及與](?:澆置|澆灌)");
+            @"供料[及與](?:施工|安裝)|連工帶料|含材料[、，,\s]*工資[及與]施工|材料[及與](?:加工(?:及|與)?綁紮|綁紮)|含(?:泵送|泵浦輸送)[及與](?:澆置|澆灌)");
         private static readonly System.Text.RegularExpressions.Regex NegatedBundlePrefix = new(
             @"(?:不含|未含|不包含|不包括|不計|不|非|另列|另計)[\s：:]*$");
         private static readonly System.Text.RegularExpressions.Regex SeparateBundleSuffix = new(
