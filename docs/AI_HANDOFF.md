@@ -1,3 +1,9 @@
+## 2026-11-30 — 補上明示工料合併守門，待回歸CI
+
+- 研究分支提交 `98a320b550c5cb401dc55ef3125a448f4154e9b3`，修改 `崴正/Services/TwoAScopePolicy.cs`、`tests/WorkbookParserTests/MaterialDictionaryChecks.cs`、`tests/WorkbookParserTests/MaterialDictionaryPostgres.cs`、分支交接。依既有供料施工排除純材料數量政策，新增精確「含材料工資與/及施工」字樣，保留否定與分別計價例外；結構體金額仍保留。新增5種措辭、完整別名守門及3組隔離PostgreSQL匯入/人工核定/發布回歸。提交成功、CI尚未核實，不宣稱部署或通過。正式系統現行規則不變。
+- SELECT 發現此字樣342列（混凝土186、鋼筋156），其中162+148=310列連結有效歷史交易；應先覆核材料計量口徑，不能直接認定全部錯誤或刪除。已凍結既有研究數值作原基準，若調整歷史必須重測受影響估算。未修改正式DB、Migration、Linux、9974。
+- 正式別名：未核定核心候選411鍵/2538列中，另以明確材料級別、標準單位、排除工料/生成模板、舊字典歧義作保守優先審查，鋼筋67鍵347列；混凝土初篩0（常見f'c=280缺明確強度單位）。非正式Auto提升。沒有任何UpdateMapping稽核，尚缺工程核定別名，不能把合成代理標籤自動灌入字典。下一步先確認新回歸CI及核定計量口徑，再正式導入。
+
 ## 2026-11-30 — 正式字典導入前來源稽核（阻塞：無人工核定真值）
 
 - 基線程式 f8cb60808f0421b19fcd50b13ea0bca65762549b，五個既有CI通過不重跑。核對 MaterialMappingService.UpdateMaterialMapping / UpdateDictionary：現有人工核定即可學習合格完整別名，衝突保留不覆寫；不需要重新實作此功能。Supabase 唯讀確認67字典、0合格分隔符；audit_log 僅126 PublishHistoryBaseline 與16 CreateAnalysisCaseFromUpload，0 UpdateMapping，住宅101166 Manual標記不能當作人工核定來源。嘗試稽核關聯查詢時 entity_id 字串與 bigint 型別不符，未執行成功；直接action_type聚合已足以確定無映射日誌。
