@@ -90,7 +90,7 @@ namespace 崴正.Services
             }
 
             SafeMaterialDictionary? dictionary = null;
-            SafeMaterialDictionary Dictionary() => dictionary ??= new SafeMaterialDictionary(SafeMaterialDictionary.Read(_context));
+            SafeMaterialDictionary Dictionary() => dictionary ??= SafeMaterialDictionary.Load(_context);
 
             if (!string.IsNullOrWhiteSpace(issueCode) &&
                 !string.Equals(

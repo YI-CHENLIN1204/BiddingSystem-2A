@@ -164,6 +164,26 @@ internal static class MaterialDictionaryPostgres
               await db.AuditLogs.CountAsync(x => x.ActionType == "UpdateMapping") == 9,
             "different specification remains Pending and confirmations have separate audits");
 
+        // Actual import persists a non-core catalog Auto identity without creating material quantity history.
+        var work = new MaterialMaster { MaterialName="PVC-U 排水管及管件安裝", UnitMaster=kg, MaterialCategory=category };
+        db.MaterialMasters.Add(work);
+        await db.SaveChangesAsync();
+        int dictionaryCount = await db.ItemDictionaries.CountAsync();
+        Check(importer.Import(Request("catalog-auto", 11, "kg", "PVC-U 排水管及管件安裝－A棟/B1（標準規格）", ["標準規格"]), actor).Success,
+            "catalog workbook imported");
+        var catalogRow = await db.FinalBidItems.OrderBy(x => x.FinalBidItemId).LastAsync();
+        Check(catalogRow.MappingStatus == "Auto" && catalogRow.MaterialId == work.MaterialId &&
+              catalogRow.MatchedKeyword!.StartsWith("CATALOG:", StringComparison.Ordinal),
+            "catalog identity persisted as Auto");
+        var catalogRead = Items(query, catalogRow.ProjectMasterId, "Auto", null)[0];
+        Check(!catalogRead.GetProperty("draftAutoNeedsReview").GetBoolean() &&
+              !catalogRead.GetProperty("contributesQuantityHistory").GetBoolean(), "catalog identity and quantity qualification are distinct");
+        Check(history.UpdateMajorCategoryOverride(catalogRow.FinalBidItemId, "結構體工程", actor).Success &&
+              (await projects.PublishHistoryAsync(catalogRow.ProjectMasterId, actor)).Success &&
+              !await db.HistoricalTransactions.AnyAsync(x => x.FinalBidItemId == catalogRow.FinalBidItemId && !x.IsDeleted) &&
+              await db.ItemDictionaries.CountAsync() == dictionaryCount,
+            "catalog identity never creates core history or dictionary aliases");
+
     }
 
     private static JsonElement Items(FinalBidQueryService query, int project, string status, string? issue) =>

@@ -140,7 +140,7 @@ namespace 崴正.Services
                 if (bidItem.MappingStatus == "Pending" &&
                     bidItem.MappingIssueCode == "MAPPING_UNIT_MISMATCH")
                 {
-                    _historyDictionary ??= new SafeMaterialDictionary(SafeMaterialDictionary.Read(_context));
+                    _historyDictionary ??= SafeMaterialDictionary.Load(_context);
                     var decision = _historyDictionary.Decide(bidItem.ItemName, bidItem.Spec, bidItem.Unit,
                         bidItem.Qty, CanUseMaterialUnit);
                     bidItem.MappingIssueCode = decision.Code ?? "MAPPING_REVIEW_REQUIRED";
@@ -848,7 +848,7 @@ namespace 崴正.Services
                 return true;
 
             // Recheck legacy Draft Auto rows and aliases that became ambiguous since import.
-            _historyDictionary ??= new SafeMaterialDictionary(SafeMaterialDictionary.Read(_context));
+            _historyDictionary ??= SafeMaterialDictionary.Load(_context);
             var decision = _historyDictionary.Decide(bidItem.ItemName, bidItem.Spec, bidItem.Unit,
                 bidItem.Qty, CanUseMaterialUnit);
             return decision.Match?.MaterialId == bidItem.MaterialId;

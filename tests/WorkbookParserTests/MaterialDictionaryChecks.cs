@@ -6,6 +6,22 @@ internal static class MaterialDictionaryChecks
     public static void Run()
     {
         VerifyIndependentPanel();
+        var catalogEntry = new DictionaryMaterial("PVC-U 排水管及管件安裝", 42, 10, true);
+        bool CatalogUnit(string? unit, int id) => unit == "m" && id == 10;
+        var catalog = new SafeMaterialDictionary([], [catalogEntry, new DictionaryMaterial("鋼筋", 1, 10, true)]);
+        if (catalog.Decide("PVC-U 排水管及管件安裝－A棟/B1（標準規格）", "標準規格", "m", 1, CatalogUnit).Match?.MaterialId != 42 ||
+            catalog.Decide("PVC-U 排水管及管件安裝－廠房作業區2", "標準規格", "m", 1, CatalogUnit).Match?.MaterialId != 42 ||
+            catalog.Decide("PVC-U 排水管及管件安裝－A棟/B1（不同規格）", "標準規格", "m", 1, CatalogUnit).Match is not null ||
+            catalog.Decide("PVC-U 排水管及管件安裝－DN50", "標準規格", "m", 1, CatalogUnit).Match is not null ||
+            catalog.Decide("PVC-U 排水管及管件安裝", "純工資", "m", 1, CatalogUnit).Match is not null ||
+            catalog.Decide("PVC-U 排水管及管件安裝", "標準規格", "kg", 1, CatalogUnit).Match is not null ||
+            catalog.Decide("PVC-U 排水管及管件安裝", "標準規格", "m", 0, CatalogUnit).Match is not null ||
+            catalog.Decide("鋼筋", "SD420", "m", 1, CatalogUnit).Match is not null ||
+            new SafeMaterialDictionary([], [catalogEntry, catalogEntry with { MaterialId = 43 }])
+                .Decide(catalogEntry.Keyword, "標準規格", "m", 1, CatalogUnit).Match is not null ||
+            new SafeMaterialDictionary([new DictionaryMaterial("排水管", 43, 10, true)], [catalogEntry])
+                .Decide(catalogEntry.Keyword, "標準規格", "m", 1, CatalogUnit).Match is not null)
+            throw new InvalidOperationException("catalog identity guard");
         foreach (var (name, specText, expected, review) in new[]
         {
             ("預拌混凝土", "含材料工資與施工", "MATERIAL_AND_LABOR", true),

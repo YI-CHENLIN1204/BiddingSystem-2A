@@ -293,7 +293,7 @@ namespace 崴正.Services
 
        
 
-                var dictionary = new SafeMaterialDictionary(SafeMaterialDictionary.Read(_context));
+                var dictionary = SafeMaterialDictionary.Load(_context);
 
                 var materials =
                     _context.MaterialMasters

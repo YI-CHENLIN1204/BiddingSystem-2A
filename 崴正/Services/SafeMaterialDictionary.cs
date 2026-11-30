@@ -12,10 +12,60 @@ public sealed record SafeMappingDecision(DictionaryMaterial? Match, string? Code
 public sealed class SafeMaterialDictionary
 {
     private readonly ILookup<string, DictionaryMaterial> _terms;
+    private readonly ILookup<string, DictionaryMaterial> _catalog;
 
-    public SafeMaterialDictionary(IEnumerable<DictionaryMaterial> entries)
+    public SafeMaterialDictionary(IEnumerable<DictionaryMaterial> entries,
+        IEnumerable<DictionaryMaterial>? catalog = null)
     {
         _terms = entries.ToLookup(x => Normalize(x.Keyword), StringComparer.Ordinal);
+        _catalog = (catalog ?? Array.Empty<DictionaryMaterial>())
+            .ToLookup(x => Normalize(x.Keyword), StringComparer.Ordinal);
+    }
+
+    internal static SafeMaterialDictionary Load(ApplicationDbContext context) =>
+        new(Read(context), (from m in context.MaterialMasters.AsNoTracking()
+            join u in context.UnitMasters.AsNoTracking() on m.UnitId equals u.UnitId
+            select new DictionaryMaterial(m.MaterialName, m.MaterialId, m.UnitId,
+                m.IsActive && u.IsActive)).ToList());
+
+    // Only explicit, anchored site locators; never remove size, strength, model or arbitrary suffix.
+    private static readonly Regex FloorSuffix = new(
+        @"[-–—](?:[A-Z]棟|戶外|屋頂|公共空間|機電機房)/(?:B[0-9]+|[0-9]+F|RF)\(([^()]*)\)$");
+    private static readonly Regex WorkAreaSuffix = new(@"[-–—]廠房作業區[0-9]+$");
+    private static readonly Regex CatalogVeto = new(
+        @"純工資|僅含工資|只含工資|不含材料|未含材料|材料另計|運費補貼|鋼筋計|續接器|鋼筋組立用");
+
+    private static string CatalogName(string? name, string? spec)
+    {
+        var n = Normalize(name);
+        var suffix = FloorSuffix.Match(n);
+        if (suffix.Success && suffix.Groups[1].Value == Normalize(spec))
+            return n[..suffix.Index].Trim();
+        return WorkAreaSuffix.Replace(n, "").Trim();
+    }
+
+    private SafeMappingDecision? MatchCatalog(string? name, string? spec, string? unit,
+        decimal? qty, string key, Func<string?, int, bool> canConvert)
+    {
+        string canonical = CatalogName(name, spec);
+        // Do not grant quantity-baseline authority through catalog fallback.
+        if (canonical is "鋼筋" or "混凝土" or "結構鋼骨" ||
+            CatalogVeto.IsMatch(Normalize(name) + " " + Normalize(spec)))
+            return null;
+        var entries = _catalog[canonical].ToArray();
+        if (entries.Length == 0) return null;
+        if (entries.Length != 1)
+            return new(null, "DICTIONARY_CONFLICT", "標準主檔名稱不唯一，請人工對應。");
+        var material = entries[0];
+        if (Candidates(name, spec, key).Any(x => x.MaterialId != material.MaterialId))
+            return new(null, "DICTIONARY_CONFLICT", "標準主檔與既有字典衝突，請人工對應。");
+        if (!material.IsActive)
+            return new(null, "MATERIAL_UNAVAILABLE", "標準主檔或單位已停用。");
+        if (qty is null or <= 0)
+            return new(null, "INVALID_MAPPING_QUANTITY", "數量空白或小於等於 0，請人工覆核。");
+        if (!canConvert(unit, material.UnitId))
+            return new(null, "MAPPING_UNIT_MISMATCH", "標單單位無法換算至標準主檔單位。");
+        return new(material with { Keyword = "CATALOG:" + canonical }, null, null);
     }
 
     internal static IEnumerable<DictionaryMaterial> Read(ApplicationDbContext context) =>
@@ -64,8 +114,12 @@ public sealed class SafeMaterialDictionary
             return new(null, "DICTIONARY_CONFLICT", "工項或規格指向不同材料，請人工核對字典。");
 
         if (exact.Count == 0)
+        {
+            var catalog = MatchCatalog(itemName, spec, unit, quantity, key, canConvert);
+            if (catalog is not null) return catalog;
             return new(null, candidateIds == 0 ? "NO_DICTIONARY_MATCH" : "UNVERIFIED_SPEC",
-                "找不到已核定的完整工項與規格組合，請人工對應。");
+                "找不到已核定的完整工項與規格組合或唯一標準主檔，請人工對應。");
+        }
 
         var material = exact[0];
         if (!material.IsActive)
