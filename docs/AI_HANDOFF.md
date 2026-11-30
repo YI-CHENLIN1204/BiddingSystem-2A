@@ -1,3 +1,9 @@
+## 2026-11-30 — 最終核心 C# 受控整合與回歸 CI PASS（使用者截圖）
+
+- 使用者提供 GitHub Actions 清單截圖，固定程式提交 `f8cb60808f0421b19fcd50b13ea0bca65762549b`，研究分支 `research/bid-identity-quantity-20261128`。五個 workflow 均綠色成功：Core acceptance controlled integration #1（56秒）、Research candidate contract #11（32秒）、Safe mapping and publication regression #4（51秒）、Isolated candidate API #10（57秒）、Standalone release smoke #12（56秒）。證據是截圖，尚未取得 run ID、逐項日誌及 JSON 數值輸出。
+- 核對該 commit `.github/workflows/core-acceptance.yml` 與 `tests/WorkbookParserTests/CoreAcceptance.cs`：CI 單一受控整合執行命令 `dotnet run --project ./tests/WorkbookParserTests/WorkbookParserTests.csproj -c Release -- --core-acceptance`；成功退出須通過 336 人造建案、40320 筆預期映射契約（20160允許、20160拒絕）、2016次 C# range service 呼叫、五折參考ID隔離、校準案重疊拒絕、區間合法與P50不變、零別名持久化及fixture筆數完整性。依成功狀態及程式斷言確認受控契約 PASS；非40320真實標單、非實際50%正式Auto、非正式網站效能；未取得受控fixture各scope涵蓋率的實際JSON，不能推算或冒稱。
+- 三項研究性大樣本實驗及候選受控C#整合/回歸驗收已完成；不重跑通過項目。研究候選尚未註冊正式API/DI或部署，正式字典仍缺核定完整別名，現行Auto理論上界仍為0%（先前快照）；真實工程盲測、原45住宅+27廠房留出檔與manifest仍缺。下一步以核定別名及凍結資料作隔離獨立驗證後才決定正式導入；不得以合成標籤直接填正式字典，不把校準折參數直接當正式設定。此輪僅提交交接結果，未修改程式、Supabase、Linux或9974。
+
 ## 2026-11-30 — 最終整合驗證候選已提交，尚未完成 CI
 
 - 研究分支 `research/bid-identity-quantity-20261128` 提交 `f8cb60808f0421b19fcd50b13ea0bca65762549b`。新增 `崴正/Services/Research/CoreAcceptanceCandidates.cs`（核定別名待審規劃、區間校準候選）、`tests/WorkbookParserTests/CoreAcceptance.cs`、Program.cs `--core-acceptance` 與 `.github/workflows/core-acceptance.yml`。未接入正式API/DI、不新增正式字典、不調整正式模型。受控全新PostgreSQL fixture預定336案、40320筆字典契約、2016次實際C# range服務呼叫，五折參考/校準/測試分離、P50不變與校準案重疊拒絕。刻意構造的Auto預期非真實效能。
