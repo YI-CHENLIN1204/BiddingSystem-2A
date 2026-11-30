@@ -1,3 +1,9 @@
+## 2026-11-30 — 最終整合驗證候選（受控 C#，待 CI）
+
+- 基線4798eda，新增 `崴正/Services/Research/CoreAcceptanceCandidates.cs`（完整核定別名待審規劃，至少3個不同建案及一致材料/單位/既有字典守門；區間校準候選，至少30個不同校準案、拒絕重疊、保持P50），不註冊DI、不對外提供路由、不寫入字典或調參。
+- 新增 `tests/WorkbookParserTests/CoreAcceptance.cs` 及 `--core-acceptance`、`.github/workflows/core-acceptance.yml`，全新隔離 PostgreSQL fixture，336個受控建案、40320筆人造映射契約、5折中獨立校準與測試各1008次正式C#估算service呼叫（合計2016），核對參考ID、Auto預期、上下界、P50、校準案重疊拒絕和資料不變。不把刻意構造的50%預期Auto當實際準確率；不使用企業或既有Supabase資料。未編譯/執行，CI尚未確認。本環境無.NET SDK，搜尋未取得原45住宅+27廠房留出原始檔與manifest，無法宣稱獨立驗收或正式部署。
+- 保留現行正式模型與資料庫，既有安全字典實驗不重跑。下一步確認新CI實際結果及取得凍結外部資料，再決定核定別名與校準導入；無Migration、Supabase、Linux或9974變更。
+
 ## 2026-11-29 — 公開總覽403修正候選
 
 - 使用者外部瀏覽器已載入 SPA，ss 確認0.0.0.0:9973，惟 /api/one-d/status 403 導致 Dashboard Promise.all 全部不賦值、顯示0。核對控制器 status 只讀本機 HttpClient.BaseAddress 設定，不呼叫外部服務。修正 Program.cs 僅允許 GET 精確 status 路徑；其他1D路徑維持阻擋；DashboardView.vue 對非必要狀態請求提供 fallback；smoke 新增 status 200/configured false 與外部結果及POST阻擋。未修改9974、資料庫或外部1D。CI及部署待驗證。

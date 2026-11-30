@@ -1,6 +1,12 @@
 using ClosedXML.Excel;
 using 崴正.Services;
 
+if (args is ["--core-acceptance"])
+{
+    await CoreAcceptance.RunAsync();
+    return;
+}
+
 if (args is ["--material-replay", var input, var output])
 {
     MaterialDictionaryChecks.Replay(input, output);

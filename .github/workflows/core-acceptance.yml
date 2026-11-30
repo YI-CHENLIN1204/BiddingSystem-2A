@@ -1,0 +1,33 @@
+name: Core acceptance controlled integration
+on:
+  push:
+    branches: [research/bid-identity-quantity-20261128]
+    paths:
+      - '崴正/Services/Research/CoreAcceptanceCandidates.cs'
+      - 'tests/WorkbookParserTests/CoreAcceptance.cs'
+      - '.github/workflows/core-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: core_acceptance_fixture
+          POSTGRES_PASSWORD: core_acceptance_fixture
+          POSTGRES_DB: core_acceptance_fixture
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U core_acceptance_fixture -d core_acceptance_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Run controlled grouped dictionary and range integration
+        run: dotnet run --project ./tests/WorkbookParserTests/WorkbookParserTests.csproj -c Release -- --core-acceptance
