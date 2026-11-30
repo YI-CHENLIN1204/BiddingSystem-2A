@@ -116,7 +116,8 @@ internal static class MaterialDictionaryPostgres
         var priceRow = Items(query, supply.ProjectMasterId, "Manual", null)[0];
         Check(priceRow.GetProperty("explicitSupplyAndInstall").GetBoolean() &&
               priceRow.GetProperty("contributesStructuralPrice").GetBoolean() &&
-              !priceRow.GetProperty("contributesQuantityHistory").GetBoolean(),
+              !priceRow.GetProperty("contributesQuantityHistory").GetBoolean() &&
+              priceRow.GetProperty("billingScopeAdvice").GetProperty("Scope").GetString() == "MATERIAL_AND_LABOR",
             "read-only list distinguishes composite price from quantity");
         Check((await projects.PublishHistoryAsync(supply.ProjectMasterId, actor)).Success &&
               !await db.HistoricalTransactions.AnyAsync(x => x.FinalBidItemId == supply.FinalBidItemId && !x.IsDeleted),
@@ -128,9 +129,6 @@ internal static class MaterialDictionaryPostgres
             ("concrete-bundled", "預拌混凝土", "含泵送與澆置", true),
             ("rebar-separated", "鋼筋供料及施工分開計價", "SD420", false),
             ("concrete-negated", "預拌混凝土", "不含泵送與澆置", false),
-            ("concrete-material-labor", "預拌混凝土", "含材料工資與施工", true),
-            ("rebar-material-labor", "竹節鋼筋含材料、工資及施工", "SD420", true),
-            ("concrete-material-labor-negated", "預拌混凝土", "不含材料工資與施工", false),
         })
         {
             var isConcrete = id.StartsWith("concrete", StringComparison.Ordinal);
@@ -163,7 +161,7 @@ internal static class MaterialDictionaryPostgres
                 "confirm candidate per row");
         var left = Items(query, groupedProject.ProjectId, "Pending", null);
         Check(left.GetArrayLength() == 1 && left[0].GetProperty("spec").GetString() == "SD490" &&
-              await db.AuditLogs.CountAsync(x => x.ActionType == "UpdateMapping") == 12,
+              await db.AuditLogs.CountAsync(x => x.ActionType == "UpdateMapping") == 9,
             "different specification remains Pending and confirmations have separate audits");
 
     }

@@ -468,6 +468,7 @@ namespace 崴正.Services
                         ),
 
                     explicitSupplyAndInstall = composite,
+                    billingScopeAdvice = BillingScopeReview.Describe(x.itemName, x.spec),
 
                     contributesQuantityHistory =
                         !excludesMaterialQuantity && !needsReview && !x.isIgnored &&

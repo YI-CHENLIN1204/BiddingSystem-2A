@@ -1,3 +1,8 @@
+## 2026-11-30 — 計價口徑唯讀提示，撤回額外一律排除候選
+
+- 基於78a450e敏感度結果，將98a320b新增的一律排除字樣與其相關測試回復至已通過f8cb608的原狀（保留既有供料施工/非材料守門）。新增 `崴正/Services/BillingScopeReview.cs`，明示純材料、工料合併、純工資、衝突或未確認，否定與分別計價不誤判；不推定未標示為材料費。新增 `FinalBidQueryService.cs` 唯讀 billingScopeAdvice 欄位，`FinalBidView.vue`/`ProjectDetailView.vue` 顯示計價口徑及需覆核提示。不是正式核定，不改Auto/數量/價格發布資格，不新增Migration/寫入路由，不重新判定310筆歷史。
+- `MaterialDictionaryChecks.cs` 增9組提示測試及不新增一律排除斷言，`MaterialDictionaryPostgres.cs` 核對既有工料API輸出。CI尚未取得；現有正式網站、Supabase、Linux、9974不變。下一階段需核定真實別名及物理量計量來源，才能安全改善Auto/歷史基準；本次不宣稱提升正式Auto。既有研究結果保留原快照。
+
 ## 2026-11-30 — 字典導入前資料來源與既有工料守門缺口
 
 - 以已通過五個CI的f8cb608為基線，現行人工核定本來即可學習完整別名，不另造重複功能。Supabase唯讀確認字典67筆、含完整別名分隔符0；142稽核僅126 PublishHistoryBaseline與16 CreateAnalysisCaseFromUpload，無 UpdateMapping，既有Manual標記不是核定證據。全量核心3087列中，至少3不同案且歷史材料ID一致的未核定候選411鍵/2538列（混凝土241鍵1378列、鋼筋170鍵1160列）；另以明確鋼筋等級、標準kg、非工料、排除合成情境及舊字典歧義保守篩得67鍵347列；混凝土初篩未命中，常見f'c=280未附明確強度單位，不猜測。均非核定真值，不批次寫正式字典。

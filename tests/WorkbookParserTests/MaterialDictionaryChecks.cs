@@ -6,6 +6,25 @@ internal static class MaterialDictionaryChecks
     public static void Run()
     {
         VerifyIndependentPanel();
+        foreach (var (name, specText, expected, review) in new[]
+        {
+            ("預拌混凝土", "含材料工資與施工", "MATERIAL_AND_LABOR", true),
+            ("竹節鋼筋含材料、工資及施工", "SD420", "MATERIAL_AND_LABOR", true),
+            ("鋼筋", "純材料費", "MATERIAL_ONLY", false),
+            ("鋼筋", "純工資", "LABOR_ONLY", true),
+            ("預拌混凝土", "不含材料工資與施工", "UNKNOWN", false),
+            ("預拌混凝土", "含材料工資與施工分別計價", "UNKNOWN", false),
+            ("鋼筋純工資", "純材料費", "CONFLICT", true),
+            ("鋼筋", "SD420", "UNKNOWN", false),
+            ("鋼筋", "供料及施工", "MATERIAL_AND_LABOR", true),
+        })
+        {
+            var result = BillingScopeReview.Describe(name, specText);
+            if (result.Scope != expected || result.QuantityReviewRequired != review)
+                throw new InvalidOperationException("billing advisory: " + name + "/" + specText);
+        }
+        if (TwoAScopePolicy.ExcludesMaterialQuantity("預拌混凝土", "含材料工資與施工"))
+            throw new InvalidOperationException("billing advisory must not add blanket exclusion");
         var crossSource = new SafeMaterialDictionary([
             new DictionaryMaterial("耐蝕管 | ASTM A312", 42, 10, true),
             new DictionaryMaterial("耐蝕管 | ASTM A312 供料及安裝", 42, 10, true)
@@ -19,11 +38,6 @@ internal static class MaterialDictionaryChecks
         foreach (var (name, wordingSpec, excluded) in new (string Name, string? Spec, bool Excluded)[]
         {
             ("鋼筋材料及加工綁紮", "SD420", true),
-            ("預拌混凝土", "含材料工資與施工", true),
-            ("竹節鋼筋含材料、工資及施工", "SD420", true),
-            ("預拌混凝土", "不含材料工資與施工", false),
-            ("預拌混凝土", "含材料工資與施工分別計價", false),
-            ("預拌混凝土", "不含材料工資與施工，連工帶料", true),
             ("預拌混凝土", "含泵送與澆置", true),
             ("鋼筋供料及施工分開計價", "SD420", false),
             ("鋼筋材料", "供料與安裝分別計價", false),
@@ -60,10 +74,6 @@ internal static class MaterialDictionaryChecks
         Check(Decide("未知別名", spec).Code == "NO_DICTIONARY_MATCH", "unseen alias");
         Check(Decide("材料", spec).Match is null && Decide("A-01", spec).Match is null, "generic names and codes");
         Check(Decide(title, null).Match is null && Decide(title, "N/A").Match is null, "specification required");
-        var bundled = new SafeMaterialDictionary([new DictionaryMaterial("預拌混凝土 | 含材料工資與施工", 2, 11, true)]);
-        Check(bundled.Decide("預拌混凝土", "含材料工資與施工", "m3", 1, Compatible).Code == "COMPOSITE_QUANTITY_EXCLUDED" &&
-              bundled.SuggestForReview("預拌混凝土", "含材料工資與施工", "m3", 1, Compatible) is null,
-              "complete alias cannot bypass explicit bundled material/labor/construction guard");
         Check(Decide(title, spec, null).Match is null && Decide(title, spec, "unknown").Match is null, "missing and unknown units");
         Check(new decimal?[] {null, 0, -1}.All(q => Decide(title, spec, qty:q).Match is null), "invalid quantity");
         Check(new SafeMaterialDictionary([approved with {IsActive = false}])
