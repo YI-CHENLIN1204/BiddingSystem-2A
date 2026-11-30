@@ -12,6 +12,7 @@ interface CandidateSuggestion {
   reason: string; duplicateMeasurementReview: boolean; canPublish: boolean
 }
 interface BidItem {
+  quantityIdentityOnly?: boolean
   billingScopeAdvice?: { scope: string; label: string; quantityReviewRequired: boolean; message: string }
   candidateSuggestion?: CandidateSuggestion | null
   finalBidItemId: number; category1?: string | null; category2?: string | null; category3?: string | null
@@ -559,6 +560,9 @@ watch([status, majorCategoryFilter, issueCode, category, unit], resetAndLoad)
           <div class="d-flex justify-content-between align-items-start gap-3 mb-2"><h5 class="mb-1">{{ item.itemName }}</h5><div class="d-flex gap-1 flex-wrap justify-content-end"><span v-if="item.effectiveMajorCategory" class="badge bg-info text-dark">{{ item.effectiveMajorCategory }}</span><span v-if="item.contributesStructuralPrice" class="badge bg-success">結構體價格候選</span><span v-if="item.contributesQuantityHistory" class="badge bg-success">{{ item.quantityHistoryCategory }}數量候選</span><span v-if="!item.contributesStructuralPrice && !item.contributesQuantityHistory" class="badge bg-light text-dark border">不納入目前 2A 基準</span><span v-if="item.majorCategoryOverride" class="badge bg-primary">人工大項</span><span class="badge" :class="badge(item).css">{{ badge(item).label }}</span><span v-if="item.invalidQuantity" class="badge bg-danger">數量無效</span><span v-if="item.invalidUnitPrice" class="badge bg-danger">單價無效</span><span v-if="item.unitMismatch" class="badge bg-danger">單位不符</span></div></div>
           <p v-if="!item.isIgnored && item.billingScopeAdvice" class="small mb-2" :class="item.billingScopeAdvice.quantityReviewRequired ? 'text-warning-emphasis' : 'text-muted'">
             計價口徑（文字判讀）：{{ item.billingScopeAdvice.label }}<span v-if="item.billingScopeAdvice.quantityReviewRequired"> ｜ {{ item.billingScopeAdvice.message }}</span>
+          </p>
+          <p v-if="item.quantityIdentityOnly && !item.isIgnored" class="small text-warning-emphasis mb-2">
+            已自動對應材料身份；實際材料數量待核定，不會自動納入數量歷史。
           </p>
           <div class="text-muted small mb-2">單位：{{ item.unit || '無' }} ｜ 數量：{{ formatNumber(item.qty, 4) }} ｜ 單價：{{ formatNumber(item.unitPrice) }}</div>
           <div class="text-muted small mb-3">原始分類：{{ [item.category1, item.category2, item.category3].filter(Boolean).join(' → ') || '未辨識' }}</div>

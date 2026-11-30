@@ -275,6 +275,8 @@ namespace 崴正.Services
                             ? "材料對應狀態尚未確認"
                         : !x.Qty.HasValue || x.Qty.Value <= 0
                             ? "數量無效"
+                        : SafeMaterialDictionary.IsIdentityOnly(x.MatchedKeyword)
+                            ? "材料身份已辨識，實際材料用量仍待核定"
                         : "材料單位無法安全換算或其他資格限制"
                 })
                 .ToArray();
@@ -712,7 +714,7 @@ namespace 崴正.Services
                     if (invalidQuantityBaselineCount > 0)
                     {
                         blockers.Add(
-                            $"鋼筋／混凝土數量或單位不符合 {invalidQuantityBaselineCount} 筆"
+                            $"鋼筋／混凝土數量、單位或材料用量待核定 {invalidQuantityBaselineCount} 筆"
                         );
                     }
 

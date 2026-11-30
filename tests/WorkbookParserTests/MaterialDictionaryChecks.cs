@@ -6,6 +6,22 @@ internal static class MaterialDictionaryChecks
     public static void Run()
     {
         VerifyIndependentPanel();
+        var coreSteel = new DictionaryMaterial("鋼筋", 51, 10, true);
+        var coreConcrete = new DictionaryMaterial("混凝土", 52, 11, true);
+        var coreMatcher = new SafeMaterialDictionary([], [coreSteel, coreConcrete]);
+        bool CoreUnit(string? unit, int id) => (unit,id) is ("kg" or "t",10) or ("m3",11);
+        var coreDecision = coreMatcher.Decide("SD420W 竹節鋼筋 D19 材料", "標準規格", "kg", 10, CoreUnit);
+        if (coreDecision.Match?.MaterialId != 51 || !SafeMaterialDictionary.IsIdentityOnly(coreDecision.Match?.Keyword) ||
+            coreDecision.Code != "QUANTITY_REVIEW_REQUIRED" ||
+            coreMatcher.Decide("預拌混凝土 f'c=280", "標準規格", "m3", 10, CoreUnit).Match?.MaterialId != 52 ||
+            coreMatcher.Decide("鋼筋", "標準規格", "t", 10, CoreUnit).Match?.MaterialId != 51 ||
+            coreMatcher.Decide("SRC 鋼筋材料示意", "標準規格", "kg", 10, CoreUnit).Match is not null ||
+            coreMatcher.Decide("SD420W 竹節鋼筋 D19 材料", "純工資", "kg", 10, CoreUnit).Match is not null ||
+            coreMatcher.Decide("SD420W 竹節鋼筋 D19 材料", "混凝土", "kg", 10, CoreUnit).Match is not null ||
+            coreMatcher.Decide("預拌混凝土 f'c=280", "標準規格", "kg", 10, CoreUnit).Match is not null ||
+            new SafeMaterialDictionary([new DictionaryMaterial("SD420W 竹節鋼筋 D19 材料 | 標準規格",51,10,true)],[coreSteel])
+                .Decide("SD420W 竹節鋼筋 D19 材料","標準規格","kg",10,CoreUnit).Match?.Keyword.StartsWith("IDENTITY:",StringComparison.Ordinal) != false)
+            throw new InvalidOperationException("core identity-only fallback and exact alias priority");
         var catalogEntry = new DictionaryMaterial("PVC-U 排水管及管件安裝", 42, 10, true);
         bool CatalogUnit(string? unit, int id) => unit == "m" && id == 10;
         var catalog = new SafeMaterialDictionary([], [catalogEntry, new DictionaryMaterial("鋼筋", 1, 10, true)]);

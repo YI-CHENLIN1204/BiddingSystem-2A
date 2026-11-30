@@ -184,6 +184,36 @@ internal static class MaterialDictionaryPostgres
               await db.ItemDictionaries.CountAsync() == dictionaryCount,
             "catalog identity never creates core history or dictionary aliases");
 
+        // Strong identity inference persists Auto but does not certify physical quantity.
+        db.ItemDictionaries.Add(new ItemDictionary { Keyword = "D19 材料", Material_Id = alternate.MaterialId });
+        await db.SaveChangesAsync();
+        Check(importer.Import(Request("core-identity", 12, "kg", "SD420W 竹節鋼筋 D19 材料", ["標準規格"]), actor).Success,
+            "core identity workbook imported");
+        var identity = await db.FinalBidItems.OrderBy(x => x.FinalBidItemId).LastAsync();
+        // Existing fixture deliberately created conflicting legacy aliases for 竹節鋼筋.
+        // Use independent concrete evidence for the positive identity-only test.
+        Check(identity.MappingStatus == "Pending" && identity.MappingIssueCode == "DICTIONARY_CONFLICT",
+            "legacy conflict vetoes core inference");
+        Check(importer.Import(Request("core-concrete-identity", 12, "m3", "預拌混凝土 f'c=280", ["標準規格"]), actor).Success,
+            "concrete identity workbook imported");
+        var coreRow = await db.FinalBidItems.OrderBy(x => x.FinalBidItemId).LastAsync();
+        Check(coreRow.MappingStatus == "Auto" && coreRow.MaterialId == concrete.MaterialId &&
+            SafeMaterialDictionary.IsIdentityOnly(coreRow.MatchedKeyword) && coreRow.MappingIssueCode == "QUANTITY_REVIEW_REQUIRED",
+            "core identity Auto persisted with quantity review marker");
+        Check(history.UpdateMajorCategoryOverride(coreRow.FinalBidItemId, "結構體工程", actor).Success,
+            "core identity major category");
+        var listedCore = Items(query, coreRow.ProjectMasterId, "Auto", "DRAFT_AUTO_REVIEW")[0];
+        Check(listedCore.GetProperty("quantityIdentityOnly").GetBoolean() &&
+            !listedCore.GetProperty("contributesQuantityHistory").GetBoolean() &&
+            !history.CanBecomeHistoricalTransaction(coreRow) &&
+            !(await projects.PublishHistoryAsync(coreRow.ProjectMasterId, actor)).Success &&
+            !await db.HistoricalTransactions.AnyAsync(x => x.FinalBidItemId == coreRow.FinalBidItemId && !x.IsDeleted),
+            "identity-only draft cannot publish material quantity");
+        Check(mapping.UpdateMaterialMapping(coreRow.FinalBidItemId, concrete.MaterialId, actor).Success &&
+            (await projects.PublishHistoryAsync(coreRow.ProjectMasterId, actor)).Success &&
+            await db.HistoricalTransactions.AnyAsync(x => x.FinalBidItemId == coreRow.FinalBidItemId && !x.IsDeleted && x.ActualQuantity == 12),
+            "explicit manual review enables existing quantity publication path");
+
     }
 
     private static JsonElement Items(FinalBidQueryService query, int project, string status, string? issue) =>

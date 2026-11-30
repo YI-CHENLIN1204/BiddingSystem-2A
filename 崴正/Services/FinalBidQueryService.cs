@@ -123,10 +123,16 @@ namespace 崴正.Services
                         var matcher = Dictionary();
                         var ids = query.Where(x => !x.IsIgnored && x.MappingStatus == "Auto" &&
                                 x.ProjectMaster.HistoryStatus == "Draft")
-                            .Select(x => new { x.FinalBidItemId, x.ItemName, x.Spec, x.Unit, x.Qty, x.MaterialId })
+                            .Select(x => new { x.FinalBidItemId, x.ItemName, x.Spec, x.Unit, x.Qty, x.MaterialId, x.MatchedKeyword })
                             .ToList()
-                            .Where(x => matcher.Decide(x.ItemName, x.Spec, x.Unit, x.Qty,
-                                _unitConversionService.CanConvert).Match?.MaterialId != x.MaterialId)
+                            .Where(x =>
+                            {
+                                var match = matcher.Decide(x.ItemName, x.Spec, x.Unit, x.Qty,
+                                    _unitConversionService.CanConvert).Match;
+                                return SafeMaterialDictionary.IsIdentityOnly(x.MatchedKeyword) ||
+                                    SafeMaterialDictionary.IsIdentityOnly(match?.Keyword) ||
+                                    match?.MaterialId != x.MaterialId;
+                            })
                             .Select(x => x.FinalBidItemId).ToArray();
                         query = query.Where(x => ids.Contains(x.FinalBidItemId));
                         break;
@@ -417,7 +423,10 @@ namespace 崴正.Services
                         : null;
                     bool composite = TwoAScopePolicy.IsExplicitSupplyAndInstall(x.itemName, x.spec);
                     bool excludesMaterialQuantity = TwoAScopePolicy.ExcludesMaterialQuantity(x.itemName, x.spec);
-                    bool needsReview = decision is not null && decision.Match?.MaterialId != x.materialId;
+                    bool identityOnly = x.mappingStatus == "Auto" &&
+                        (SafeMaterialDictionary.IsIdentityOnly(x.matchedKeyword) ||
+                         SafeMaterialDictionary.IsIdentityOnly(decision?.Match?.Keyword));
+                    bool needsReview = decision is not null && (identityOnly || decision.Match?.MaterialId != x.materialId);
                     return new
                     {
                     x.finalBidItemId,
@@ -471,7 +480,7 @@ namespace 崴正.Services
                     billingScopeAdvice = BillingScopeReview.Describe(x.itemName, x.spec),
 
                     contributesQuantityHistory =
-                        !excludesMaterialQuantity && !needsReview && !x.isIgnored &&
+                        !excludesMaterialQuantity && !identityOnly && !needsReview && !x.isIgnored &&
                         string.Equals(
                             TwoAScopePolicy
                                 .ResolveEffectiveMajorCategory(
@@ -504,7 +513,7 @@ namespace 崴正.Services
                         ),
 
                     quantityHistoryCategory =
-                        !excludesMaterialQuantity && !needsReview && !x.isIgnored &&
+                        !excludesMaterialQuantity && !identityOnly && !needsReview && !x.isIgnored &&
                         string.Equals(
                             TwoAScopePolicy
                                 .ResolveEffectiveMajorCategory(
@@ -556,6 +565,7 @@ namespace 崴正.Services
                         ? decision!.Message ?? "目前核定材料與舊自動對應不同，請逐筆覆核。"
                         : x.mappingIssueMessage,
                     draftAutoNeedsReview = needsReview,
+                    quantityIdentityOnly = identityOnly,
                     reviewCandidateMaterialId = x.isDraft && !x.isIgnored &&
                         (needsReview || (x.mappingStatus == "Pending" &&
                             x.mappingIssueCode is "UNVERIFIED_SPEC" or "NO_DICTIONARY_MATCH" or "MAPPING_REVIEW_REQUIRED"))

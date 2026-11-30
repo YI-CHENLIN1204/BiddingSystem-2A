@@ -5,6 +5,7 @@ import { api, apiForm, queryString } from '../services/api'
 import type { ProjectSummary } from '../types'
 
 interface BidItem {
+  quantityIdentityOnly?: boolean
   billingScopeAdvice?: { scope: string; label: string; quantityReviewRequired: boolean; message: string }
   finalBidItemId: number
   category1?: string | null
@@ -703,6 +704,9 @@ onMounted(async () => {
           </div>
           <p v-if="!item.isIgnored && item.billingScopeAdvice" class="small mb-2" :class="item.billingScopeAdvice.quantityReviewRequired ? 'text-warning-emphasis' : 'text-muted'">
             計價口徑（文字判讀）：{{ item.billingScopeAdvice.label }}<span v-if="item.billingScopeAdvice.quantityReviewRequired"> ｜ {{ item.billingScopeAdvice.message }}</span>
+          </p>
+          <p v-if="item.quantityIdentityOnly && !item.isIgnored" class="small text-warning-emphasis mb-2">
+            已自動對應材料身份；實際材料數量待核定，不會自動納入數量歷史。
           </p>
           <div class="text-muted small mb-2">單位：{{ item.unit || '無' }} ｜ 數量：{{ formatNumber(item.qty, 4) }} ｜ 單價：{{ formatNumber(item.unitPrice) }}</div>
           <div class="text-muted small mb-3">

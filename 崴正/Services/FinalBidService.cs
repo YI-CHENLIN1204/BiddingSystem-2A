@@ -851,7 +851,11 @@ namespace 崴正.Services
             _historyDictionary ??= SafeMaterialDictionary.Load(_context);
             var decision = _historyDictionary.Decide(bidItem.ItemName, bidItem.Spec, bidItem.Unit,
                 bidItem.Qty, CanUseMaterialUnit);
-            return decision.Match?.MaterialId == bidItem.MaterialId;
+            // A core identity-only Auto must never become quantity history, even if
+            // a qualified alias is learned later. Explicit manual review clears the marker.
+            return !SafeMaterialDictionary.IsIdentityOnly(bidItem.MatchedKeyword) &&
+                !SafeMaterialDictionary.IsIdentityOnly(decision.Match?.Keyword) &&
+                decision.Match?.MaterialId == bidItem.MaterialId;
         }
 
         private bool IsProjectHistoryApproved(

@@ -44,15 +44,48 @@ public sealed class SafeMaterialDictionary
         return WorkAreaSuffix.Replace(n, "").Trim();
     }
 
+    public static bool IsIdentityOnly(string? keyword) =>
+        keyword?.StartsWith("IDENTITY:", StringComparison.Ordinal) == true;
+
+    // Core family identity is not a verified material measurement. Do not use
+    // grade/strength parsing as a conversion factor or publication authorization.
+    private static readonly Regex CoreVeto = new(
+        @"示意|鋼筋計|續接器|鋼筋組立用|純工資|僅含工資|只含工資|不含材料|未含材料|材料另計|運費補貼|修補|粉光|拆除|租賃");
+    private static string? CoreFamily(string canonical, string evidence)
+    {
+        if (CoreVeto.IsMatch(evidence)) return null;
+        if (canonical.Contains("鋼筋", StringComparison.Ordinal) &&
+            !Regex.IsMatch(evidence, "混凝土|鋼骨") &&
+            (canonical == "鋼筋" || Regex.IsMatch(canonical, @"SD\s*(?:280|420W?|490W?)(?![0-9A-Z])")))
+            return "鋼筋";
+        if (canonical.Contains("混凝土", StringComparison.Ordinal) &&
+            !Regex.IsMatch(evidence, "鋼筋|鋼骨") &&
+            (canonical == "混凝土" || (canonical.Contains("預拌混凝土", StringComparison.Ordinal) &&
+                Regex.IsMatch(canonical, @"F'C\s*=\s*[0-9]+"))))
+            return "混凝土";
+        if (canonical.Contains("結構鋼骨", StringComparison.Ordinal) &&
+            !Regex.IsMatch(evidence, "鋼筋|混凝土"))
+            return "結構鋼骨";
+        return null;
+    }
+
     private SafeMappingDecision? MatchCatalog(string? name, string? spec, string? unit,
         decimal? qty, string key, Func<string?, int, bool> canConvert)
     {
         string canonical = CatalogName(name, spec);
-        // Do not grant quantity-baseline authority through catalog fallback.
-        if (canonical is "鋼筋" or "混凝土" or "結構鋼骨" ||
-            CatalogVeto.IsMatch(Normalize(name) + " " + Normalize(spec)))
-            return null;
+        string evidence = Normalize(name) + " " + Normalize(spec);
+        if (CatalogVeto.IsMatch(evidence)) return null;
+        // Prefer an exact non-core catalog work item over a core family guess.
         var entries = _catalog[canonical].ToArray();
+        bool core = canonical is "鋼筋" or "混凝土" or "結構鋼骨";
+        if (core || entries.Length == 0)
+        {
+            string? family = CoreFamily(canonical, evidence);
+            if (family is null) return null;
+            canonical = family;
+            entries = _catalog[family].ToArray();
+            core = true;
+        }
         if (entries.Length == 0) return null;
         if (entries.Length != 1)
             return new(null, "DICTIONARY_CONFLICT", "標準主檔名稱不唯一，請人工對應。");
@@ -65,6 +98,14 @@ public sealed class SafeMaterialDictionary
             return new(null, "INVALID_MAPPING_QUANTITY", "數量空白或小於等於 0，請人工覆核。");
         if (!canConvert(unit, material.UnitId))
             return new(null, "MAPPING_UNIT_MISMATCH", "標單單位無法換算至標準主檔單位。");
+        if (core)
+        {
+            // Require a genuine physical unit category as well as conversion of the source unit.
+            if (!canConvert(canonical == "混凝土" ? "m3" : "kg", material.UnitId))
+                return new(null, "MAPPING_UNIT_MISMATCH", "核心材料標準單位不符合物理量。");
+            return new(material with { Keyword = "IDENTITY:" + canonical }, "QUANTITY_REVIEW_REQUIRED",
+                "已自動辨識材料身份；請確認實際材料用量及重複計量後，使用人工對應核定，或僅排除數量歷史。");
+        }
         return new(material with { Keyword = "CATALOG:" + canonical }, null, null);
     }
 
