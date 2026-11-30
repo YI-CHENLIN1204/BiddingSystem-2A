@@ -3,6 +3,7 @@
 - 以實際部署基線 `e8f6a23d65f50a8b11ce990f34cb1700ba3ada6f` 建立 `deploy/split-20261201`。本節所在提交即為拆分變更；平行的 UI 候選另有其提交。 `崴正/Program.cs` 加入 API-only 服務模式，僅綁本機且沿用具名操作員驗證，毋須 Vue 產物。 `崴正/Services/StandaloneAccess.cs` 支援單一指定的 HTTPS 代理來源。一般開發及現行合併包各有既有啟動模式。部署新增 `scripts/publish-split.sh`、`deploy/split/nginx.conf`、`deploy/split/2a-api.service`、`deploy/split/README.md` 與獨立 Actions 產物。Vue 仍以同源 `/api` 存取後端。
 - 實測：Vue 型別檢查與建置成功，.NET Release 建置成功，systemd unit 靜態驗證成功。 `scripts/smoke-split.sh` 以 Nginx 1.26.3、.NET 10 及隔離 PostgreSQL 18.7 通過。實測 Vue 首頁、深層路由及靜態檔回應，匿名請求與跨來源請求拒絕，API 錯路由不回網頁。驗證 API 停止和重啟時仍可讀前端，以及切換與回滾前端時 API 維持運作。隔離合成 Excel 完成決標匯入、鋼筋人工對應、正式發布並確認一筆有效數量歷史寫入。另上傳待偵錯案，用五個合成參考案完成鋼筋數量及結構體金額區間。這是拆分後的運作驗收。 `MappingReviewFixture` 以獨立參數提供合成估算資料。
 - Linux 主機 SSH 從執行環境回報 `Network is unreachable`，因此正式主機切換、TLS、公司登入與角色、真實資料端到端驗收仍待執行。本次無 schema 或 Migration，未寫入既有資料庫，未切換 `9973` 或 `9974`。下一階段由具主機存取權的環境並行建立 Nginx 候選入口及 API，先做限域操作驗收，再切換入口並保留前一版回滾。API-only 部署以 Nginx 提供靜態檔和 SPA 路由，取代原部署由 ASP.NET Core 的 `wwwroot` 提供 Vue 的方式。
+- 發布提交 `794da700768e160e556cb3f7964d8b4ce8d005fb` 的 [Split deployment release #46474851093](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46474851093) 全步驟成功，產物 `2a-frontend-794da700768e160e556cb3f7964d8b4ce8d005fb`（artifact 15404078687）與 `2a-api-794da700768e160e556cb3f7964d8b4ce8d005fb`（artifact 15403509457）已上傳。另以 Chromium 經同一 Nginx 和隔離 PostgreSQL 開啟待偵錯案件頁，驗證登入後案件清單 API 回應成功，且新匯入的合成案件實際顯示。正式主機尚未切換。
 
 ## 2026-11-30 — 核心身份自動對應與數量核定隔離候選
 
