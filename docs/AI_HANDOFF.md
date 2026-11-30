@@ -1,3 +1,8 @@
+## 2026-12-01 — Docker split 主機候選環境 STAGING PASS
+
+- 使用者提供 Linux 終端完整建置輸出：固定提交 020a40c64172f812b1955656a08ff6897143c5c7，目錄 /home/grpe/2a-split/docker.TB9gyL。前後端映像 2a-web:020a40c、2a-api:020a40c 均 Built，網路 2a-split_app 建立，2a-split-frontend-1 綁 127.0.0.1:19973→80，2a-split-backend-1 僅8080/tcp，均 Up。smoke-docker-split.sh 明確 PASS，後續 curl -fsS /api/projects 成功才輸出 STAGING PASS；故主機實際建置、SPA/路由、請求守門及既有DB讀取已通過。尚未取得 projects 回應筆數、正式外部瀏覽器驗收、重啟/開機驗收，未測正式寫入；不重跑已通過研究。
+- 下一步沿用相同映像與目錄，驗證候選及舊unit後，停止舊 2a-standalone.service，只重建 frontend 的 port mapping 至 0.0.0.0:9973→80，保留 backend 不重啟；驗證 /health/live、SPA、projects、one-d status、公開Host/Origin，確認後 disable 舊unit但保留檔案與release；任一切換失敗即停止新frontend、enable/start 舊unit。Docker rootless service/linger 重啟持久性仍需核對。未操作9974或寫入DB。正式切換尚未執行。
+
 ## 2026-12-01 — 2A Docker 前後端分離部署候選（使用者核准）
 
 - 使用者已取消平行對話任務，本對話接手程式、部署及資料庫。功能決策修正：保留獨立工程與材料估算（無標單時概估），待偵錯案件（有標單時比較歷史區間）另行保留；產品規格用量試算仍待收斂，本輪不變更功能。
