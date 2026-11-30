@@ -1,3 +1,10 @@
+## 2026-12-01 — 2A Docker 前後端分離部署候選（使用者核准）
+
+- 使用者已取消平行對話任務，本對話接手程式、部署及資料庫。功能決策修正：保留獨立工程與材料估算（無標單時概估），待偵錯案件（有標單時比較歷史區間）另行保留；產品規格用量試算仍待收斂，本輪不變更功能。
+- 使用者 Linux 實測：9973 由 dotnet PID 2711095 對外監聽；9974 由 rootlesskit 對外監聽，drawing-diff-web 9974→80、drawing-diff-api 內部8000，另有2a-demo-postgres18，全部不得操作。圖面比對採雙容器，代理細節未讀取。平行分支 deploy/split-20261201 HEAD ede5a411 已有主機 Nginx、具名登入、獨立API部署及隔離測試記錄，release 794da700 Actions 46474851093；不直接合併，因使用者指定 Docker 雙容器且沿用原公開互動免登入模式。
+- 新分支 deploy/docker-split-20261201 自 ce40bf80（獨立估算UI候選）建立，程式提交 020a40c64172f812b1955656a08ff6897143c5c7。修改 崴正/Program.cs：Standalone:ApiOnly 僅允許明確公開互動模式，去除 Vue 靜態檔/SPA fallback 依賴，保留 Host/Origin/marker、1D阻擋及health。新增 frontend/Dockerfile.split、nginx.split.conf.template、.dockerignore、deploy/docker/compose.yaml、README.md、scripts/smoke-docker-split.sh、.github/workflows/docker-split-smoke.yml。沿用後端既有 .NET10 Dockerfile；Compose 2a-split 專屬網路，API僅內部8080，前端先127.0.0.1:19973→80，驗證後才0.0.0.0:9973→80。Vue以同源/api，Nginx保留Host含port且不信任客戶端forwarded headers，動態Docker DNS、100MB上傳限制及SPA/錯誤路由區隔。正式資料庫連線只在執行時從既有私密env注入，不提交憑證、不建置進映像。仍有HTTP無TLS及匿名永久寫入風險；不宣稱企業正式安全。
+- 已重新抓取 GitHub commit 差異，8檔存在；新版CI狀態未取得（combined statuses空），本環境未直接建置或SSH。舊分支測試不能當此版PASS。無資料庫寫入、Migration、Linux切換或9974變更。下一步使用者終端 git clone 固定SHA，保留舊systemd服務、取得既有service.env連線設定且不輸出、Compose loopback build與smoke、唯讀projects/one-d/status及案件核對；通過後停止舊2a-standalone.service、僅重建web至9973，失敗即停止新web及啟動舊服務；成功後停用舊unit開機啟動但保留檔案及release，核對Docker重啟/開機持久性。禁止全域prune、down -v、改圖面比對容器。
+ 
 ## 2026-12-01 — Supabase 展示名稱及版本整理完成（資料庫限定）
 
 - 使用者另行進行前後端分離，本對話只操作資料庫，不修改應用程式、Schema、Migration、Linux或9974。Supabase sbykuwypriudrgurmssb 實際盤點336個歷史案（住宅210、廠房126，來源分別SYNTHETIC_V2_PROJECTS.csv、FACTORY_20261122_V1_TRAIN），16個待偵錯案各V1。兩批原子DO交易：第一批更名336 project_master及16 analysis_case，audit_log action_type DemoRename20261201 保存各352筆完整舊/新名稱。歷史新名稱依現有縣市/用途/年度/唯一ID組成，尾端保留SYNTHETIC:來源代碼；現有BulkMaterialRangeCalculator、MaterialCapabilityService及前端來源提醒依名稱辨識合成資料，不可刪除該識別直到另一方改為可信來源欄位。原始檔名、來源hash不改；歷史案336名稱皆唯一。
