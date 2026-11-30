@@ -1,3 +1,8 @@
+## 2026-11-30 — 計價口徑與數量資格分離提示候選
+
+- 研究分支 `research/bid-identity-quantity-20261128` 提交 `97da71c42106d9e541fd4d566f9092c2dad1f135`。依78a450e敏感度結果撤回未部署98a320b新增一律排除規則，回復f8cb608既有守門；新增 `崴正/Services/BillingScopeReview.cs`、`FinalBidQueryService.cs` 欄位billingScopeAdvice、`frontend/src/views/FinalBidView.vue`/`ProjectDetailView.vue` 計價口徑提示。明示材料費/工料合併/工資/衝突/未知分開；不推定未知為純材料，不把kg/m3或計價文字當數量核定。唯讀提示不新增發布權、不修改Auto、數量、價格、歷史或資料庫schema。
+- `tests/WorkbookParserTests/MaterialDictionaryChecks.cs` 新增9組文字判讀及一律排除回復斷言；`MaterialDictionaryPostgres.cs` 新增既有工料API提示契約。核對提交差異成功，CI未確認，尚未部署。正式字典仍67舊項、核定真值缺口未解，正式Auto未提升。先取得工程核定真實別名/材料數量來源，勿直接灌入合成標籤；不重跑已通過研究或改310筆交易。未修改正式DB、Linux、9974。
+
 ## 2026-11-30 — 工料字樣歷史敏感度完成；不直接排除歷史或部署守門候選
 
 - 固定98a320b550c5cb401dc55ef3125a448f4154e9b3候選；GitHub連接器僅查PR工作流程/combined status，未取得新push CI，98a320b未驗收。先前f8cb608五項CI仍有效於原版，不重跑。
