@@ -1,3 +1,9 @@
+## 2026-12-01 — Docker split 正式 9973 切換 PASS
+
+- 使用者終端證據：候選 /health/live 成功、舊 2a-standalone.service 原為 active；停止舊服務後僅重新建立 frontend，沿用 020a40c 已建置映像，backend 未重啟（Up 2 minutes）。smoke-docker-split.sh 明確 PASS，/api/projects GET 成功，舊 unit 開機啟動 symlink 已移除，輸出 PRODUCTION CUTOVER PASS。
+- 正式容器 2a-split-frontend-1 / 2a-web:020a40c / 0.0.0.0:9973→80；2a-split-backend-1 / 2a-api:020a40c / 8080/tcp 未對外發布；專屬網路 2a-split_app。部署目錄 /home/grpe/2a-split/docker.TB9gyL，程式固定 020a40c64172f812b1955656a08ff6897143c5c7。ss 顯示 9973 由 rootlesskit PID 3727752 fd22 監聽，9974 原 rootlesskit 同 PID fd17/18 仍監聽 IPv4/IPv6；未操作圖面比對服務。未執行資料庫寫入或 Migration。舊 unit/release 保留作回滾，必要時先停止新 frontend 再 enable --now 2a-standalone.service。
+- 主機本機切換、路由防護與唯讀 API PASS；外部瀏覽器 UI、正式寫入、Docker user service/linger 及主機重啟持久性尚未驗收。HTTP 無 TLS、匿名互動及寫入風險仍存在。下一步 Ctrl+F5 檢查公開9973總覽、獨立估算頁、待偵錯版本、歷史建案；唯讀核對 rootless Docker 自啟與容器 restart policy，不必重開主機或影響9974。此提交僅交接紀錄。
+
 ## 2026-12-01 — Docker split 主機候選環境 STAGING PASS
 
 - 使用者提供 Linux 終端完整建置輸出：固定提交 020a40c64172f812b1955656a08ff6897143c5c7，目錄 /home/grpe/2a-split/docker.TB9gyL。前後端映像 2a-web:020a40c、2a-api:020a40c 均 Built，網路 2a-split_app 建立，2a-split-frontend-1 綁 127.0.0.1:19973→80，2a-split-backend-1 僅8080/tcp，均 Up。smoke-docker-split.sh 明確 PASS，後續 curl -fsS /api/projects 成功才輸出 STAGING PASS；故主機實際建置、SPA/路由、請求守門及既有DB讀取已通過。尚未取得 projects 回應筆數、正式外部瀏覽器驗收、重啟/開機驗收，未測正式寫入；不重跑已通過研究。
