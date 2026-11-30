@@ -1,3 +1,8 @@
+## 2026-11-30 — 最新核心身份Auto與發布安全 CI PASS（使用者截圖）
+
+- 使用者提供 Actions 清單截圖，研究分支固定 `e8f6a23d65f50a8b11ce990f34cb1700ba3ada6f`，四個工作流程全部成功：Research candidate contract #15（50秒）、Standalone release smoke #16（41秒）、Isolated candidate API #14（46秒）、Safe mapping and publication regression #8（51秒）。已核對研究分支HEAD及該版測試程式、發布workflow。依成功狀態及強制斷言，非核心主檔Auto持久化、不自動寫入核心數量歷史或字典、核心衝突拒絕、IDENTITY: Auto待數量核定、未核定發布拒絕及人工核定後發布均通過隔離PostgreSQL契約。Standalone workflow包含.NET/Vue建置、無DB路由smoke、tar.gz及SHA256、artifact上傳；預期artifact `2a-standalone-e8f6a23d65f50a8b11ce990f34cb1700ba3ada6f`，保留7天。尚未取得run ID/逐項日誌/實際artifact bytes；截圖證據不等於全量C# 117952筆重播或正式網站部署。前次Core acceptance #1於f8cb608通過，本次未重跑；研究結果保留原快照。98.76%為SQL代理標籤身份回測，不是獨立真實標單精確率或自動量項核定率。
+- 下一步：下載固定SHA的Standalone #16 artifact、驗SHA256、依既有systemd服務設定建立獨立release與回滾點，確認9973公開網站及隔離驗收。不得覆寫正式資料庫/歷史、不得碰9974；不再重跑已通過研究。本次僅更新交接文件，無程式/DB/Linux修改，尚未部署。
+
 ## 2026-11-30 — 核心身份自動對應與數量資格分離候選
 
 - 研究分支 e8f6a23d65f50a8b11ce990f34cb1700ba3ada6f。唯讀全117952列，核心鋼筋混凝土3087列中971示意（500混凝土、471鋼筋），鋼骨1066列中494示意。保守主檔/SD等級/預拌與f'c/結構鋼骨特徵及既有字典、單位等守門 SQL近似新增2688筆身份（核心鋼筋混凝土2116/3087，非示意2116/2116，鋼骨572/1066），所有預測合成代理標籤一致；與非核心113799互斥合計116487/117952，住宅99701/101166、廠房16786/16786。不是C#逐筆測試/真實盲測，不強行辨識1465示意，不把身份Auto視為量項核定。
