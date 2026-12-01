@@ -1,0 +1,196 @@
+// Frozen test-only baseline from a00d0625391c24f507c7afc8fd49b296ea68f1d1; only class name and shared record declarations changed.
+using System.Text;
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using 崴正.Data;
+
+namespace 崴正.Services;
+
+
+/// <summary>Explicit name/spec aliases authorize Auto; legacy terms can only veto it.</summary>
+public sealed class FrozenA00d062Dictionary
+{
+    private readonly ILookup<string, DictionaryMaterial> _terms;
+    private readonly ILookup<string, DictionaryMaterial> _catalog;
+
+    public FrozenA00d062Dictionary(IEnumerable<DictionaryMaterial> entries,
+        IEnumerable<DictionaryMaterial>? catalog = null)
+    {
+        _terms = entries.ToLookup(x => Normalize(x.Keyword), StringComparer.Ordinal);
+        _catalog = (catalog ?? Array.Empty<DictionaryMaterial>())
+            .ToLookup(x => Normalize(x.Keyword), StringComparer.Ordinal);
+    }
+
+    internal static FrozenA00d062Dictionary Load(ApplicationDbContext context) =>
+        new(Read(context), (from m in context.MaterialMasters.AsNoTracking()
+            join u in context.UnitMasters.AsNoTracking() on m.UnitId equals u.UnitId
+            select new DictionaryMaterial(m.MaterialName, m.MaterialId, m.UnitId,
+                m.IsActive && u.IsActive)).ToList());
+
+    // Only explicit, anchored site locators; never remove size, strength, model or arbitrary suffix.
+    private static readonly Regex FloorSuffix = new(
+        @"[-–—](?:[A-Z]棟|戶外|屋頂|公共空間|機電機房)/(?:B[0-9]+|[0-9]+F|RF)\(([^()]*)\)$");
+    private static readonly Regex WorkAreaSuffix = new(@"[-–—]廠房作業區[0-9]+$");
+    private static readonly Regex CatalogVeto = new(
+        @"純工資|僅含工資|只含工資|不含材料|未含材料|材料另計|運費補貼|鋼筋計|續接器|鋼筋組立用");
+
+    private static string CatalogName(string? name, string? spec)
+    {
+        var n = Normalize(name);
+        var suffix = FloorSuffix.Match(n);
+        if (suffix.Success && suffix.Groups[1].Value == Normalize(spec))
+            return n[..suffix.Index].Trim();
+        return WorkAreaSuffix.Replace(n, "").Trim();
+    }
+
+    public static bool IsIdentityOnly(string? keyword) =>
+        keyword?.StartsWith("IDENTITY:", StringComparison.Ordinal) == true;
+
+    // Core family identity is not a verified material measurement. Do not use
+    // grade/strength parsing as a conversion factor or publication authorization.
+    private static readonly Regex CoreVeto = new(
+        @"示意|鋼筋計|續接器|鋼筋組立用|純工資|僅含工資|只含工資|不含材料|未含材料|材料另計|運費補貼|修補|粉光|拆除|租賃");
+    private static string? CoreFamily(string canonical, string evidence)
+    {
+        if (CoreVeto.IsMatch(evidence)) return null;
+        if (canonical.Contains("鋼筋", StringComparison.Ordinal) &&
+            !Regex.IsMatch(evidence, "混凝土|鋼骨") &&
+            (canonical == "鋼筋" || Regex.IsMatch(canonical, @"SD\s*(?:280|420W?|490W?)(?![0-9A-Z])")))
+            return "鋼筋";
+        if (canonical.Contains("混凝土", StringComparison.Ordinal) &&
+            !Regex.IsMatch(evidence, "鋼筋|鋼骨") &&
+            (canonical == "混凝土" || (canonical.Contains("預拌混凝土", StringComparison.Ordinal) &&
+                Regex.IsMatch(canonical, @"F'C\s*=\s*[0-9]+"))))
+            return "混凝土";
+        if (canonical.Contains("結構鋼骨", StringComparison.Ordinal) &&
+            !Regex.IsMatch(evidence, "鋼筋|混凝土"))
+            return "結構鋼骨";
+        return null;
+    }
+
+    private SafeMappingDecision? MatchCatalog(string? name, string? spec, string? unit,
+        decimal? qty, string key, Func<string?, int, bool> canConvert)
+    {
+        string canonical = CatalogName(name, spec);
+        string evidence = Normalize(name) + " " + Normalize(spec);
+        if (CatalogVeto.IsMatch(evidence)) return null;
+        // Prefer an exact non-core catalog work item over a core family guess.
+        var entries = _catalog[canonical].ToArray();
+        bool core = canonical is "鋼筋" or "混凝土" or "結構鋼骨";
+        if (core || entries.Length == 0)
+        {
+            string? family = CoreFamily(canonical, evidence);
+            if (family is null) return null;
+            canonical = family;
+            entries = _catalog[family].ToArray();
+            core = true;
+        }
+        if (entries.Length == 0) return null;
+        if (entries.Length != 1)
+            return new(null, "DICTIONARY_CONFLICT", "標準主檔名稱不唯一，請人工對應。");
+        var material = entries[0];
+        if (Candidates(name, spec, key).Any(x => x.MaterialId != material.MaterialId))
+            return new(null, "DICTIONARY_CONFLICT", "標準主檔與既有字典衝突，請人工對應。");
+        if (!material.IsActive)
+            return new(null, "MATERIAL_UNAVAILABLE", "標準主檔或單位已停用。");
+        if (qty is null or <= 0)
+            return new(null, "INVALID_MAPPING_QUANTITY", "數量空白或小於等於 0，請人工覆核。");
+        if (!canConvert(unit, material.UnitId))
+            return new(null, "MAPPING_UNIT_MISMATCH", "標單單位無法換算至標準主檔單位。");
+        if (core)
+        {
+            // Require a genuine physical unit category as well as conversion of the source unit.
+            if (!canConvert(canonical == "混凝土" ? "m3" : "kg", material.UnitId))
+                return new(null, "MAPPING_UNIT_MISMATCH", "核心材料標準單位不符合物理量。");
+            return new(material with { Keyword = "IDENTITY:" + canonical }, "QUANTITY_REVIEW_REQUIRED",
+                "已自動辨識材料身份；請確認實際材料用量及重複計量後，使用人工對應核定，或僅排除數量歷史。");
+        }
+        return new(material with { Keyword = "CATALOG:" + canonical }, null, null);
+    }
+
+    internal static IEnumerable<DictionaryMaterial> Read(ApplicationDbContext context) =>
+        (from entry in context.ItemDictionaries.AsNoTracking()
+         join material in context.MaterialMasters.AsNoTracking()
+             on entry.Material_Id equals material.MaterialId into materials
+         from material in materials.DefaultIfEmpty()
+         select new DictionaryMaterial(entry.Keyword, entry.Material_Id,
+             material == null ? 0 : material.UnitId, material != null && material.IsActive)).ToList();
+
+    public static string Normalize(string? value) =>
+        Regex.Replace((value ?? "").Normalize(NormalizationForm.FormKC).Trim(), @"\s+", " ")
+            .ToUpperInvariant();
+
+    private static bool Informative(string value) =>
+        value.Count(char.IsLetterOrDigit) >= 2 && value.Any(char.IsLetter) &&
+        value is not ("其他" or "一般" or "項目" or "材料" or "工程" or "規格" or "追加" or "不詳" or "無規格" or "NA" or "N/A" or "NONE" or "UNKNOWN");
+
+    public static string? QualifiedKeyword(string? itemName, string? spec)
+    {
+        string name = Normalize(itemName);
+        string specification = Normalize(spec);
+        // Disallow free-form row identifiers and prevent ambiguous field boundaries.
+        return Informative(name) && Informative(specification) &&
+               !TwoAScopePolicy.ExcludesMaterialQuantity(itemName, spec) &&
+               !Regex.IsMatch(name, @"^[A-Z]*[-_. ]*\d[\dA-Z_. -]*$") &&
+               !name.Contains('|') && !specification.Contains('|') && name != specification
+            ? $"{name} | {specification}" : null;
+    }
+
+    public SafeMappingDecision Decide(string? itemName, string? spec, string? unit, decimal? quantity,
+        Func<string?, int, bool> canConvert)
+    {
+        if (TwoAScopePolicy.IsExplicitSupplyAndInstall(itemName, spec))
+            return new(null, "COMPOSITE_QUANTITY_EXCLUDED", "明示供料施工，排除純材料數量；依原工程大項規則核對金額。");
+
+        string? key = QualifiedKeyword(itemName, spec);
+        if (key is null)
+            return new(null, "MAPPING_CONTEXT_REQUIRED", "工項名稱或規格不足，請人工對應。");
+
+        var exact = _terms[key].ToList();
+        var candidateIds = Candidates(itemName, spec, key)
+            .Select(entry => entry.MaterialId).Distinct().Take(2).Count();
+
+        if (candidateIds > 1)
+            return new(null, "DICTIONARY_CONFLICT", "工項或規格指向不同材料，請人工核對字典。");
+
+        if (exact.Count == 0)
+        {
+            var catalog = MatchCatalog(itemName, spec, unit, quantity, key, canConvert);
+            if (catalog is not null) return catalog;
+            return new(null, candidateIds == 0 ? "NO_DICTIONARY_MATCH" : "UNVERIFIED_SPEC",
+                "找不到已核定的完整工項與規格組合或唯一標準主檔，請人工對應。");
+        }
+
+        var material = exact[0];
+        if (!material.IsActive)
+            return new(null, "MATERIAL_UNAVAILABLE", "字典對應材料已停用或不存在。");
+
+        if (!quantity.HasValue || quantity <= 0)
+            return new(null, "INVALID_MAPPING_QUANTITY", "數量空白或小於等於 0，請人工覆核。");
+
+        if (!canConvert(unit, material.UnitId))
+            return new(null, "MAPPING_UNIT_MISMATCH", "標單單位空白、未定義或無法換算至標準材料單位。");
+
+        return new(material, null, null);
+    }
+
+    public int? SuggestForReview(string? name, string? spec, string? unit, decimal? quantity,
+        Func<string?, int, bool> canConvert)
+    {
+        string? key = QualifiedKeyword(name, spec);
+        if (key is null || quantity is null or <= 0) return null;
+        var candidates = Candidates(name, spec, key).DistinctBy(x => x.MaterialId).Take(2).ToArray();
+        return candidates is [var candidate] && candidate.IsActive && canConvert(unit, candidate.UnitId)
+            ? candidate.MaterialId : null;
+    }
+
+    private IEnumerable<DictionaryMaterial> Candidates(string? itemName, string? spec, string key)
+    {
+        string name = Normalize(itemName);
+        string specification = Normalize(spec);
+        return _terms.Where(term => !term.Key.Contains('|') && Informative(term.Key) &&
+                (name.Contains(term.Key, StringComparison.Ordinal) ||
+                 specification.Contains(term.Key, StringComparison.Ordinal)))
+            .SelectMany(term => term).Concat(_terms[key]);
+    }
+}

@@ -1,0 +1,152 @@
+using System.Data;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using 崴正.Data;
+using 崴正.Services;
+
+internal static class RealWorkbookReplay
+{
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNameCaseInsensitive = true };
+    private sealed record Source(string Path, string Sha256, string[] SelectedSheets, TenderColumnSelection[]? ColumnSelections = null);
+    private sealed record Manifest(Source[] Files);
+    private sealed record RowResult(int FileIndex, string Sheet, int RowNumber, int? BeforeId, string? BeforeCode,
+        bool BeforeIdentityOnly, int? AfterId, string? AfterCode, bool AfterIdentityOnly);
+    private sealed record FileResult(int FileIndex, string Status, int Rows);
+    private static string Hash(Stream stream) => Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+    private static void WriteNew(string path, object value)
+    {
+        using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        JsonSerializer.Serialize(file, value, Json);
+    }
+
+    // Local inventory only. Do not select every worksheet by default or claim that it is final.
+    public static void Inventory(string directory, string output)
+    {
+        var parser = new TenderExcelParser();
+        var files = Directory.EnumerateFiles(directory).Where(p =>
+            Path.GetExtension(p).ToLowerInvariant() is ".xlsx" or ".xls").OrderBy(p => p, StringComparer.Ordinal).ToArray();
+        if (files.Length == 0) throw new InvalidDataException("No Excel files found.");
+        var result = new List<object>();
+        for (int i = 0; i < files.Length; i++)
+        {
+            try
+            {
+                using var source = File.OpenRead(files[i]);
+                var sha = Hash(source);
+                source.Position = 0;
+                var sheets = parser.GetSheetNames(source, files[i]);
+                result.Add(new { Path = Path.GetFullPath(files[i]), Sha256 = sha, AvailableSheets = sheets,
+                    SelectedSheets = Array.Empty<string>(), Status = "NeedsSelection" });
+            }
+            catch (Exception e)
+            {
+                result.Add(new { Path = Path.GetFullPath(files[i]), SelectedSheets = Array.Empty<string>(),
+                    Status = "InventoryFailed", ErrorType = e.GetType().Name });
+            }
+        }
+        WriteNew(output, new { Files = result });
+        Console.WriteLine($"Inventory: {files.Length} files; select final worksheets and verify columns before replay.");
+    }
+
+    public static void Run(string manifestPath, string output)
+    {
+        var manifest = JsonSerializer.Deserialize<Manifest>(File.ReadAllText(manifestPath), Json)
+            ?? throw new InvalidDataException("Invalid manifest.");
+        if (manifest.Files is null || manifest.Files.Length == 0 ||
+            manifest.Files.Any(x => x.SelectedSheets is null || x.SelectedSheets.Length == 0 ||
+                x.SelectedSheets.Distinct(StringComparer.OrdinalIgnoreCase).Count() != x.SelectedSheets.Length ||
+                string.IsNullOrWhiteSpace(x.Path) || string.IsNullOrWhiteSpace(x.Sha256)) ||
+            manifest.Files.Select(x => x.Sha256).Distinct(StringComparer.OrdinalIgnoreCase).Count() != manifest.Files.Length)
+            throw new InvalidDataException("Every distinct file must have a verified SHA-256 and explicit unique final-sheet selection.");
+
+        // Same frozen dictionary and conversion snapshot for both versions; no SaveChanges or migration.
+        var connection = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection");
+        if (string.IsNullOrWhiteSpace(connection))
+            throw new InvalidOperationException("Set an authorized PostgreSQL read-only connection in the environment.");
+        using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(connection).Options);
+        using var tx = db.Database.BeginTransaction(IsolationLevel.RepeatableRead);
+        db.Database.ExecuteSqlRaw("SET TRANSACTION READ ONLY");
+        var terms = (from entry in db.ItemDictionaries.AsNoTracking()
+            join material in db.MaterialMasters.AsNoTracking()
+                on entry.Material_Id equals material.MaterialId into materials
+            from material in materials.DefaultIfEmpty()
+            select new DictionaryMaterial(entry.Keyword, entry.Material_Id,
+                material == null ? 0 : material.UnitId, material != null && material.IsActive)).ToArray();
+        var catalog = (from material in db.MaterialMasters.AsNoTracking()
+            join unit in db.UnitMasters.AsNoTracking() on material.UnitId equals unit.UnitId
+            select new DictionaryMaterial(material.MaterialName, material.MaterialId, material.UnitId,
+                material.IsActive && unit.IsActive)).ToArray();
+        var units = new UnitConversionService(db);
+        var before = new FrozenA00d062Dictionary(terms, catalog);
+        var after = new SafeMaterialDictionary(terms, catalog);
+        var parser = new TenderExcelParser();
+        var records = new List<RowResult>();
+        var files = new List<FileResult>();
+        var manifestDir = Path.GetDirectoryName(Path.GetFullPath(manifestPath))!;
+        for (int i = 0; i < manifest.Files.Length; i++)
+        {
+            var spec = manifest.Files[i];
+            try
+            {
+                var file = Path.GetFullPath(spec.Path, manifestDir);
+                using var stream = File.OpenRead(file);
+                if (!Hash(stream).Equals(spec.Sha256, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("File hash differs from manifest.");
+                stream.Position = 0;
+                var rows = parser.Parse(stream, file, spec.SelectedSheets, maxScanCells: 5_000_000,
+                    columnSelections: spec.ColumnSelections);
+                if (rows.Select(x => (x.SheetName, x.RowNumber)).Distinct().Count() != rows.Count)
+                    throw new InvalidDataException("Duplicate source row.");
+                var local = rows.Select(row =>
+                {
+                    var a = before.Decide(row.ItemName, row.Spec, row.Unit, row.Qty, units.CanConvert);
+                    var b = after.Decide(row.ItemName, row.Spec, row.Unit, row.Qty, units.CanConvert);
+                    return new RowResult(i+1, row.SheetName, row.RowNumber, a.Match?.MaterialId, a.Code,
+                        SafeMaterialDictionary.IsIdentityOnly(a.Match?.Keyword), b.Match?.MaterialId, b.Code,
+                        SafeMaterialDictionary.IsIdentityOnly(b.Match?.Keyword));
+                }).ToArray();
+                records.AddRange(local);
+                files.Add(new FileResult(i+1, rows.Count == 0 ? "NoParsedRows" : "Parsed", rows.Count));
+            }
+            catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException or ArgumentException)
+            {
+                // File-level fail closed. No raw tender content or exception message in logs.
+                files.Add(new FileResult(i+1, e.GetType().Name, 0));
+            }
+        }
+        tx.Rollback();
+        int count = records.Count, aCount = records.Count(x => x.BeforeId.HasValue), bCount = records.Count(x => x.AfterId.HasValue);
+        int gained = records.Count(x => !x.BeforeId.HasValue && x.AfterId.HasValue);
+        int lost = records.Count(x => x.BeforeId.HasValue && !x.AfterId.HasValue);
+        int changed = records.Count(x => x.BeforeId.HasValue && x.AfterId.HasValue && x.BeforeId != x.AfterId);
+        int gainedIdentity = records.Count(x => !x.BeforeId.HasValue && x.AfterId.HasValue && x.AfterIdentityOnly);
+        decimal? Rate(int n) => count == 0 ? null : 100m*n/count;
+        WriteNew(output, new { Baseline = "a00d062", Candidate = "f47969e", Files = files,
+            Terms = terms.Length, Catalog = catalog.Length, ParsedRows = count,
+            CompleteSelectedFileReplay = files.All(x => x.Status == "Parsed"),
+            BeforeMatched = aCount, AfterMatched = bCount, BeforeCoverage = Rate(aCount), AfterCoverage = Rate(bCount),
+            Gained = gained, Lost = lost, ChangedMaterial = changed, GainedIdentityOnly = gainedIdentity,
+            BeforeNonIdentityMatches = records.Count(x => x.BeforeId.HasValue && !x.BeforeIdentityOnly),
+            AfterNonIdentityMatches = records.Count(x => x.AfterId.HasValue && !x.AfterIdentityOnly),
+            Accuracy = (decimal?)null, QuantityPublicationRate = (decimal?)null, Rows = records });
+        Console.WriteLine($"Parsed rows: {count}; baseline matched: {aCount}; candidate matched: {bCount}; gained identity-only: {gainedIdentity}; failed/empty files: {files.Count(x => x.Status != "Parsed")}.");
+        if (files.Any(x => x.Status != "Parsed")) Environment.ExitCode = 2;
+    }
+
+    public static void Check()
+    {
+        DictionaryMaterial[] catalog = [new("鋼筋", 51, 10, true), new("混凝土", 52, 11, true)];
+        DictionaryMaterial[] terms = [new("鋼筋 | SD420", 51, 10, true)];
+        var a = new FrozenA00d062Dictionary(terms, catalog);
+        var b = new SafeMaterialDictionary(terms, catalog);
+        bool Units(string? unit, int id) => (unit,id) is ("kg",10) or ("m3",11);
+        if (a.Decide("鋼筋 SD420 D25", null, "kg", 10, Units).Match is not null ||
+            b.Decide("鋼筋 SD420 D25", null, "kg", 10, Units).Match?.Keyword != "IDENTITY:鋼筋" ||
+            a.Decide("鋼筋","SD420","kg",10,Units) != b.Decide("鋼筋","SD420","kg",10,Units) ||
+            a.Decide("鋼筋 SD420 D25",null,"m3",10,Units).Match is not null ||
+            b.Decide("鋼筋 SD420 D25",null,"m3",10,Units).Match is not null)
+            throw new InvalidOperationException("Frozen baseline comparison contract failed.");
+        Console.WriteLine("PASS: frozen a00d062 versus f47969e comparison contract");
+    }
+}

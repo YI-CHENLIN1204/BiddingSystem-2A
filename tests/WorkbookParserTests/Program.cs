@@ -1,6 +1,17 @@
 using ClosedXML.Excel;
 using 崴正.Services;
 
+if (args is ["--real-workbook-inventory", var directory, var inventoryOutput])
+{
+    RealWorkbookReplay.Inventory(directory, inventoryOutput);
+    return;
+}
+if (args is ["--real-workbook-replay", var manifestPath, var replayOutput])
+{
+    RealWorkbookReplay.Run(manifestPath, replayOutput);
+    return;
+}
+
 if (args is ["--core-acceptance"])
 {
     await CoreAcceptance.RunAsync();
@@ -124,6 +135,7 @@ using (var combinedWorkbook = new XLWorkbook())
 }
 
 MaterialDictionaryChecks.Run();
+RealWorkbookReplay.Check();
 
 using var wb = new XLWorkbook();
 var work = wb.Worksheets.Add("建築工程-預算單");
