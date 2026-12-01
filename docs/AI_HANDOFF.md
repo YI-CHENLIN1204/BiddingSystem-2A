@@ -1,3 +1,8 @@
+## 2026-12-01 — 人工欄位指定候選已接通三個匯入入口（未驗收）
+
+- c80340e62c0c9a73e534bc7577e2ec4e8ea1c851：新增 TenderColumnSelection（每張工作表獨立、1-based欄位及表頭列、0為選填不用），TenderExcelParser 明確欄位模式、範圍/重複/工作表檢查；TenderImportController inspect、EstimationController/FinalBidImportService/FinalBidImportRequest、AnalysisCaseController/AnalysisCaseService 傳遞相同設定；WorkbookSheetPicker.vue 及 FinalBidView/AnalysisCasesView/AnalysisCaseDetailView 共用人工指定 UI 和 form payload。手動起始值只是編輯預設，需核對原Excel；並非自動偵測。決標audit記錄選擇，解析Note附欄位資訊。
+- 45fd9b47ba9e5a7269154f1eb18bbdb6e815369c：增加人工選欄及重複索引拒絕合成測試。未實際建置/執行，無dotnet/docker於目前容器。未完成26真實標單重播；下一步集中建置、測試、修復失敗，驗證候選後才部署。手動單表固定欄位不適合混用數量欄的列，仍須核對，未加強制預覽鎖。正式020a40c不變，無真實資料提交、DB寫入、Migration或9974操作。
+
 ## 2026-12-01 — 獨立鋼筋與混凝土估算入口候選
 
 - 17ab7aab7fd1c25259d49d8c7786c0fa17ef13f4（deploy/docker-split-20261201）：frontend/src/views/EstimationView.vue 增加「鋼筋與混凝土數量」頁籤。已核對 DetectionCategoryController、DetectionCategoryService、DetectionCategoryRangeService、TwoAQuantityAnalysisService；前端 GET /api/detection-category 找出結構體工程下唯一啟用的鋼筋及混凝土類別，分別 POST /api/detection-category/{id}/range，沿用待偵錯數量分析所呼叫的同一個區間服務，不建立假標單、不新增Run、不寫入歷史。顯示上下界、中位、單位、有效參考、來源案及合成標記提醒；條件變更清除舊結果並忽略過期回應。缺類別/樣本不足/請求失敗明示，不偽造估算。
