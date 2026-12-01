@@ -76,6 +76,18 @@ using (var generic = new XLWorkbook())
     try { new TenderExcelParser().Parse(new MemoryStream(ambiguous.ToArray()), "generic.xlsx", new[] { ws.Name }); }
     catch (InvalidDataException) { refused = true; }
     Check(refused, "多量價欄無唯一公式不得默認第一欄或最後一欄");
+    var manual = new TenderColumnSelection { SheetName=ws.Name, HeaderRow=1, CodeColumn=1,
+        NameColumn=2, UnitColumn=3, QuantityColumn=5, PriceColumn=6, AmountColumn=7 };
+    var reviewed = new TenderExcelParser().Parse(new MemoryStream(ambiguous.ToArray()), "generic.xlsx",
+        new[] { ws.Name }, columnSelections: new[] { manual });
+    Check(reviewed.Count == 2 && reviewed.All(x => x.Qty == 12m),
+        "人工明確指定數量欄後使用相同欄位，不依公式自動改選");
+    manual.UnitColumn = manual.QuantityColumn;
+    bool invalid = false;
+    try { new TenderExcelParser().Parse(new MemoryStream(ambiguous.ToArray()), "generic.xlsx",
+        new[] { ws.Name }, columnSelections: new[] { manual }); }
+    catch (InvalidDataException) { invalid = true; }
+    Check(invalid, "人工欄位重複必須拒絕");
 }
 
 MaterialDictionaryChecks.Run();
