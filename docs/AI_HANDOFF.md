@@ -1,3 +1,9 @@
+## 2026-12-02 — 材料數量異常完整服務流程驗收
+
+- 核實前版78853bc的17項價格/數量range契約及三Job均成功，不另跑研究回測。候選 e28866913c999e5def34645ee5ad26068e05c677：崴正/Services/TwoAQuantityAnalysisService.cs 拒絕負數觀測用量，整個群組不計部分總和，ObservedQuantityUnavailable/Gray；明確0保留舊Low判定，不把缺值當0。frontend/src/views/AnalysisCaseDetailView.vue 補NotApplicable及RangeOnly繁中標籤；既有無完整區間明細過濾保留，未修改版面。核對AnalysisCaseService.RunQuantityAnalysisAsync實際以TwoAPreprocessService.Build→TwoAQuantityAnalysisService.AnalyzeAsync→AnalysisRun儲存結果，前端透過quantity-analysis API；本輪直接服務測試，不是HTTP寫入/瀏覽器驗收。
+- tests/WorkbookParserTests/RangeBoundaryChecks.cs 增15項隔離PostgreSQL16實際服務測試（正常/偏高低、0、上下界、缺數量/單位、錯量綱或未定義單位、負數、部分合計拒絕、純工資排除、不足5案、不適用、未設定分類、空來源）。.github/workflows/range-boundary.yml增加數量服務變更觸發。Run [46714316726](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46714316726) job142882074743 completed/success，實際日誌QUANTITY ANALYSIS CONTRACT PASS: 15 checks及RANGE AND QUANTITY ANALYSIS CONTRACT PASS: 32 checks（前17+新增15）；固定1000/3000/5000 kg邊界，0/999 Low Red、1000/3000/5000 Normal Green、5001 High Red；缺值/負數/錯單位整組Gray且不輸出部分數量或range。合成受控契約非真實估算準確率/Precision/Recall。
+- 同commit Docker回歸 [46714316744](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46714316744) smoke、metric-unit-postgres、workbook-contract 全部completed/success。未修改正式資料庫、網站、單位、權重或門檻，9974不動。候選固定e288669，下一步驗收前端實際操作與部署（目前最後已知9973正式版020a40c、無遠端shell；舊main更新腳本釘b16729b不能當最新候選）。既有UI會隱藏無完整range的項目，若需顯示個別灰燈原因應另確認展示規則；不能稱瀏覽器驗收已通過。真實量價核定metadata及外部異常標註仍缺，不重跑已完成的研究或回到單位。
+
 ## 2026-12-02 — 估算區間及價格異常邊界整合驗收
 
 - 先核對 main 交接與 deploy/docker-split-20261201 14be176。既有研究回測與單位測試不另行重跑。發現 MajorCategoryPriceRangeService.EstimateAsync 在沒有相似建案或無可用工程大項金額的提前回傳，AnalysisStatus 留空；候選 78853bc697780a1495fe454e27b25b58b832882d 已改為 InsufficientData/Gray，保留原訊息、空區間及全部既有權重、TopK、最低5案與分位數。
