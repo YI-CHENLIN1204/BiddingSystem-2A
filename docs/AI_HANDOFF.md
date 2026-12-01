@@ -1,3 +1,8 @@
+## 2026-12-01 — 公噸換算候選實際隔離 PostgreSQL 驗收
+
+- 固定 commit de9af24f527624f9e6bb61f7809f6723f7bf971c，Actions [46669671018](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46669671018)，metric-unit-postgres job 142721118822 實際 dotnet step SUCCESS，日誌共 32 條 PASS：未建立t拒絕、原始kg基準遷移重複執行只新增一筆t=1000、6種公噸寫法量價守恆及base conversion、6種體積寫法、kg逆向t、7種不相容/不明確單位拒絕、跨量綱拒絕、材料身份仍需核定、既有錯係數遷移拒絕、停用來源/目標拒絕。workbook-contract job 142721119571 SUCCESS，日誌確認 expanded generic PSI... 與 WorkbookParserTests: all checks passed。此次查詢 metric-unit-postgres completed/success；workbook-contract completed/success；smoke in_progress/尚無結論。這是隔離 PostgreSQL 16 受控測試，不是正式 Supabase 遷移或26份標單實際Auto重播。
+- 正式資料庫維持不變；正式部署020a40c、9973/9974未動。下一步：量價欄位驗證與XLS資料讀取、候選Docker isolation完整驗收、真實標單同分母重播；正式遷移須遵守上一條備份及回滾約束。
+
 ## 2026-12-01 — 公噸換算與明確單位別名候選（正式DB未遷移）
 
 - 唯讀 Supabase 確認 kg (id8/SYN-kg) 及 m3 (id11/SYN-m3) 都是有效基準、factor=1、category active、allow_conversion=false，無 t/噸/公噸/m³/立方公尺。舊 database/20261009_seed_2a_detection_units.sql 曾寫 t factor=1 且依舊類別名稱，禁止沿用於當前kg基準。上一輪真實XML近似反事實：單位補齊前21、後25個列級核心身份候選（+4），全表無歧義子集12→16；未執行正式C#重播、不代表已發布量或整體精確率。
