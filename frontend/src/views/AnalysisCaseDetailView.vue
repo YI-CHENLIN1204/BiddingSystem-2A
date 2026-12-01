@@ -331,6 +331,8 @@ function statusLabel(value: string) {
     InsufficientData: '樣本不足',
     DetectionCategoryNotConfigured: '尚未設定',
     ObservedQuantityUnavailable: '資料不足',
+    NotApplicable: '不適用',
+    RangeOnly: '僅估算區間',
     UnitMismatch: '單位不符',
   } as Record<string, string>)[value] ?? value
 }

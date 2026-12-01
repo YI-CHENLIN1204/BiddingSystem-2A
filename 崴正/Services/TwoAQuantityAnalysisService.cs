@@ -189,6 +189,14 @@ namespace 崴正.Services
                         break;
                     }
 
+                    if (sourceItem.Quantity.Value < 0)
+                    {
+                        conversionFailed = true;
+                        conversionMessage =
+                            $"工項「{sourceItem.Name}」數量不可小於 0，請確認原始標單。";
+                        break;
+                    }
+
                     var conversion =
                         _unitConversionService
                             .Convert(

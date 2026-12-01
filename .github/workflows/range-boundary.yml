@@ -4,6 +4,7 @@ on:
     branches: [deploy/docker-split-20261201]
     paths:
       - '崴正/Services/MajorCategoryPriceRangeService.cs'
+      - '崴正/Services/TwoAQuantityAnalysisService.cs'
       - 'tests/WorkbookParserTests/RangeBoundaryChecks.cs'
       - '.github/workflows/range-boundary.yml'
   workflow_dispatch:

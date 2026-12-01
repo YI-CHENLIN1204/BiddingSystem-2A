@@ -91,6 +91,56 @@ internal static class RangeBoundaryChecks
         Check(!p4.HasEnoughSamples && p4.ReferenceProjectCount==4 && p4.AnalysisStatus=="InsufficientData" && p4.TrafficLight=="Gray" &&
             p4.LowerAmount is null && p4.MedianAmount is null && p4.UpperAmount is null,"four reference price abstention");
         Check(!q4.HasEnoughSamples && q4.ReferenceProjectCount==4 && q4.LowerQuantity is null && q4.MedianQuantity is null && q4.UpperQuantity is null,"four reference quantity abstention");
+        // Additional quantity-analysis checks: actual preprocess and analysis
+        // services over the same isolated database, not a reimplemented classifier.
+        var beforeAnalysis=count;
+        var preprocess=new TwoAPreprocessService(units);
+        var analysis=new TwoAQuantityAnalysisService(db,quantity,units);
+        OneDSavedResultItem Row(decimal? qty,string? unit="kg",string name="竹節鋼筋 SD420") =>
+            new(){Chapter="結構體工程",Name=name,Unit=unit,Quantity=qty};
+        async Task<TwoAQuantityAnalysisResultDto> Analyze(TwoAProjectPreprocessResponse input,int? top=null)
+        {
+            var res=await analysis.AnalyzeAsync(77,input,new TwoAQuantityAnalysisRequest{Target=Target(),TopCount=top});
+            if(!res.Success || res.Data is not TwoAQuantityAnalysisResultDto dto) throw new InvalidOperationException("quantity analysis response");
+            return dto;
+        }
+        foreach(var (amount,status,light) in new[]{(0m,"Low","Red"),(999m,"Low","Red"),(1000m,"Normal","Green"),(3000m,"Normal","Green"),(5000m,"Normal","Green"),(5001m,"High","Red")})
+        {
+            var input=preprocess.Build(77,[Row(amount)]);
+            var dto=await Analyze(input);
+            var x=dto.Items.Single();
+            Check(dto.AnalyzedGroupCount==1 && dto.TotalGroupCount==1 && dto.InsufficientDataCount==0 &&
+                x.ObservedQuantity==amount && x.AnalysisStatus==status && x.TrafficLight==light &&
+                x.Range?.ReferenceProjectCount==5,"quantity analysis boundary "+status+" "+amount);
+        }
+        foreach(var (amount,unit,label) in new (decimal?,string?,string)[]{
+            (null,"kg","missing quantity"),(1,null,"missing unit"),(1,"m3","wrong dimension or undefined unit"),
+            (-1,"kg","negative quantity")})
+        {
+            var dto=await Analyze(preprocess.Build(77,[Row(3000),Row(amount,unit)]));
+            var x=dto.Items.Single();
+            Check(dto.SkippedGroupCount==1 && dto.AnalyzedGroupCount==0 && x.ObservedQuantity is null &&
+                x.Range is null && x.AnalysisStatus=="ObservedQuantityUnavailable" && x.TrafficLight=="Gray",
+                "quantity rejects partial aggregation: "+label);
+        }
+        var mixed=preprocess.Build(77,[Row(1000),Row(2000),Row(999999,name:"鋼筋綁紮工資")]);
+        var mix=await Analyze(mixed);
+        Check(mixed.ExcludedItemCount==1 && mix.Items.Single().ObservedQuantity==3000m &&
+            mix.Items.Single().AnalysisStatus=="Normal","quantity sums material rows and excludes labor");
+        var limited=await Analyze(preprocess.Build(77,[Row(5001)]),4);
+        Check(limited.InsufficientDataCount==1 && limited.AnalyzedGroupCount==0 &&
+            limited.Items.Single().AnalysisStatus=="InsufficientData" && limited.Items.Single().TrafficLight=="Gray" &&
+            limited.Items.Single().Range?.MedianQuantity is null,"quantity analysis four reference abstention");
+        var unsupported=await Analyze(new(){Groups=[new(){MajorCategory="防水工程",DetectionCategory="鋼筋"}]});
+        Check(unsupported.SkippedGroupCount==1 && unsupported.Items.Single().AnalysisStatus=="NotApplicable" &&
+            unsupported.Items.Single().TrafficLight=="Gray","unsupported group abstention");
+        var unconfigured=await Analyze(preprocess.Build(77,[Row(1,"m3","預拌混凝土")]));
+        Check(unconfigured.SkippedGroupCount==1 && unconfigured.Items.Single().AnalysisStatus=="DetectionCategoryNotConfigured" &&
+            unconfigured.Items.Single().TrafficLight=="Gray","unconfigured category abstention");
+        var missing=await Analyze(new(){Groups=[new(){MajorCategory="結構體工程",DetectionCategory="鋼筋"}]});
+        Check(missing.SkippedGroupCount==1 && missing.Items.Single().AnalysisStatus=="ObservedQuantityUnavailable" &&
+            missing.Items.Single().TrafficLight=="Gray","empty source group abstention");
+        Console.WriteLine($"QUANTITY ANALYSIS CONTRACT PASS: {count-beforeAnalysis} checks; controlled fixtures, not real-world accuracy.");
         var p0=await Price(1m,target:Target("廠房","SC")); var q0=await Quantity(target:Target("廠房","SC"));
         // For no candidates, use SRC with all eligible SRC farm projects excluded below.
         await db.ProjectMasters.Where(x=>x.ProjectType=="廠房").ExecuteUpdateAsync(x=>x.SetProperty(z=>z.HistoryStatus,"Draft"));
@@ -103,6 +153,6 @@ internal static class RangeBoundaryChecks
             emptyPrice.TrafficLight=="Gray" && emptyPrice.MedianAmount is null,"no usable price despite candidate");
         Check(emptyQuantity.CandidateProjectCount==1 && emptyQuantity.ReferenceProjectCount==0 && !emptyQuantity.HasEnoughSamples &&
             emptyQuantity.MedianQuantity is null,"no usable quantity despite candidate");
-        Console.WriteLine($"RANGE BOUNDARY CONTRACT PASS: {count} checks; controlled fixtures, not real-world accuracy.");
+        Console.WriteLine($"RANGE AND QUANTITY ANALYSIS CONTRACT PASS: {count} checks; controlled fixtures, not real-world accuracy.");
     }
 }
