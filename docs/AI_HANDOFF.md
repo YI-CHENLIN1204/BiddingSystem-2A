@@ -1,3 +1,9 @@
+## 2026-12-02 — 統一26檔初篩、完整量價證據與材料身份候選擴充
+
+- 核實 bc4d17e run46691320365 三Job SUCCESS。重新開啟原始標單.zip，21 XLSX用OOXML cached值及共享公式展開，5 XLS用CFB/BIFF8值解析，以統一近似當前TenderExcelParser表頭/排除規則掃描（含名稱.規格、ROUND/SUM、數值文字、分類與式摘要排除；不是完整C#，未精確重現所有格式/摘要細節）。26檔129 sheets；19874候選列、15584可初判欄位（其中3042唯一公式引用）、4290歧義、12177缺三欄之一、25非正值、3382完整正值三欄；3373/3382=99.73%乘積一致（容許max(.5元,複價*1e-9)差），9不一致。住宅XLSX 9725候選/1810完整、住宅XLS 2528/520、工廠XLSX 5716/1052、工廠XLS 1905/0。新共同掃描器分母不同，不拿前輪不同規則當before/after。未核定工作表、可能含重複方案；算術一致不是估算準確率。
+- 正式Supabase唯讀目錄核對104 active master/67 dictionary terms（全為廠房作業區文字別名、無名稱|規格），核心id1混凝土m3、id2鋼筋kg、id3結構鋼骨kg。3382完整候選的獨立規格欄全空白，136列核心名稱關鍵詞（混凝土81/鋼筋54/鋼骨1，非標註真值）。以原始值、現有正規化+核心regex/物理單位及字典衝突條件近似檢查：凍結a00d062因缺規格0、bc4d17e擴充合欄核心身份20（混凝土17鋼筋3）、新規則23（新增3明示鋼筋材料及尺寸上下界，全部算術一致）；同3382分母0.59%→0.68%，核心關鍵詞136分母14.71%→16.91%；都是identity-only候選、非可直接發布Auto，未完整C#重播、非真值精度或產品泛化。不可把全部核心詞當作純材料，服務/供料施工/續接器/其他單位仍需核對。
+- commit b7254dfee6b62a28a600de9f3daad0f3e05a3702：SafeMaterialDictionary.cs 增錨定MaterialRebarSizeBound（明示材料、SD牌號與尺寸上下界，拒絕服務/錯量綱/缺材料）；MaterialDictionaryChecks.cs 2正4負合成測試；RealWorkbookReplay.cs 增PositiveTriple/AmountConsistent和子集前後match/identity計數、四算術契約，原始列不改，accuracy/publication仍null。CI [46692843584](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46692843584) workbook-contract completed/success；smoke completed/success；metric-unit-postgres completed/success；新測試日誌已確認PASS。未改正式DB或主機，單位124筆不動，9974不動。下一步以可核定最終工作表、確認材料含工或純材料的標註，執行實際C#重播及估算誤差；本機無dotnet，不上傳公司原檔/明細到公開CI。未取得真值，不填造準確率。
+
 ## 2026-12-02 — 首次完成5份真實XLS二進位資料盤點與舊表頭修正
 
 - 依使用者要求轉離單位。核實上一候選 b16729b run46686915681 三Job SUCCESS。重新讀取本對話上傳標單.zip，直接以Python唯讀CFB FAT/MiniFAT、BIFF8 BOUNDSHEET、SST/CONTINUE、LABELSST、NUMBER、RK/MULRK、FORMULA快取解析5個XLS，5/5結構及值掃描成功；共24 worksheets（全可見）、4456公式紀錄。與前輪21 XLSX共105 sheets合計26檔129張工作表。未將原始檔、檔名、逐列資料或原始量價公開，也未寫DB。
