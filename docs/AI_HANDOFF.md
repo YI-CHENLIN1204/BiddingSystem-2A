@@ -1,3 +1,9 @@
+## 2026-12-02 — 估算區間及價格異常邊界整合驗收
+
+- 先核對 main 交接與 deploy/docker-split-20261201 14be176。既有研究回測與單位測試不另行重跑。發現 MajorCategoryPriceRangeService.EstimateAsync 在沒有相似建案或無可用工程大項金額的提前回傳，AnalysisStatus 留空；候選 78853bc697780a1495fe454e27b25b58b832882d 已改為 InsufficientData/Gray，保留原訊息、空區間及全部既有權重、TopK、最低5案與分位數。
+- 新增 tests/WorkbookParserTests/RangeBoundaryChecks.cs、Program.cs --range-boundary-postgres、.github/workflows/range-boundary.yml。固定隔離 PostgreSQL16 fixture，5個合格SRC住宅參考與4個排除建案（廠房、RC、Draft、deleted），另測無歷史候選；實際呼叫 DetectionCategoryRangeService 及 MajorCategoryPriceRangeService，不連正式DB。Actions [46712529961](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46712529961) job142875624741 completed/success，實際日誌17項PASS：價格/數量符合參考群組、排除ignored/其他大項與deleted/outlier；價格區間100000/300000/500000、數量1000/3000/5000；價格RangeOnly灰、99999偏低紅、100000/300000/500000正常綠、500001偏高紅；4案/0案/有建案無歷史皆棄答、無估算值。這是受控功能契約，非真實估算準確率或異常Precision/Recall；尚未單獨執行TwoAQuantityAnalysisService的紅綠燈端點驗收。
+- 同commit自動Docker回歸 [46712529807](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46712529807)：workbook-contract、smoke、metric-unit-postgres 全部completed/success。正式DB/主機無改動，9974不動。下一步只補TwoAQuantityAnalysisService數量異常端到端及缺量/錯單位/不適用灰燈，核對API與UI狀態後固定部署候選。真實工程模型誤差與異常真值仍缺核定metadata，不重做已完成的探索性價格分組回測，也不再增加單位/碎片字典規則。
+
 ## 2026-12-02 — 同案分組防洩漏回測完成（探索性價格基準）
 
 - 承接上一輪中斷的同案檢查。實際重新讀取原始標單.zip，以本地修正 title 抽取（允許標籤內空白）、NFKC/case/空白正規化、原始列值集合及相同檔名配對的內容重疊核對。26檔中22有非空工程名稱、17單一名稱、5多名稱（修正前輪16/6分類）、4無名稱。5組同stem的XLS/XLSX中4組列值集合交集/較大集合>=90%，另1組同名但工程名稱與列內容均不重疊，未合併；1組各485不同完整量價tuple全相同。以相同明示名稱交集或上述同stem高內容重疊建立22暫定防洩漏群組（4雙檔），不是核定的獨立建案數。
