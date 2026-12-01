@@ -1,3 +1,8 @@
+## 2026-12-01 — 使用者確認單位字形要求與固定版本切換
+
+- 使用者截圖確認 ID285（㎏）與286（ｋｇ）為不必要字形變體，原ID8 kg保留；僅刪除同義／字形冗餘，不刪除不同倍率的g/kg/t、mm/cm/m/km、mm2/cm2/m2/坪/ha、mm3/cm3/m3/ml/l及獨立計量。正式唯讀再次確認146筆，ID285/286仍存在；材料104、歷史交易101922。現行020a40c只辨識實際主檔，因此尚未執行DELETE，避免已要求的噸與真實M³等失效。清理+毫米腳本先前已通過隔離驗收，預期95筆，待正式新版實際上線證據後執行。
+- b16729b固定候選run46686915681三Job已completed/success；新增 main scripts/deploy_verified_2a_update.sh：以既有020a40c映像與原部署目錄為前置守門、從舊backend私下讀取環境變數、下載固定b16729b完整源碼、獨立project 127.0.0.1:19973預演、路由和唯讀projects及容器隔離成功才切換9973；失敗使用原compose及舊映像回退。未直接登入主機，腳本尚未於實際主機執行；不自動執行資料庫遷移、不動9974、不輸出連線字串。使用者執行並回傳2A UPGRADE PASS及release path後，核對正式DB清理，再繼續真實重播。
+
 ## 2026-12-01 — 單位收斂驗收結束，轉入真實標單重播
 
 - 使用者要求保留一種字形、不要再停留在單位。候選 e17d394604686d8e014181a308e31edcc8b3fa0b：UnitConversionService.cs 完整明確 canonical alias map（54個既有物理單位冗餘寫法，正規化後case-fold，仍拒絕內部空白及衝突），保留g/kg/t/m/cm/km/m2/cm2/ha/坪/m3/l/ml/cm3與不同計量維度。scripts/migrations/20261201_canonical_unit_cleanup.sql 交易鎖、同類別/正係數一致、非基準、無material_master/detection_category引用才刪除；不改引用或原始標單；其他FK由DB約束守門。正式DB唯讀檢核各物理alias無上述引用，ROLLBACK預演146→92，未正式DELETE；因舊020a40c不辨識所有alias，需先部署通過版後再執行此腳本及mm後置腳本，預計95筆（含mm、mm2、mm3）。不能直接在舊版刪除噸等。CI run46686563388 三job SUCCESS、metric-unit-postgres日誌187 PASS（含移除後54種寫法仍對應及冪等測試）。不再擴充或重複單位研究；目前唯一部署阻塞為學校主機無SSH能力、需實際切換驗證。正式DB仍146、9973仍020a40c，9974不動。
