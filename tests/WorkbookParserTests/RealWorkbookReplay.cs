@@ -11,8 +11,36 @@ internal static class RealWorkbookReplay
     private sealed record Source(string Path, string Sha256, string[] SelectedSheets, TenderColumnSelection[]? ColumnSelections = null);
     private sealed record Manifest(Source[] Files);
     private sealed record RowResult(int FileIndex, string Sheet, int RowNumber, int? BeforeId, string? BeforeCode,
-        bool BeforeIdentityOnly, int? AfterId, string? AfterCode, bool AfterIdentityOnly, bool PositiveTriple, bool AmountConsistent, int? ReviewMaterialId, string? ReviewScope);
+        bool BeforeIdentityOnly, int? AfterId, string? AfterCode, bool AfterIdentityOnly, bool PositiveTriple, bool AmountConsistent, int? ReviewMaterialId, string? ReviewScope, string? QuantityEvidenceSheet, int? QuantityEvidenceRow);
     private sealed record FileResult(int FileIndex, string Status, int Rows);
+    // Test/replay diagnostics only. Match exact item identity and quantity within
+    // one workbook, never infer final scope or authorize publication.
+    private sealed record QuantityObservation(string Sheet, int Row, string? Code, string? Name,
+        string? Spec, string? Unit, decimal? Qty, decimal? Price, decimal? Amount);
+    private static Dictionary<(string Sheet,int Row),QuantityObservation> QuantityEvidence(
+        IEnumerable<QuantityObservation> observations)
+    {
+        var index=observations.Where(x=>x.Qty is >0 &&
+            !string.IsNullOrWhiteSpace(x.Code) && !string.IsNullOrWhiteSpace(x.Name) &&
+            !string.IsNullOrWhiteSpace(x.Unit))
+            .GroupBy(x=>(SafeMaterialDictionary.Normalize(x.Code),
+                SafeMaterialDictionary.Normalize(x.Name), SafeMaterialDictionary.Normalize(x.Spec),
+                SafeMaterialDictionary.Normalize(x.Unit), x.Qty));
+        var result=new Dictionary<(string Sheet,int Row),QuantityObservation>();
+        foreach(var group in index)
+        {
+            var rows=group.ToArray();
+            // Unique priced row and unique quantity-only counterpart. Multiple
+            // matching rows could represent distinct work locations or revisions.
+            if(rows.Length!=2) continue;
+            var priced=rows.Where(x=>CheckAmount(x.Qty,x.Price,x.Amount).Consistent).ToArray();
+            var unpriced=rows.Where(x=>x.Price is null && x.Amount is null).ToArray();
+            if(priced.Length!=1 || unpriced.Length!=1 ||
+                string.Equals(priced[0].Sheet,unpriced[0].Sheet,StringComparison.OrdinalIgnoreCase)) continue;
+            result.Add((priced[0].Sheet,priced[0].Row),unpriced[0]);
+        }
+        return result;
+    }
     // An arithmetic check is an evidence-quality metric, not an accuracy label.
     private static (bool Positive, bool Consistent) CheckAmount(decimal? qty, decimal? price, decimal? amount)
     {
@@ -128,15 +156,18 @@ internal static class RealWorkbookReplay
                     columnSelections: spec.ColumnSelections);
                 if (rows.Select(x => (x.SheetName, x.RowNumber)).Distinct().Count() != rows.Count)
                     throw new InvalidDataException("Duplicate source row.");
+                var quantityEvidence=QuantityEvidence(rows.Select(x=>new QuantityObservation(x.SheetName,x.RowNumber,
+                    x.ItemCode,x.ItemName,x.Spec,x.Unit,x.Qty,x.UnitPrice,x.Amount)));
                 var local = rows.Select(row =>
                 {
                     var a = before.Decide(row.ItemName, row.Spec, row.Unit, row.Qty, units.CanConvert);
                     var b = after.Decide(row.ItemName, row.Spec, row.Unit, row.Qty, units.CanConvert);
                     var evidence=CheckAmount(row.Qty,row.UnitPrice,row.Amount);
                     var review=b.Match is null ? after.ReviewCoreEvidence(row.ItemName,row.Spec,row.Unit,row.Qty,units.CanConvert) : null;
+                    quantityEvidence.TryGetValue((row.SheetName,row.RowNumber),out var corroboration);
                     return new RowResult(i+1, row.SheetName, row.RowNumber, a.Match?.MaterialId, a.Code,
                         SafeMaterialDictionary.IsIdentityOnly(a.Match?.Keyword), b.Match?.MaterialId, b.Code,
-                        SafeMaterialDictionary.IsIdentityOnly(b.Match?.Keyword), evidence.Positive, evidence.Consistent, review?.MaterialId, review?.Scope);
+                        SafeMaterialDictionary.IsIdentityOnly(b.Match?.Keyword), evidence.Positive, evidence.Consistent, review?.MaterialId, review?.Scope, corroboration?.Sheet, corroboration?.Row);
                 }).ToArray();
                 records.AddRange(local);
                 files.Add(new FileResult(i+1, rows.Count == 0 ? "NoParsedRows" : "Parsed", rows.Count));
@@ -170,6 +201,8 @@ internal static class RealWorkbookReplay
             PositiveTripleAdditionalReviewEvidenceRows = records.Count(x=>x.PositiveTriple && x.ReviewMaterialId.HasValue),
             PositiveTripleServiceScopeUnconfirmed = records.Count(x=>x.PositiveTriple && x.ReviewScope=="SERVICE_SCOPE_UNCONFIRMED"),
             PositiveTripleMaterialScopeUnconfirmed = records.Count(x=>x.PositiveTriple && x.ReviewScope=="MATERIAL_SCOPE_UNCONFIRMED"),
+            CrossSheetQuantityEvidenceRows = records.Count(x=>x.QuantityEvidenceRow.HasValue),
+            ServiceScopeCrossSheetQuantityEvidenceRows = records.Count(x=>x.ReviewScope=="SERVICE_SCOPE_UNCONFIRMED" && x.QuantityEvidenceRow.HasValue),
             Accuracy = (decimal?)null, QuantityPublicationRate = (decimal?)null, Rows = records });
         Console.WriteLine($"Parsed rows: {count}; baseline matched: {aCount}; candidate matched: {bCount}; gained identity-only: {gainedIdentity}; failed/empty files: {files.Count(x => x.Status != "Parsed")}.");
         if (files.Any(x => x.Status != "Parsed")) Environment.ExitCode = 2;
@@ -194,6 +227,21 @@ internal static class RealWorkbookReplay
             CheckAmount(0m,11m,28m)!=(false,false))
             throw new InvalidOperationException("amount evidence contract failed");
         Console.WriteLine("PASS: amount evidence is separate from mapping accuracy");
+        var priced=new QuantityObservation("Priced",2,"1","Generic material","Spec","kg",2,10,20);
+        var unpriced=priced with {Sheet="Quantity",Row=5,Price=null,Amount=null};
+        var linked=QuantityEvidence([priced,unpriced]);
+        if(linked.Count!=1 || linked[("Priced",2)].Row!=5 ||
+            QuantityEvidence([priced,unpriced with {Sheet="Priced"}]).Count!=0 ||
+            QuantityEvidence([priced,unpriced with {Qty=3}]).Count!=0 ||
+            QuantityEvidence([priced,unpriced with {Name="Different"}]).Count!=0 ||
+            QuantityEvidence([priced,unpriced with {Spec="Different"}]).Count!=0 ||
+            QuantityEvidence([priced,unpriced with {Code="2"}]).Count!=0 ||
+            QuantityEvidence([priced,unpriced with {Unit="m"}]).Count!=0 ||
+            QuantityEvidence([priced,unpriced with {Price=0}]).Count!=0 ||
+            QuantityEvidence([priced,unpriced,unpriced with {Sheet="Third"}]).Count!=0 ||
+            QuantityEvidence([priced with {Amount=21},unpriced]).Count!=0)
+            throw new InvalidOperationException("cross-sheet quantity evidence guard failed");
+        Console.WriteLine("PASS: unique cross-sheet quantity evidence, no publication or automatic worksheet selection");
         Console.WriteLine("PASS: frozen a00d062 versus current candidate comparison contract");
     }
 }
