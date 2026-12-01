@@ -11,7 +11,7 @@ internal static class RealWorkbookReplay
     private sealed record Source(string Path, string Sha256, string[] SelectedSheets, TenderColumnSelection[]? ColumnSelections = null);
     private sealed record Manifest(Source[] Files);
     private sealed record RowResult(int FileIndex, string Sheet, int RowNumber, int? BeforeId, string? BeforeCode,
-        bool BeforeIdentityOnly, int? AfterId, string? AfterCode, bool AfterIdentityOnly, bool PositiveTriple, bool AmountConsistent);
+        bool BeforeIdentityOnly, int? AfterId, string? AfterCode, bool AfterIdentityOnly, bool PositiveTriple, bool AmountConsistent, int? ReviewMaterialId, string? ReviewScope);
     private sealed record FileResult(int FileIndex, string Status, int Rows);
     // An arithmetic check is an evidence-quality metric, not an accuracy label.
     private static (bool Positive, bool Consistent) CheckAmount(decimal? qty, decimal? price, decimal? amount)
@@ -133,9 +133,10 @@ internal static class RealWorkbookReplay
                     var a = before.Decide(row.ItemName, row.Spec, row.Unit, row.Qty, units.CanConvert);
                     var b = after.Decide(row.ItemName, row.Spec, row.Unit, row.Qty, units.CanConvert);
                     var evidence=CheckAmount(row.Qty,row.UnitPrice,row.Amount);
+                    var review=b.Match is null ? after.ReviewCoreEvidence(row.ItemName,row.Spec,row.Unit,row.Qty,units.CanConvert) : null;
                     return new RowResult(i+1, row.SheetName, row.RowNumber, a.Match?.MaterialId, a.Code,
                         SafeMaterialDictionary.IsIdentityOnly(a.Match?.Keyword), b.Match?.MaterialId, b.Code,
-                        SafeMaterialDictionary.IsIdentityOnly(b.Match?.Keyword), evidence.Positive, evidence.Consistent);
+                        SafeMaterialDictionary.IsIdentityOnly(b.Match?.Keyword), evidence.Positive, evidence.Consistent, review?.MaterialId, review?.Scope);
                 }).ToArray();
                 records.AddRange(local);
                 files.Add(new FileResult(i+1, rows.Count == 0 ? "NoParsedRows" : "Parsed", rows.Count));
@@ -153,7 +154,7 @@ internal static class RealWorkbookReplay
         int changed = records.Count(x => x.BeforeId.HasValue && x.AfterId.HasValue && x.BeforeId != x.AfterId);
         int gainedIdentity = records.Count(x => !x.BeforeId.HasValue && x.AfterId.HasValue && x.AfterIdentityOnly);
         decimal? Rate(int n) => count == 0 ? null : 100m*n/count;
-        WriteNew(output, new { Baseline = "a00d062", Candidate = "expanded-embedded-core-v3", Files = files,
+        WriteNew(output, new { Baseline = "a00d062", Candidate = "token-core-v4", Files = files,
             Terms = terms.Length, Catalog = catalog.Length, ParsedRows = count,
             CompleteSelectedFileReplay = files.All(x => x.Status == "Parsed"),
             BeforeMatched = aCount, AfterMatched = bCount, BeforeCoverage = Rate(aCount), AfterCoverage = Rate(bCount),
@@ -165,6 +166,10 @@ internal static class RealWorkbookReplay
             PositiveTripleBeforeMatches = records.Count(x=>x.PositiveTriple && x.BeforeId.HasValue),
             PositiveTripleAfterMatches = records.Count(x=>x.PositiveTriple && x.AfterId.HasValue),
             PositiveTripleAfterIdentityOnly = records.Count(x=>x.PositiveTriple && x.AfterIdentityOnly),
+            AdditionalReviewEvidenceRows = records.Count(x=>x.ReviewMaterialId.HasValue),
+            PositiveTripleAdditionalReviewEvidenceRows = records.Count(x=>x.PositiveTriple && x.ReviewMaterialId.HasValue),
+            PositiveTripleServiceScopeUnconfirmed = records.Count(x=>x.PositiveTriple && x.ReviewScope=="SERVICE_SCOPE_UNCONFIRMED"),
+            PositiveTripleMaterialScopeUnconfirmed = records.Count(x=>x.PositiveTriple && x.ReviewScope=="MATERIAL_SCOPE_UNCONFIRMED"),
             Accuracy = (decimal?)null, QuantityPublicationRate = (decimal?)null, Rows = records });
         Console.WriteLine($"Parsed rows: {count}; baseline matched: {aCount}; candidate matched: {bCount}; gained identity-only: {gainedIdentity}; failed/empty files: {files.Count(x => x.Status != "Parsed")}.");
         if (files.Any(x => x.Status != "Parsed")) Environment.ExitCode = 2;

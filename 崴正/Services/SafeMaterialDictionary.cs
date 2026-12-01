@@ -7,6 +7,8 @@ namespace 崴正.Services;
 
 public sealed record DictionaryMaterial(string Keyword, int MaterialId, int UnitId, bool IsActive);
 public sealed record SafeMappingDecision(DictionaryMaterial? Match, string? Code, string? Message);
+// Research/review evidence only; never grants a mapping or publication.
+public sealed record CoreReviewEvidence(int MaterialId, string Scope);
 
 /// <summary>Qualified aliases authorize material mapping; conservative core identity matches require quantity review.</summary>
 public sealed class SafeMaterialDictionary
@@ -98,6 +100,77 @@ public sealed class SafeMaterialDictionary
     private static readonly Regex EmbeddedStructuralSteel = new(
         @"^結構鋼骨\s*(?:SN(?:400|490)[BC]?|SS400|SM(?:400|490)[ABC]?)(?:\s*材料(?:費)?)?$");
 
+    // Extract bounded specification tokens in either order; the remaining
+    // text must consist solely of an explicit material name. No arbitrary stripping.
+    private static readonly Regex StrengthEvidence = new(@"(?<![0-9A-Z])" + StrengthToken + @"(?![0-9A-Z])");
+    private static readonly Regex GradeEvidence = new(@"(?<![0-9A-Z])" + ExpandedGrade + @"(?![0-9A-Z])");
+    private static readonly Regex SizeEvidence = new(@"(?<![0-9A-Z])" + ExpandedSize + @"(?![0-9A-Z])");
+    private static readonly Regex ThicknessEvidence = new(@"(?<![A-Z0-9])TH\s*=\s*[0-9]+(?:\.[0-9]+)?\s*(?:MM|CM|M)(?![A-Z0-9])");
+    private static string? RemoveSingleToken(string text, Regex token, bool required=false)
+    {
+        var matches=token.Matches(text);
+        if (matches.Count>1 || (required && matches.Count!=1)) return null;
+        return matches.Count==0 ? text : text.Remove(matches[0].Index,matches[0].Length);
+    }
+    private static string CompactMaterialText(string text) =>
+        Regex.Replace(Regex.Replace(text,@"\(\s*\)",""),@"\s+","");
+    private static string? TokenCoreFamily(string n)
+    {
+        if (n.Contains("混凝土") && !Regex.IsMatch(n,"鋼筋|鋼骨"))
+        {
+            var rest=RemoveSingleToken(n,StrengthEvidence,true);
+            if (rest is not null) rest=RemoveSingleToken(rest,ThicknessEvidence);
+            if (rest is not null && Regex.IsMatch(CompactMaterialText(rest),@"^(?:預拌)?混凝土(?:材料(?:費)?)?$"))
+                return "混凝土";
+        }
+        if (n.Contains("鋼筋") && !Regex.IsMatch(n,"混凝土|鋼骨"))
+        {
+            var rest=RemoveSingleToken(n,GradeEvidence,true);
+            if (rest is not null) rest=RemoveSingleToken(rest,SizeEvidence);
+            if (rest is not null && Regex.IsMatch(CompactMaterialText(rest),@"^(?:高拉力|中拉力|普通拉力|普通|竹節)?鋼筋(?:材料(?:費)?)?$"))
+                return "鋼筋";
+        }
+        return null;
+    }
+
+    // A separate, non-publishable evidence tier for combined-field rows that
+    // may contain both a material and a service. Do not use it as Decide/Auto,
+    // as a manual mapping prefill, or as a quantity/price baseline.
+    public CoreReviewEvidence? ReviewCoreEvidence(string? name, string? spec, string? unit, decimal? quantity,
+        Func<string?, int, bool> canConvert)
+    {
+        var n=Normalize(name);
+        var sp=Normalize(spec);
+        if (quantity is null or <=0 || (sp.Length!=0 && sp!=n) || !Informative(n) || n.Contains('|') ||
+            CoreVeto.IsMatch(n) || Regex.IsMatch(n,@"試驗|敲除|打除|運棄|清運|由營造廠提供|純人工|僅人工|鋼筋點銲"))
+            return null;
+        var billing=BillingScopeReview.Describe(name,spec);
+        if (billing.Scope is "LABOR_ONLY" or "CONFLICT") return null;
+        string? family=null;
+        bool service=false;
+        if (n.Contains("混凝土") && !Regex.IsMatch(n,@"鋼筋|鋼骨|磚|隔間牆|輕質|低強度|或砂") &&
+            StrengthEvidence.Matches(n).Count==1)
+        {
+            family="混凝土";
+            service=Regex.IsMatch(n,@"混凝土\s*(?:及|與|含)?\s*(?:壓送|澆置|澆灌|搗築|搗實)");
+        }
+        else if (n.Contains("鋼筋") && !Regex.IsMatch(n,@"混凝土|鋼骨") && GradeEvidence.Matches(n).Count==1)
+        {
+            service=Regex.IsMatch(n,@"鋼筋\s*(?:及|與|含)\s*(?:彎紮|綁紮|加工|組立)");
+            if (!service && Regex.IsMatch(n,@"鋼筋\s*(?:彎紮|綁紮|加工|組立)")) return null;
+            if (service || n.Contains("材料") || SizeEvidence.IsMatch(n)) family="鋼筋";
+        }
+        if (family is null) return null;
+        var entries=_catalog[family].ToArray();
+        if (entries.Length!=1 || !entries[0].IsActive ||
+            Candidates(name,spec,null).Any(x=>x.MaterialId!=entries[0].MaterialId) ||
+            !canConvert(unit,entries[0].UnitId) ||
+            !canConvert(family=="混凝土"?"m3":"kg",entries[0].UnitId))
+            return null;
+        return new(entries[0].MaterialId,service || billing.Scope=="MATERIAL_AND_LABOR"
+            ? "SERVICE_SCOPE_UNCONFIRMED" : "MATERIAL_SCOPE_UNCONFIRMED");
+    }
+
     private static string? CombinedCoreFamily(string? name, string? spec)
     {
         var n = Normalize(name);
@@ -111,7 +184,7 @@ public sealed class SafeMaterialDictionary
         if (EmbeddedRebar.IsMatch(n) || ExpandedRebar.IsMatch(n) || MaterialRebarSizeBound.IsMatch(n)) return "鋼筋";
         if (EmbeddedConcrete.IsMatch(n) || ExpandedConcrete.IsMatch(n)) return "混凝土";
         if (EmbeddedStructuralSteel.IsMatch(n)) return "結構鋼骨";
-        return null;
+        return TokenCoreFamily(n);
     }
 
     private SafeMappingDecision? MatchCatalog(string? name, string? spec, string? unit,

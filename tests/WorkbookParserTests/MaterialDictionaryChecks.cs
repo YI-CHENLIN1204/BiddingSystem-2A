@@ -111,6 +111,46 @@ internal static class MaterialDictionaryChecks
             if(combined.Decide(name,null,unit,3,CombinedUnit).Match is not null)
                 throw new InvalidOperationException("size-bound identity guard");
         Console.WriteLine("PASS: explicit rebar material size bounds; service and physical unit guards retained");
+        // Generic token-order and material/service separation, not company rows.
+        foreach(var (name,unit,id) in new[]{
+            ("預拌混凝土 3600 PSI TH=18cm","m3",52),
+            ("普通拉力鋼筋 (#5) (SD280)","kg",51),
+            ("竹節鋼筋 (D16) SD420W","kg",51)})
+        {
+            var d=combined.Decide(name,null,unit,3,CombinedUnit);
+            if(d.Match?.MaterialId!=id || d.Code!="QUANTITY_REVIEW_REQUIRED" ||
+                !SafeMaterialDictionary.IsIdentityOnly(d.Match?.Keyword))
+                throw new InvalidOperationException("token identity grammar");
+        }
+        foreach(var (name,unit) in new[]{
+            ("預拌混凝土 3600 PSI TH=18cm 施工費","m3"),
+            ("預拌混凝土 3600 PSI 4200 PSI TH=18cm","m3"),
+            ("普通拉力鋼筋 (#5) (SD280) 純工資","kg"),
+            ("普通拉力鋼筋 (#5) (SD280)","m3")})
+            if(combined.Decide(name,null,unit,3,CombinedUnit).Match is not null)
+                throw new InvalidOperationException("token grammar unsafe acceptance");
+        foreach(var (name,unit,id) in new[]{
+            ("3600 PSI 預拌混凝土及壓送搗實","m3",52),
+            ("SD420 竹節鋼筋及綁紮 #7","kg",51)})
+        {
+            var e=combined.ReviewCoreEvidence(name,null,unit,3,CombinedUnit);
+            if(e?.MaterialId!=id || e.Scope!="SERVICE_SCOPE_UNCONFIRMED" ||
+                combined.Decide(name,null,unit,3,CombinedUnit).Match is not null)
+                throw new InvalidOperationException("service evidence cannot publish or map");
+        }
+        foreach(var (name,unit) in new[]{
+            ("SD420 鋼筋綁紮 #7","kg"),
+            ("SD420 鋼筋及綁紮 #7 純工資","kg"),
+            ("SD420 鋼筋續接器 #7","kg"),
+            ("3600 PSI 預拌混凝土及澆置 拆除","m3"),
+            ("3600 PSI 預拌混凝土及澆置","kg"),
+            ("3600 PSI 預拌混凝土 4200 PSI 及澆置","m3")})
+            if(combined.ReviewCoreEvidence(name,null,unit,3,CombinedUnit) is not null)
+                throw new InvalidOperationException("review evidence guard");
+        if(new SafeMaterialDictionary([new DictionaryMaterial("鋼筋",52,11,true)],combinedCatalog)
+            .ReviewCoreEvidence("SD420 鋼筋及綁紮 #7",null,"kg",3,CombinedUnit) is not null)
+            throw new InvalidOperationException("review dictionary conflict");
+        Console.WriteLine("PASS: token order and separate non-publishable material/service evidence");
         const string combinedName = "鋼筋 SD420 D25";
         if (new SafeMaterialDictionary([new DictionaryMaterial("鋼筋", 52, 11, true)], combinedCatalog)
                 .Decide(combinedName, null, "kg", 10, CombinedUnit).Code != "DICTIONARY_CONFLICT" ||
