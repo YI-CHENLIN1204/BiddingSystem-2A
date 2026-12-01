@@ -1,3 +1,9 @@
+## 2026-12-02 — 前端灰燈原因顯示與瀏覽器驗收
+
+- 先核實e288669的32項服務契約及3項Docker回歸成功；不重新執行研究。前端原visibleQuantityItems/visiblePrices會隱藏無完整區間結果。候選88ec8c8ebeb8a9107323af0a8ba79bc272a7cd81修改frontend/src/views/AnalysisCaseDetailView.vue：保留原估算表的完整區間條件，另設「未產生估算區間的項目」表，顯示後端工程大項/偵錯細項、參考案數、繁中狀態及原因；不作偏高偏低、不補造數值。空狀態同時檢查未產生區間項目。額外鋼骨/模板/土方估算的既有條件不變。
+- 新增frontend/tests/analysis-browser.mjs及.github/workflows/analysis-browser.yml，以Chromium執行真實Vue build/preview，攔截API使用受控fixture（非真實後端HTTP/生產寫入）；測量價混合正常/灰燈、無參考價格灰燈、歷史PascalCase結果回放。初次run46716035245：npm ci、npm build、Playwright安裝套件成功，但install chromium因ubuntu-latest已為26.04且Playwright 1.56.1不支援而FAIL，未執行瀏覽器。Docker run46716034648三Job completed/success。修正0db9b489b6617923c379d11bbd36ae41505e49b5僅將瀏覽器runner固定ubuntu-24.04，應用碼無變更。重跑browser [46716222501](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46716222501) chromium in_progress/尚無結論；Docker [46716222460](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46716222460) metric-unit-postgres in_progress/尚無結論；smoke in_progress/尚無結論；workbook-contract in_progress/尚無結論。瀏覽器成功日誌尚未取得，不宣稱已通過。
+- 本輪未修改正式DB、網站、單位、演算法、9974。最後已知9973仍020a40c；舊部署腳本釘b16729b不可直接使用，待瀏覽器及新版Docker結果確認後更新固定版次與部署腳本；無遠端shell，需主機實際執行驗證，不能稱已部署。真實工程模型誤差及異常核定標註仍缺。
+
 ## 2026-12-02 — 材料數量異常完整服務流程驗收
 
 - 核實前版78853bc的17項價格/數量range契約及三Job均成功，不另跑研究回測。候選 e28866913c999e5def34645ee5ad26068e05c677：崴正/Services/TwoAQuantityAnalysisService.cs 拒絕負數觀測用量，整個群組不計部分總和，ObservedQuantityUnavailable/Gray；明確0保留舊Low判定，不把缺值當0。frontend/src/views/AnalysisCaseDetailView.vue 補NotApplicable及RangeOnly繁中標籤；既有無完整區間明細過濾保留，未修改版面。核對AnalysisCaseService.RunQuantityAnalysisAsync實際以TwoAPreprocessService.Build→TwoAQuantityAnalysisService.AnalyzeAsync→AnalysisRun儲存結果，前端透過quantity-analysis API；本輪直接服務測試，不是HTTP寫入/瀏覽器驗收。
