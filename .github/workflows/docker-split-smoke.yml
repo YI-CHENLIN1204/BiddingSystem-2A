@@ -15,6 +15,26 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - run: dotnet run --project tests/WorkbookParserTests/WorkbookParserTests.csproj -c Release
+  metric-unit-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: metric_unit_fixture
+          POSTGRES_PASSWORD: metric_unit_fixture
+          POSTGRES_DB: metric_unit_fixture
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U metric_unit_fixture -d metric_unit_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/WorkbookParserTests/WorkbookParserTests.csproj -c Release -- --metric-unit-postgres scripts/migrations/20261201_metric_tonne.sql
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 25

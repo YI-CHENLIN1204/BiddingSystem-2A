@@ -1,6 +1,12 @@
 using ClosedXML.Excel;
 using 崴正.Services;
 
+if (args is ["--metric-unit-postgres", var migrationPath])
+{
+    MetricUnitPostgresChecks.Run(migrationPath);
+    return;
+}
+
 if (args is ["--real-workbook-inventory", var directory, var inventoryOutput])
 {
     RealWorkbookReplay.Inventory(directory, inventoryOutput);

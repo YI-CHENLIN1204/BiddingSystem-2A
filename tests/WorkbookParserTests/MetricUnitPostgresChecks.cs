@@ -1,0 +1,64 @@
+using Microsoft.EntityFrameworkCore;
+using 崴正.Data;
+using 崴正.Models;
+using 崴正.Services;
+
+internal static class MetricUnitPostgresChecks
+{
+    public static void Run(string migrationPath)
+    {
+        const string connection = "Host=127.0.0.1;Port=5432;Database=metric_unit_fixture;Username=metric_unit_fixture;Password=metric_unit_fixture";
+        using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(connection).Options);
+        if (!db.Database.EnsureCreated()) throw new InvalidOperationException("Fresh isolated database required.");
+        void Check(bool condition, string label)
+        {
+            if (!condition) throw new InvalidOperationException(label);
+            Console.WriteLine("PASS: " + label);
+        }
+        var kg = new UnitMaster { UnitName="kg", UnitCategory=new UnitCategory { CategoryName="SYN-kg", AllowConversion=false }, IsBaseUnit=true, ToBaseFactor=1 };
+        var m3 = new UnitMaster { UnitName="m3", UnitCategory=new UnitCategory { CategoryName="SYN-m3", AllowConversion=false }, IsBaseUnit=true, ToBaseFactor=1 };
+        var count = new UnitMaster { UnitName="式", UnitCategory=new UnitCategory { CategoryName="SYN-count", AllowConversion=false }, IsBaseUnit=true, ToBaseFactor=1 };
+        db.AddRange(kg,m3,count); db.SaveChanges();
+        var old = new UnitConversionService(db);
+        Check(!old.CanConvert("T",kg.UnitId) && old.CanConvert("kg",kg.UnitId),"unconfigured tonne remains rejected");
+        var sql = File.ReadAllText(migrationPath);
+        db.Database.ExecuteSqlRaw(sql);
+        db.Database.ExecuteSqlRaw(sql);
+        db.ChangeTracker.Clear();
+        var t = db.UnitMasters.Single(x=>x.UnitName=="t");
+        Check(t.ToBaseFactor==1000 && t.UnitCategoryId==kg.UnitCategoryId && !t.IsBaseUnit &&
+              db.UnitMasters.Count(x=>x.UnitName=="t")==1,"migration inserts one 1000-factor tonne and is idempotent");
+        var service = new UnitConversionService(db);
+        foreach(var alias in new[]{"t","T","Ｔ","噸","公噸","tonne"})
+        {
+            var result=service.Convert(2.5m,24000m,alias,kg.UnitId);
+            Check(result.Success && result.Quantity==2500 && result.UnitPrice==24 &&
+                  result.Quantity*result.UnitPrice==60000 && result.SourceUnit==alias,"metric tonne quantity/price conservation: "+alias);
+            Check(service.ConvertQuantityToBaseUnit(2.5m,alias).Quantity==2500,"base unit alias: "+alias);
+        }
+        foreach(var alias in new[]{"m3","M3","m³","Ｍ３","立方公尺","立方米"})
+        {
+            var result=service.Convert(12m,3000m,alias,m3.UnitId);
+            Check(result.Success && result.Quantity==12 && result.UnitPrice==3000,"volume alias: "+alias);
+        }
+        var reverse=service.Convert(2500m,24m,"kg",t.UnitId);
+        Check(reverse.Success && reverse.Quantity==2.5m && reverse.UnitPrice==24000,"reverse kg to metric tonne");
+        foreach(var unit in new[]{"ton","lb","磅","式","m3","","T/m2"})
+            Check(!service.CanConvert(unit,kg.UnitId),"reject incompatible or ambiguous mass unit: "+unit);
+        Check(!service.CanConvert("T",m3.UnitId) && !service.CanConvert("m3",count.UnitId),"cross dimension rejected");
+        var matcher=new SafeMaterialDictionary([], [new DictionaryMaterial("鋼筋", 51,kg.UnitId,true)]);
+        var decision=matcher.Decide("SD-490 高拉力鋼筋 (#6~#8)",null,"噸",2.5m,service.CanConvert);
+        Check(decision.Match?.MaterialId==51 && SafeMaterialDictionary.IsIdentityOnly(decision.Match?.Keyword) &&
+            decision.Code=="QUANTITY_REVIEW_REQUIRED","metric tonne enables identity only, not publication");
+        t.ToBaseFactor=1; db.SaveChanges();
+        bool refused=false;
+        try { db.Database.ExecuteSqlRaw(sql); }
+        catch (Exception) { refused=true; db.Database.CloseConnection(); }
+        Check(refused,"migration refuses conflicting existing factor rather than rewriting it");
+        db.ChangeTracker.Clear();
+        t=db.UnitMasters.Single(x=>x.UnitName=="t"); t.ToBaseFactor=1000; t.IsActive=false; db.SaveChanges();
+        var inactive=new UnitConversionService(db);
+        Check(!inactive.CanConvert("t",kg.UnitId) && !inactive.CanConvert("噸",kg.UnitId) &&
+            !inactive.CanConvert("kg",t.UnitId),"inactive source/target and aliases rejected");
+    }
+}

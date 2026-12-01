@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using 崴正.Data;
 
@@ -51,6 +52,8 @@ namespace 崴正.Services
             public decimal? ToBaseFactor { get; init; }
 
             public bool IsBaseUnit { get; init; }
+
+            public bool IsActive { get; init; }
         }
 
 
@@ -71,6 +74,35 @@ namespace 崴正.Services
                     .Replace(" ", "");
         }
 
+
+        // Exact registered unit wins only if it does not conflict with the canonical
+        // physical alias. Do not guess short/long tons, volume-to-mass, or counts.
+        private bool TryResolveSource(string normalized, out UnitDefinition source)
+        {
+            source = null!;
+            if (normalized.Length == 0) return false;
+            var canonical = normalized.Normalize(NormalizationForm.FormKC) switch
+            {
+                "t" or "噸" or "公噸" or "tonne" => "t",
+                "kg" or "公斤" or "千克" => "kg",
+                "m3" or "立方公尺" or "立方米" => "m3",
+                _ => null
+            };
+            var hasExact = _unitsByName!.TryGetValue(normalized, out var exact);
+            if (canonical is not null && _unitsByName.TryGetValue(canonical, out var defined))
+            {
+                if (hasExact && exact!.UnitId != defined.UnitId &&
+                    (!exact.IsActive || exact.UnitCategoryId != defined.UnitCategoryId ||
+                     exact.ToBaseFactor is null or <= 0 || exact.ToBaseFactor != defined.ToBaseFactor))
+                    return false;
+                if (!defined.IsActive) return false;
+                source = exact ?? defined;
+                return source.IsActive;
+            }
+            if (!hasExact || !exact!.IsActive) return false;
+            source = exact;
+            return true;
+        }
 
         public bool CanConvert(
             string? sourceUnit,
@@ -113,7 +145,7 @@ namespace 崴正.Services
 
             if (!_unitsById!.TryGetValue(
                     targetUnitId,
-                    out var targetDefinition))
+                    out var targetDefinition) || !targetDefinition.IsActive)
             {
                 return false;
             }
@@ -123,9 +155,7 @@ namespace 崴正.Services
                 targetDefinition.UnitName;
 
 
-            if (!_unitsByName!.TryGetValue(
-                    source,
-                    out var sourceDefinition))
+            if (!TryResolveSource(source, out var sourceDefinition))
             {
                 return false;
             }
@@ -235,11 +265,7 @@ namespace 崴正.Services
                     sourceUnit
                 );
 
-            if (string.IsNullOrWhiteSpace(
-                    normalizedSource) ||
-                !_unitsByName!.TryGetValue(
-                    normalizedSource,
-                    out var sourceDefinition))
+            if (!TryResolveSource(normalizedSource, out var sourceDefinition))
             {
                 return new UnitConversionResult
                 {
@@ -324,7 +350,9 @@ namespace 崴正.Services
                             x.ToBaseFactor,
 
                         IsBaseUnit =
-                            x.IsBaseUnit
+                            x.IsBaseUnit,
+
+                        IsActive = x.IsActive && x.UnitCategory.IsActive
                     })
                     .ToList();
 
@@ -348,7 +376,7 @@ namespace 崴正.Services
             _baseUnitsByCategoryId =
                 units
                     .Where(x =>
-                        x.IsBaseUnit)
+                        x.IsBaseUnit && x.IsActive)
                     .GroupBy(x =>
                         x.UnitCategoryId)
                     .ToDictionary(
