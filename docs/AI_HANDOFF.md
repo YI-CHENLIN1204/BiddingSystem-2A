@@ -1,3 +1,10 @@
+## 2026-12-02 — 首次完成5份真實XLS二進位資料盤點與舊表頭修正
+
+- 依使用者要求轉離單位。核實上一候選 b16729b run46686915681 三Job SUCCESS。重新讀取本對話上傳標單.zip，直接以Python唯讀CFB FAT/MiniFAT、BIFF8 BOUNDSHEET、SST/CONTINUE、LABELSST、NUMBER、RK/MULRK、FORMULA快取解析5個XLS，5/5結構及值掃描成功；共24 worksheets（全可見）、4456公式紀錄。與前輪21 XLSX共105 sheets合計26檔129張工作表。未將原始檔、檔名、逐列資料或原始量價公開，也未寫DB。
+- 依當前C# IsHeaderRow/IsNameHeader/量價欄定義近似掃描：11張有表頭，4216候選明細，3547無多欄歧義、669在同一多數量欄sheet。新發現「名稱.規格」未被識別，加入精確欄名後新增3 sheets、233候選列，XLS候選4449、無多欄歧義3780、歧義669，+5.53%相對候選列；其中僅520無歧義列具三欄數字且量價正值。非完整C#、非最終sheet核定，未測實際材料Auto或估算精度；不直接與前輪xlsx15168不同近似掃描器分母混作總精度。XLS核心名稱關鍵詞112（混凝土56、鋼筋56），僅關鍵詞，非材料對應成功。
+- 669歧義中652缺單價及複價（270雙數量正值、其中130相同140不同；192僅第二正值、190僅第一正值），17有複價公式紀錄且只有第二數量及單價/複價正值。17 formula tokens為5 bytes（疑共享公式引用，未解碼），不能當成已核定最終量價。實際TenderExcelParser.ConvertToXlsx以ExcelDataReader.GetValue轉成文本，失去舊XLS公式來源；不能猜測多欄或從空白當成0。下一步聚焦有完整核定三欄的資料及人工確認欄選，實際C#重播、同分母字典覆蓋/正確率；未有核定真值不宣稱準確率。当前容器無dotnet，BIFF本地初篩不等同正式解析器。
+- 候選 bc4d17ecc08102193809b69e041c8f69574e024b：崴正/Services/TenderExcelParser.cs IsNameHeader新增名稱.規格；tests/WorkbookParserTests/Program.cs 增虛構fixture保留數量、單價、複價。Actions [46691320365](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46691320365) metric-unit-postgres in_progress/尚無結論；smoke completed/success；workbook-contract completed/success；新fixture實際PASS日誌已確認。未部署、未更動正式DB/124單位/9973/9974；勿重跑已通過研究或回到單位擴充。
+
 ## 2026-12-02 — 正式資料庫直接清理字形
 
 - 使用者要求不需部署，直接改資料庫。從 b16729b 的 scripts/migrations/20261201_canonical_unit_cleanup.sql 擷取 NFKC/case 正規化後不同的22個字形，保留不同倍率及中文/英文文字同義詞（尤其噸、公噸），不執行全部54個別名刪除。使用原交易鎖、基準與係數一致、無材料/偵測分類引用等守門。ROLLBACK預演124筆後正式COMMIT成功；獨立SELECT確認146→124、22字形剩0、82類別不變、14既有標準物理單位完整保留、6抽查中文寫法仍存在、材料104/歷史101922/建案336筆數不變。未改程式碼、未重新部署，9973/9974均未操作。舊020a40c對已刪字形原文的精確辨識可能失效，新版正規化尚未部署；mm系列仍未加入，既有換算係數不變。若要回復可從既有相容SQL擷取22列重新建立（勿重跑全量seed；新ID需確認引用）。完整清理文字同義詞及毫米安全閘門仍須新版，但依使用者要求不再停留於單位，優先進入標單解析、材料對應、估算驗證。上一回合提供的主機更新腳本不再是本次字形清理前置步驟。
