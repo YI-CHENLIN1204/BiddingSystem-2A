@@ -1,3 +1,9 @@
+## 2026-12-01 — 候選 a00d062 CI 實際結果（部分 PASS，禁止直接切換）
+
+- 固定候選 a00d0625391c24f507c7afc8fd49b296ea68f1d1，deploy/docker-split-20261201。Actions run [46638926968](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46638926968) completed/failure；workbook-contract job 142612666091 SUCCESS，實際日誌末尾 WorkbookParserTests: all checks passed；smoke job 142612665741 FAILURE，前後端映像建置及 scripts/smoke-docker-split.sh 路由/請求守門 PASS。
+- 失敗步驟 Verify API is private and contains no frontend bundle exit 1；同一步驟依序檢查 backend 8080 無 host port 及 /app/wwwroot/index.html 不存在，日誌未指明哪一條失敗，不可逕稱 API 已外露或殘留前端。Compose 原碼 backend 僅 expose 8080，無 ports；Dockerfile 使用一般 dotnet publish；候選 Git 路徑崴正/wwwroot/index.html 查無。下一步分開檢查實際 Docker port bindings 與映像內容，取得失敗證據後再修正，API restart 測試尚未執行。
+- 受控 workbook 回歸 PASS 不等於26真實標單重播或正式瀏覽器驗收；下一步另行完成名稱規格合欄的保守身份辨識、凍結資料及核定真實量價盲測。正式 020a40c 不變，無程式/DB/正式網站/9974 操作，本次僅核實 CI 並更新交接。
+
 ## 2026-12-01 — 真實標單自動對應前置條件稽核（實測；非 C# 重播）
 
 - 基線候選 a00d062。依實際 TenderExcelParser.cs / SafeMaterialDictionary.cs，使用本機 Python ZIP/XML 全工作表掃描 21 份 xlsx、105 工作表，65 個辨識表頭（58 張），44 張有候選列；5 份 xls 未讀。未指定最終工作表、未人工標註，不計為完整有效工項或精度。初篩：已辨識表頭後具有名稱、單位及任一數字量價欄，排除常見摘要及中文分類碼；不等同 C# ClosedXML 格式化、合併格處理或完整排除規則。
