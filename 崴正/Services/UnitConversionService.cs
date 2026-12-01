@@ -80,18 +80,24 @@ namespace 崴正.Services
         {
             source = null!;
             if (normalized.Length == 0 || normalized.Any(char.IsWhiteSpace)) return false;
-            var canonical = normalized.Normalize(NormalizationForm.FormKC) switch
+            var canonical = normalized.Normalize(NormalizationForm.FormKC).ToLowerInvariant() switch
             {
                 "t" or "噸" or "公噸" or "tonne" => "t",
-                "kg" or "公斤" or "千克" => "kg",
+                "kg" or "公斤" or "千克" or "kilogram" => "kg",
+                "g" or "克" or "公克" or "gram" => "g",
                 "m3" or "立方公尺" or "立方米" => "m3",
-                "m" or "米" or "公尺" => "m",
+                "m" or "米" or "公尺" or "meter" or "metre" => "m",
                 "m2" or "平方公尺" or "平方米" => "m2",
                 "cm" or "公分" or "厘米" => "cm",
+                "km" or "公里" or "千米" => "km",
+                "cm2" or "平方公分" or "平方厘米" => "cm2",
+                "ha" or "公頃" => "ha",
+                "ml" or "毫升" => "ml",
+                "cm3" or "cc" or "立方公分" or "立方厘米" => "cm3",
                 "mm" or "毫米" or "公厘" => "mm",
                 "mm2" or "平方毫米" or "平方公厘" => "mm2",
                 "mm3" or "立方毫米" or "立方公厘" => "mm3",
-                "l" or "公升" or "升" => "l",
+                "l" or "公升" or "升" or "liter" or "litre" => "l",
                 "台" or "臺" => "台",
                 "坪" => "坪",
                 _ => null

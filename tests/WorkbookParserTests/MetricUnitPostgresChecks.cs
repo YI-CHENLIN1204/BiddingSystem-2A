@@ -134,6 +134,19 @@ internal static class MetricUnitPostgresChecks
             var conflict=new UnitConversionService(db);
             Check(!conflict.CanConvert("噸",kg.UnitId) && conflict.CanConvert("t",kg.UnitId),
                 "conflicting explicit tonne alias rejected without breaking canonical t");
+            alias.ToBaseFactor=1000; db.SaveChanges();
+            var cleanSql=File.ReadAllText(Path.Combine(Path.GetDirectoryName(allUnitsMigrationPath)!, "20261201_canonical_unit_cleanup.sql"));
+            db.Database.ExecuteSqlRaw(cleanSql); db.Database.ExecuteSqlRaw(cleanSql);
+            db.ChangeTracker.Clear();
+            var clean=new UnitConversionService(db);
+            Check(db.UnitMasters.Count()==89,"canonical unit cleanup removes only explicit redundant aliases");
+            foreach(var (source,target) in new (string,string)[]{("公斤","kg"),("千克","kg"),("㎏","kg"),("ｋｇ","kg"),("kilogram","kg"),("噸","t"),("公噸","t"),("tonne","t"),("ｔ","t"),("公克","g"),("克","g"),("gram","g"),("ｇ","g"),("公尺","m"),("米","m"),("ｍ","m"),("meter","m"),("metre","m"),("公分","cm"),("厘米","cm"),("㎝","cm"),("ｃｍ","cm"),("公里","km"),("千米","km"),("㎞","km"),("m²","m2"),("㎡","m2"),("平方公尺","m2"),("平方米","m2"),("ｍ２","m2"),("cm²","cm2"),("㎠","cm2"),("平方公分","cm2"),("平方厘米","cm2"),("公頃","ha"),("m³","m3"),("㎥","m3"),("立方公尺","m3"),("立方米","m3"),("ｍ３","m3"),("公升","l"),("升","l"),("ℓ","l"),("ｌ","l"),("liter","l"),("litre","l"),("毫升","ml"),("㎖","ml"),("cm³","cm3"),("㎤","cm3"),("立方公分","cm3"),("立方厘米","cm3"),("cc","cm3"),("㏄","cm3")})
+            {
+                var targetUnit=db.UnitMasters.AsNoTracking().Single(x=>x.UnitName==target);
+                Check(clean.TryGetConversionFactor(source,targetUnit.UnitId,out var factor,out _) && factor==1,
+                    "removed spelling still resolves to canonical: "+source);
+            }
+
         }
     }
 }
