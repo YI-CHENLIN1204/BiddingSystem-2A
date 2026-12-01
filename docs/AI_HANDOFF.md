@@ -1,3 +1,8 @@
+## 2026-12-01 — 展示修正候選第一批（未部署、未驗收）
+
+- 使用者核准所有工作表可選、依內容解析，最終實際量價優先。正式仍為020a40c。候選分支 deploy/docker-split-20261201：e579720cceee802e9d42d0530f7b39f43a0343c3 修改 TenderExcelParser.cs（移除工作表名稱總表硬排除、共用名稱表頭辨識、擴充量價欄、NFKC、逐列簡單同列乘法唯一引用；多欄無唯一公式拒絕）、WorkbookSheetPicker.vue 提示、AnalysisCaseDetailView.vue 案件內按全域ID相對順序編號但API仍用原ID、BulkMaterialEstimatePanel.vue 依結構篩選。
+- 527372d6703b9f2ea729b2a091f37b82d7de4aff 新增 WorkbookParserTests 泛用人工合成測試（含總表名稱的明細、兩列引用不同數量欄、無唯一公式拒絕）。尚未實際執行建置/測試，不能視為PASS。尚需檢查 preview controller 是否仍排除工作表、既有摘要與工程階層分類、多層表頭及 ROUND 等公式、人工欄位指定端到端、真實標單隔離驗證、獨立鋼筋混凝土估算與產品入口。使用者提供26份原始標單，不可上傳公開GitHub或公開Supabase。未改資料庫、9974、正式容器。先驗證再發布，不重跑無關研究。
+
 ## 2026-12-01 — Docker split 自動啟動設定驗證 PASS
 
 - 使用者終端實際回傳 systemctl --user is-enabled docker.service = enabled；loginctl show-user "$USER" -p Linger = Linger=yes；docker inspect 2a-split-frontend-1 與 2a-split-backend-1 的 RestartPolicy.Name 均為 unless-stopped。設定檢查 PASS，預期登出及主機重新開機後自動維持/恢復（非手動停止的容器）；未實際重開主機或測試登出，避免影響9974與其他組別。
