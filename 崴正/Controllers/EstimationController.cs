@@ -39,7 +39,8 @@ namespace 崴正.Controllers
             [FromForm] int? floorCount,
             [FromForm] int? basementFloorCount,
             [FromForm] string projectMonth,
-            [FromForm] string? includedSheetNames = null)
+            [FromForm] string? includedSheetNames = null,
+            [FromForm] string? columnSelections = null)
         {
             if (excelFile == null ||
                 excelFile.Length == 0)
@@ -64,6 +65,10 @@ namespace 崴正.Controllers
                 }
             }
 
+            List<TenderColumnSelection>? columns;
+            try { columns = TenderColumnSelection.Read(columnSelections); }
+            catch (JsonException) { return BadRequest(new { message = "人工欄位設定格式錯誤" }); }
+
             using var buffer =
                 new MemoryStream();
 
@@ -82,6 +87,7 @@ namespace 崴正.Controllers
 
                     IncludedSheetNames =
                         selectedSheets,
+                    ColumnSelections = columns,
 
                     ProjectName =
                         projectName,

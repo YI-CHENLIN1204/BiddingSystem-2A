@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ProjectFields from '../components/ProjectFields.vue'
+import type { TenderColumnSelection } from '../types/tenderColumns'
 import WorkbookSheetPicker from '../components/WorkbookSheetPicker.vue'
 import { useSystemOptions } from '../composables/useSystemOptions'
 import { api, apiForm, queryString } from '../services/api'
@@ -62,6 +63,7 @@ const project = ref<ProjectForm>({
 })
 const file = ref<File | null>(null)
 const includedSheets = ref<string[]>([])
+const columnSelections = ref<TenderColumnSelection[]>([])
 const workbookReady = ref(false)
 const fileInputKey = ref(0)
 const uploading = ref(false)
@@ -132,6 +134,7 @@ async function upload() {
   const form = new FormData()
   form.append('excelFile', file.value)
   form.append('includedSheetNames', JSON.stringify(includedSheets.value))
+      form.append('columnSelections', JSON.stringify(columnSelections.value))
   Object.entries(project.value).forEach(([key, value]) => form.append(key, value == null ? '' : String(value)))
 
   try {
@@ -470,7 +473,7 @@ watch([status, majorCategoryFilter, issueCode, category, unit], resetAndLoad)
         <div class="form-section-body">
           <input :key="fileInputKey" id="finalBidFile" class="file-input-native" type="file" accept=".xlsx,.xls,.xlsm,.xlsb,.csv" required @change="selectFile" />
           <label for="finalBidFile" class="file-picker"><span class="file-picker-button">選擇 Excel 檔案</span><span class="file-picker-name" :class="{ 'has-file': file }">{{ file?.name ?? '尚未選擇檔案' }}</span></label>
-          <WorkbookSheetPicker :file="file" v-model="includedSheets" @update:ready="workbookReady = $event" />
+          <WorkbookSheetPicker :file="file" v-model="includedSheets" v-model:column-selections="columnSelections" @update:ready="workbookReady = $event" />
           <div class="upload-footer"><div class="upload-hint">請確認建案基本資料與標單檔案後再執行回寫。</div><button class="btn-wz-primary" type="submit" :disabled="uploading || !workbookReady || !includedSheets.length">{{ uploading ? '系統正在解析並建立草稿，請稍候...' : '匯入並建立審核草稿' }}</button></div>
         </div>
       </div>

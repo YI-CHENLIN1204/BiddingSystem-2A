@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, apiForm } from '../services/api'
+import type { TenderColumnSelection } from '../types/tenderColumns'
 import WorkbookSheetPicker from '../components/WorkbookSheetPicker.vue'
 
 interface CaseSummary {
@@ -243,6 +244,7 @@ const policy = ref<AnalysisPolicy | null>(null)
 const oneDProjectId = ref<number | null>(null)
 const versionFile = ref<File | null>(null)
 const includedSheets = ref<string[]>([])
+const columnSelections = ref<TenderColumnSelection[]>([])
 const workbookReady = ref(false)
 const versionFileInput = ref<HTMLInputElement | null>(null)
 const versionNote = ref('')
@@ -447,6 +449,7 @@ async function addVersion() {
       const form = new FormData()
       form.append('excelFile', versionFile.value)
       form.append('includedSheetNames', JSON.stringify(includedSheets.value))
+      form.append('columnSelections', JSON.stringify(columnSelections.value))
       form.append('note', versionNote.value.trim())
       const created = await apiForm<{ analysisBidVersionId: number }>(
         `/analysis-cases/${caseId}/versions/upload`,
@@ -1024,7 +1027,7 @@ onMounted(loadCase)
               <span>新版待偵錯標單</span>
               <input ref="versionFileInput" type="file" accept=".xlsx,.xls,.xlsm,.xlsb,.csv" required @change="selectVersionFile" />
             </label>
-            <WorkbookSheetPicker v-if="versionSource === 'Upload'" :file="versionFile" v-model="includedSheets" @update:ready="workbookReady = $event" />
+            <WorkbookSheetPicker v-if="versionSource === 'Upload'" :file="versionFile" v-model="includedSheets" v-model:column-selections="columnSelections" @update:ready="workbookReady = $event" />
             <label v-else class="field">
               <span>1D ProjectId</span>
               <input v-model.number="oneDProjectId" type="number" min="1" required placeholder="輸入 1D ProjectId" />

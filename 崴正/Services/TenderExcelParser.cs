@@ -10,7 +10,7 @@ namespace 崴正.Services
 {
     public class TenderExcelParser
     {
-        public List<TenderImportRowDto> Parse(Stream excelStream, string fileName, IReadOnlyCollection<string>? includedSheetNames = null, long? maxScanCells = null)
+        public List<TenderImportRowDto> Parse(Stream excelStream, string fileName, IReadOnlyCollection<string>? includedSheetNames = null, long? maxScanCells = null, IReadOnlyCollection<TenderColumnSelection>? columnSelections = null)
         {
             string extension =
                     Path.GetExtension(fileName)
@@ -38,7 +38,7 @@ namespace 崴正.Services
                         Parse(
                             convertedStream,
                             convertedFileName,
-                            includedSheetNames, maxScanCells
+                            includedSheetNames, maxScanCells, columnSelections
                         );
 
                     // 保留使用者真正上傳的原始檔名
@@ -75,6 +75,12 @@ namespace 崴正.Services
                  includedSheetNames.Any(x => !worksheetNames.Contains(x, StringComparer.OrdinalIgnoreCase))))
                 throw new InvalidDataException("工作表選擇無效，請重新預覽並至少選擇一張有效的工作表。");
 
+            if (columnSelections != null && (columnSelections.Any(x => x == null || string.IsNullOrWhiteSpace(x.SheetName) ||
+                !worksheetNames.Contains(x.SheetName, StringComparer.OrdinalIgnoreCase) ||
+                (includedSheetNames != null && !includedSheetNames.Contains(x.SheetName, StringComparer.OrdinalIgnoreCase))) ||
+                columnSelections.Select(x => x.SheetName).Distinct(StringComparer.OrdinalIgnoreCase).Count() != columnSelections.Count))
+                throw new InvalidDataException("人工欄位設定必須對應唯一已選取的工作表。");
+
             long scannedCells = 0;
             foreach (var ws in workbook.Worksheets)
             {
@@ -105,6 +111,8 @@ namespace 崴正.Services
                 int amountCol = -1;    // 複價 / 金額
                 int explicitMajorCategoryCol = -1; // 來源表中的逐列工程大項/工種分類
                 int noteCol = -1;
+                var manual = columnSelections?.SingleOrDefault(x => string.Equals(x.SheetName, ws.Name, StringComparison.OrdinalIgnoreCase));
+                manual?.Validate(lastRow, lastCol);
                 bool headerDetected = false;
                 var quantityColumns = new List<int>();
                 var priceColumns = new List<int>();
@@ -130,7 +138,21 @@ namespace 崴正.Services
                     string normalizedRowText = NormalizeText(rowText);
 
                     // 如果這列是表頭，就辨識欄位位置
+                    if (manual != null && row < manual.HeaderRow) continue;
+                    if (manual != null && row == manual.HeaderRow)
+                    {
+                        headerDetected = true;
+                        itemCodeCol = manual.CodeColumn - 1; itemNameCol = manual.NameColumn - 1;
+                        specCol = manual.SpecColumn - 1; unitCol = manual.UnitColumn - 1;
+                        qtyCol = manual.QuantityColumn - 1; priceCol = manual.PriceColumn - 1; amountCol = manual.AmountColumn - 1;
+                        explicitMajorCategoryCol = manual.MajorColumn - 1; noteCol = manual.NoteColumn - 1;
+                        continue;
+                    }
                     if (IsHeaderRow(values))
+                    {
+                        if (manual != null) continue;
+                    }
+                    if (manual == null && IsHeaderRow(values))
                     {
                         headerDetected = true;
                    
@@ -293,7 +315,7 @@ namespace 崴正.Services
                         UnitPrice = price,
                         Amount = amount,
                         ExplicitNote = GetCell(values, noteCol),
-                        Note = string.Join(" | ", values)
+                        Note = string.Join(" | ", values) + (manual == null ? "" : $" | 人工欄位：表頭{manual.HeaderRow}、數量{manual.QuantityColumn}、單價{manual.PriceColumn}、複價{manual.AmountColumn}")
                     });
                 }
             }

@@ -199,7 +199,7 @@ namespace 崴正.Services
                 rows = parser.Parse(
                     new MemoryStream(request.ExcelBytes),
                     request.FileName,
-                    request.IncludedSheetNames);
+                    request.IncludedSheetNames, columnSelections: request.ColumnSelections);
             }
             catch (Exception ex) when (ex is InvalidDataException ||
                                       ex is ArgumentException ||
@@ -590,6 +590,7 @@ namespace 崴正.Services
                             includedSheetNames = request.IncludedSheetNames ??
                                 rows.Select(x => x.SheetName).Distinct().ToArray(),
 
+                            columnSelections = request.ColumnSelections,
                             totalCount =
                                 rows.Count,
 

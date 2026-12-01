@@ -117,7 +117,7 @@ namespace 崴正.Services
             string? note,
             string actionUser,
             CancellationToken cancellationToken,
-            IReadOnlyCollection<string>? includedSheetNames)
+            IReadOnlyCollection<string>? includedSheetNames, IReadOnlyCollection<TenderColumnSelection>? columnSelections = null)
         {
             var validation = ValidateMetadata(metadata);
             if (validation != null)
@@ -126,7 +126,7 @@ namespace 崴正.Services
             }
 
             var parsed =
-                ParseUpload(excelBytes, fileName, includedSheetNames);
+                ParseUpload(excelBytes, fileName, includedSheetNames, columnSelections);
 
             if (!parsed.Success)
             {
@@ -288,7 +288,7 @@ namespace 崴正.Services
             string? note,
             string actionUser,
             CancellationToken cancellationToken,
-            IReadOnlyCollection<string>? includedSheetNames)
+            IReadOnlyCollection<string>? includedSheetNames, IReadOnlyCollection<TenderColumnSelection>? columnSelections = null)
         {
             var analysisCase =
                 await _context.AnalysisCases
@@ -301,7 +301,7 @@ namespace 崴正.Services
                 return ServiceResult.NotFound("找不到待偵錯案件");
             }
 
-            var parsed = ParseUpload(excelBytes, fileName, includedSheetNames);
+            var parsed = ParseUpload(excelBytes, fileName, includedSheetNames, columnSelections);
             if (!parsed.Success)
             {
                 return parsed.Result!;
@@ -1153,7 +1153,7 @@ namespace 崴正.Services
             ParseUpload(
                 byte[] excelBytes,
                 string fileName,
-                IReadOnlyCollection<string>? includedSheetNames)
+                IReadOnlyCollection<string>? includedSheetNames, IReadOnlyCollection<TenderColumnSelection>? columnSelections = null)
         {
             if (excelBytes == null ||
                 excelBytes.Length == 0)
@@ -1172,7 +1172,7 @@ namespace 崴正.Services
                     new MemoryStream(excelBytes);
 
                 var rows =
-                    parser.Parse(stream, fileName, includedSheetNames);
+                    parser.Parse(stream, fileName, includedSheetNames, columnSelections: columnSelections);
 
                 if (rows.Count == 0)
                 {

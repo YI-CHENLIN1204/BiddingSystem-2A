@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import ProjectSearch from '../components/ProjectSearch.vue'
 import { emptyProjectSearch, matchesProject, type SearchableProject } from '../services/projectSearch'
 import ProjectFields from '../components/ProjectFields.vue'
+import type { TenderColumnSelection } from '../types/tenderColumns'
 import WorkbookSheetPicker from '../components/WorkbookSheetPicker.vue'
 import { api, apiForm } from '../services/api'
 import { useSystemOptions } from '../composables/useSystemOptions'
@@ -58,6 +59,7 @@ const sourceType = ref<'OneD' | 'Upload'>('Upload')
 const oneDProjectId = ref<number | null>(null)
 const uploadFile = ref<File | null>(null)
 const includedSheets = ref<string[]>([])
+const columnSelections = ref<TenderColumnSelection[]>([])
 const workbookReady = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const note = ref('')
@@ -186,6 +188,7 @@ async function createCase() {
       const data = new FormData()
       data.append('excelFile', uploadFile.value)
       data.append('includedSheetNames', JSON.stringify(includedSheets.value))
+      data.append('columnSelections', JSON.stringify(columnSelections.value))
       data.append('caseName', value.projectName.trim())
       data.append('projectType', value.projectType)
       data.append('structureType', value.structureType)
@@ -322,7 +325,7 @@ onMounted(load)
                   @change="selectFile"
                 />
               </label>
-              <WorkbookSheetPicker :file="uploadFile" v-model="includedSheets" @update:ready="workbookReady = $event" />
+              <WorkbookSheetPicker :file="uploadFile" v-model="includedSheets" v-model:column-selections="columnSelections" @update:ready="workbookReady = $event" />
               <div class="notice info mb-0">
                 標單須包含工程大項、工項名稱或規格、單位與數量。
               </div>

@@ -6,6 +6,7 @@ namespace 崴正.Services
             Array.Empty<byte>();
 
         public IReadOnlyCollection<string>? IncludedSheetNames { get; set; }
+        public IReadOnlyCollection<TenderColumnSelection>? ColumnSelections { get; set; }
 
         public string FileName { get; set; } =
             string.Empty;

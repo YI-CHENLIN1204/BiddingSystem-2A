@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import type { TenderColumnSelection } from '../types/tenderColumns'
 import { apiForm } from '../services/api'
 
 interface SheetPreview {
@@ -48,12 +49,22 @@ interface InspectionResult {
   notice: string
 }
 
-const props = defineProps<{ file: File | null; modelValue: string[] }>()
+const props = defineProps<{ file: File | null; modelValue: string[]; columnSelections?: TenderColumnSelection[] }>()
 const emit = defineEmits<{
   'update:modelValue': [value: string[]]
   'update:ready': [value: boolean]
+  'update:columnSelections': [value: TenderColumnSelection[]]
 }>()
 
+const manual = ref<TenderColumnSelection[]>([])
+const fields = [{key:'headerRow',label:'表頭列'},{key:'nameColumn',label:'名稱欄'},{key:'unitColumn',label:'單位欄'},{key:'quantityColumn',label:'數量欄'},{key:'priceColumn',label:'單價欄（選填）'},{key:'amountColumn',label:'複價欄（選填）'},{key:'codeColumn',label:'項次欄'},{key:'specColumn',label:'規格欄'},{key:'majorColumn',label:'工程大項欄'},{key:'noteColumn',label:'備註欄'}] as const
+function enableManual(name: string, checked: boolean) {
+  manual.value = checked ? [...manual.value, {sheetName:name, headerRow:1,nameColumn:2,unitColumn:3,quantityColumn:4,priceColumn:5,amountColumn:6,codeColumn:1,specColumn:0,majorColumn:0,noteColumn:0}] : manual.value.filter(x=>x.sheetName!==name)
+}
+watch(manual, () => {
+  ++inspectionRequestId; inspection.value = null; inspectionError.value = ''; inspecting.value = false
+  emit('update:columnSelections', manual.value.filter(x=>props.modelValue.includes(x.sheetName)).map(x=>({...x})))
+}, {deep:true})
 const sheets = ref<SheetPreview[]>([])
 const loading = ref(false)
 const error = ref('')
@@ -82,6 +93,8 @@ const shownRows = computed(() => {
 watch(() => props.file, async (file) => {
   const id = ++requestId
   ++inspectionRequestId
+  manual.value = []
+  emit('update:columnSelections', [])
   sheets.value = []
   inspection.value = null
   inspectionError.value = ''
@@ -111,6 +124,8 @@ watch(() => props.file, async (file) => {
 
 watch(() => props.modelValue.join('\u001f'), () => {
   ++inspectionRequestId
+  manual.value = manual.value.filter(x=>props.modelValue.includes(x.sheetName))
+  inspecting.value = false
   inspection.value = null
   inspectionError.value = ''
   filter.value = 'All'
@@ -133,6 +148,7 @@ async function inspectSelected() {
     const data = new FormData()
     data.append('excelFile', originalFile)
     data.append('includedSheetNames', JSON.stringify(selected))
+    data.append('columnSelections', JSON.stringify(manual.value.filter(x=>selected.includes(x.sheetName))))
     const result = await apiForm<InspectionResult>('/tender-import/inspect', data)
     if (id !== inspectionRequestId || originalFile !== props.file) return
     inspection.value = result
@@ -203,6 +219,18 @@ function typeName(type: CandidateType) {
         {{ unrecognizedSelected.join('、') }}。建議先按「檢查選取工作表的全部候選明細」。
         若仍是 0 筆，請核對表頭與量價欄位；選取工作表不受候選筆數限制。
       </div>
+      <details v-if="modelValue.length" class="border rounded p-2 bg-white">
+        <summary>必要時人工指定欄位</summary>
+        <p class="small text-muted mt-2">先開啟原始 Excel 確認表頭列與欄位位置。A=1、B=2、C=3；選填欄位不使用填 0。以下起始值只是編輯預設，不代表已辨識結果。指定後請先檢查明細。</p>
+        <div v-for="name in modelValue" :key="name" class="border-bottom py-2">
+          <label><input type="checkbox" :checked="manual.some(m=>m.sheetName===name)" @change="enableManual(name, ($event.target as HTMLInputElement).checked)" /> {{name}}：人工指定</label>
+          <div v-for="m in manual.filter(x=>x.sheetName===name)" :key="m.sheetName" class="row g-2 mt-1">
+            <label v-for="field in fields" :key="field.key" class="col-6 col-md-4 small">{{field.label}}
+              <input class="form-control form-control-sm" type="number" min="0" step="1" v-model.number="m[field.key]" />
+            </label>
+          </div>
+        </div>
+      </details>
       <div class="d-flex gap-2 align-items-center flex-wrap mt-2">
         <button type="button" class="btn btn-sm btn-outline-primary"
           :disabled="!modelValue.length || inspecting" @click="inspectSelected">

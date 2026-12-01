@@ -223,6 +223,7 @@ namespace 崴正.Controllers
             [FromForm] DateTime projectDate,
             [FromForm] string? note,
             [FromForm] string? includedSheetNames,
+            [FromForm] string? columnSelections,
             CancellationToken cancellationToken)
         {
             if (excelFile == null ||
@@ -241,6 +242,10 @@ namespace 崴正.Controllers
                 try { selectedSheets = JsonSerializer.Deserialize<List<string>>(includedSheetNames); }
                 catch (JsonException) { return BadRequest(new { message = "工作表選擇格式錯誤" }); }
             }
+
+            List<TenderColumnSelection>? columns;
+            try { columns = TenderColumnSelection.Read(columnSelections); }
+            catch (JsonException) { return BadRequest(new { message = "人工欄位設定格式錯誤" }); }
 
             using var buffer =
                 new MemoryStream();
@@ -276,7 +281,8 @@ namespace 崴正.Controllers
                         note,
                         GetActionUser(),
                         cancellationToken,
-                        selectedSheets
+                        selectedSheets,
+                        columns
                     )
             );
         }
@@ -315,6 +321,7 @@ namespace 崴正.Controllers
                 IFormFile excelFile,
                 [FromForm] string? note,
                 [FromForm] string? includedSheetNames,
+            [FromForm] string? columnSelections,
                 CancellationToken cancellationToken)
         {
             if (excelFile == null ||
@@ -334,6 +341,10 @@ namespace 崴正.Controllers
                 catch (JsonException) { return BadRequest(new { message = "工作表選擇格式錯誤" }); }
             }
 
+            List<TenderColumnSelection>? columns;
+            try { columns = TenderColumnSelection.Read(columnSelections); }
+            catch (JsonException) { return BadRequest(new { message = "人工欄位設定格式錯誤" }); }
+
             using var buffer =
                 new MemoryStream();
 
@@ -351,7 +362,8 @@ namespace 崴正.Controllers
                         note,
                         GetActionUser(),
                         cancellationToken,
-                        selectedSheets
+                        selectedSheets,
+                        columns
                     )
             );
         }

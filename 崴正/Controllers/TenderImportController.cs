@@ -13,16 +13,19 @@ public class TenderImportController : ControllerBase
     public async Task<IActionResult> Inspect(
         IFormFile excelFile,
         [FromForm] string? includedSheetNames,
+        [FromForm] string? columnSelections,
         CancellationToken cancellationToken)
     {
         if (excelFile == null || excelFile.Length == 0)
             return BadRequest(new { message = "請選擇有效的標單檔案" });
 
         List<string>? names;
+        List<TenderColumnSelection>? columns;
         try
         {
             names = System.Text.Json.JsonSerializer.Deserialize<List<string>>(
                 includedSheetNames ?? "null");
+            columns = TenderColumnSelection.Read(columnSelections);
         }
         catch (System.Text.Json.JsonException)
         {
@@ -40,7 +43,7 @@ public class TenderImportController : ControllerBase
             await excelFile.CopyToAsync(stream, cancellationToken);
             stream.Position = 0;
             var parser = new TenderExcelParser();
-            var rows = parser.Parse(stream, excelFile.FileName, names);
+            var rows = parser.Parse(stream, excelFile.FileName, names, columnSelections: columns);
             if (rows.Count == 0)
                 return BadRequest(new { message = "選取的工作表沒有可檢查的候選明細" });
             if (rows.Count > 5000)
