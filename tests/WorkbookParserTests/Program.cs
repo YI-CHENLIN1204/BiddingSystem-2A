@@ -114,20 +114,25 @@ using (var generic = new XLWorkbook())
 }
 
 // Generic fixtures for alternate but structurally unique multiplication expressions.
-using (var formulaWorkbook = new XLWorkbook())
 {
-    var ws = formulaWorkbook.Worksheets.Add("Formula");
-    string[] formulaHeaders = { "項次", "工項名稱", "單位", "數量", "最終數量", "單價", "複價" };
-    for (int i = 0; i < formulaHeaders.Length; i++) ws.Cell(1, i+1).Value = formulaHeaders[i];
-    for (int r = 2; r <= 3; r++)
+    (int Count, decimal? First, decimal? Second) ParseFormulaFixture(string firstFormula="ROUND(+E2*F2,0)", bool addSecondQuote=false)
     {
-        ws.Cell(r,1).Value=r-1; ws.Cell(r,2).Value="Fixture"; ws.Cell(r,3).Value="kg";
-        ws.Cell(r,4).Value=4; ws.Cell(r,5).Value=7; ws.Cell(r,6).Value=11;
-    }
-    ws.Cell(2,7).FormulaA1="ROUND(+E2*F2,0)";
-    ws.Cell(3,7).FormulaA1="SUM(D3*F3)";
-    (int Count, decimal? First, decimal? Second) ParseFormulaFixture()
-    {
+        using var formulaWorkbook = new XLWorkbook();
+        var ws = formulaWorkbook.Worksheets.Add("Formula");
+        string[] formulaHeaders = { "項次", "工項名稱", "單位", "數量", "最終數量", "單價", "複價" };
+        for (int i = 0; i < formulaHeaders.Length; i++) ws.Cell(1, i+1).Value = formulaHeaders[i];
+        for (int r = 2; r <= 3; r++)
+        {
+            ws.Cell(r,1).Value=r-1; ws.Cell(r,2).Value="Fixture"; ws.Cell(r,3).Value="kg";
+            ws.Cell(r,4).Value=4; ws.Cell(r,5).Value=7; ws.Cell(r,6).Value=11;
+        }
+        ws.Cell(2,7).FormulaA1=firstFormula;
+        ws.Cell(3,7).FormulaA1="SUM(D3*F3)";
+        if (addSecondQuote)
+        {
+            ws.Cell(1,8).Value="複價";
+            ws.Cell(2,8).FormulaA1="SUM(D2*F2)";
+        }
         using var stream = new MemoryStream();
         formulaWorkbook.SaveAs(stream);
         var parsed = new TenderExcelParser().Parse(new MemoryStream(stream.ToArray()),"formula.xlsx",new[]{ws.Name});
@@ -138,16 +143,12 @@ using (var formulaWorkbook = new XLWorkbook())
         "unique ROUND with unary plus and single-expression SUM select referenced columns");
     foreach(var unsafeFormula in new[]{"SUM(D2*F2,E2*F2)","ROUND(E2*F2+1,0)","D2*F2+E2*F2","SUM(E2*F2,0)"})
     {
-        ws.Cell(2,7).FormulaA1=unsafeFormula;
         bool formulaRejected=false;
-        try { ParseFormulaFixture(); } catch(InvalidDataException) { formulaRejected=true; }
-        Check(formulaRejected,"ambiguous or modified formula remains formulaRejected: "+unsafeFormula);
+        try { ParseFormulaFixture(unsafeFormula); } catch(InvalidDataException) { formulaRejected=true; }
+        Check(formulaRejected,"ambiguous or modified formula remains rejected: "+unsafeFormula);
     }
-    ws.Cell(2,7).FormulaA1="ROUND(+E2*F2,0)";
-    ws.Cell(1,8).Value="複價";
-    ws.Cell(2,8).FormulaA1="SUM(D2*F2)";
     bool multiple=false;
-    try { ParseFormulaFixture(); } catch(InvalidDataException) { multiple=true; }
+    try { ParseFormulaFixture(addSecondQuote:true); } catch(InvalidDataException) { multiple=true; }
     Check(multiple,"multiple valid multiplication references do not authorize selecting a quotation");
 }
 
