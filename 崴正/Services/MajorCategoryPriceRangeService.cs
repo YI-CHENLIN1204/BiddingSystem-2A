@@ -273,6 +273,8 @@ namespace 崴正.Services
 
             if (!similarityCandidates.Any())
             {
+                result.AnalysisStatus = "InsufficientData";
+                result.TrafficLight = "Gray";
                 result.StatusMessage =
                     "沒有符合條件的相似建案";
 
@@ -355,6 +357,8 @@ namespace 崴正.Services
 
             if (!amountByProject.Any())
             {
+                result.AnalysisStatus = "InsufficientData";
+                result.TrafficLight = "Gray";
                 result.StatusMessage =
                     "相似建案中沒有可用的工程大項金額資料";
 

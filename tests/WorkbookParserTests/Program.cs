@@ -24,6 +24,12 @@ if (args is ["--real-workbook-replay", var manifestPath, var replayOutput])
     return;
 }
 
+if (args is ["--range-boundary-postgres"])
+{
+    await RangeBoundaryChecks.RunAsync();
+    return;
+}
+
 if (args is ["--core-acceptance"])
 {
     await CoreAcceptance.RunAsync();
