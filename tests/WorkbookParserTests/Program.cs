@@ -113,6 +113,26 @@ using (var generic = new XLWorkbook())
     Check(invalid, "人工欄位重複必須拒絕");
 }
 
+// Legacy workbook header variant observed in real inventory; invented fixture only.
+{
+    using var legacyHeaderBook = new XLWorkbook();
+    var sheet = legacyHeaderBook.Worksheets.Add("LegacyHeader");
+    string[] legacyHeaders = { "項目", "名稱.規格", "單位", "崴正數量", "單價", "複價" };
+    for (int i = 0; i < legacyHeaders.Length; i++) sheet.Cell(1,i+1).Value=legacyHeaders[i];
+    sheet.Cell(2,1).Value=1;
+    sheet.Cell(2,2).Value="測試工項";
+    sheet.Cell(2,3).Value="kg";
+    sheet.Cell(2,4).Value=3;
+    sheet.Cell(2,5).Value=11;
+    sheet.Cell(2,6).Value=33;
+    using var legacyStream=new MemoryStream();
+    legacyHeaderBook.SaveAs(legacyStream);
+    var legacyRows=new TenderExcelParser().Parse(new MemoryStream(legacyStream.ToArray()),"legacy-converted.xlsx",new[]{sheet.Name});
+    Check(legacyRows.Count==1 && legacyRows[0].ItemName=="測試工項" &&
+        legacyRows[0].Qty==3m && legacyRows[0].UnitPrice==11m && legacyRows[0].Amount==33m,
+        "legacy period-separated name/spec header preserves quantity price amount");
+}
+
 // Generic fixtures for alternate but structurally unique multiplication expressions.
 {
     (int Count, decimal? First, decimal? Second) ParseFormulaFixture(string firstFormula="ROUND(+E2*F2,0)", bool addSecondQuote=false)

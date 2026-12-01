@@ -665,7 +665,7 @@ namespace 崴正.Services
         }
 
         private static bool IsNameHeader(string text) =>
-            text is "名稱" or "名稱規格" or "名稱‧規格" or "名稱·規格" or "名稱.規範" or
+            text is "名稱" or "名稱規格" or "名稱‧規格" or "名稱·規格" or "名稱.規格" or "名稱.規範" or
                 "名稱‧說明" or "名稱及規格" or "項目及規格" or "工程內容" or "明細" or "工項" ||
             text.Contains("項目名稱") || text.Contains("項目及說明") ||
             text.Contains("名稱與說明") || text.Contains("工項名稱") ||
