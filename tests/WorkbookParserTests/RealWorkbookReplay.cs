@@ -11,8 +11,15 @@ internal static class RealWorkbookReplay
     private sealed record Source(string Path, string Sha256, string[] SelectedSheets, TenderColumnSelection[]? ColumnSelections = null);
     private sealed record Manifest(Source[] Files);
     private sealed record RowResult(int FileIndex, string Sheet, int RowNumber, int? BeforeId, string? BeforeCode,
-        bool BeforeIdentityOnly, int? AfterId, string? AfterCode, bool AfterIdentityOnly);
+        bool BeforeIdentityOnly, int? AfterId, string? AfterCode, bool AfterIdentityOnly, bool PositiveTriple, bool AmountConsistent);
     private sealed record FileResult(int FileIndex, string Status, int Rows);
+    // An arithmetic check is an evidence-quality metric, not an accuracy label.
+    private static (bool Positive, bool Consistent) CheckAmount(decimal? qty, decimal? price, decimal? amount)
+    {
+        if (qty is not > 0 || price is not > 0 || amount is not > 0) return (false,false);
+        try { return (true, Math.Abs(qty.Value*price.Value-amount.Value)<=Math.Max(.5m,amount.Value*.000000001m)); }
+        catch (OverflowException) { return (true,false); }
+    }
     private static string Hash(Stream stream) => Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
     private static void WriteNew(string path, object value)
     {
@@ -125,9 +132,10 @@ internal static class RealWorkbookReplay
                 {
                     var a = before.Decide(row.ItemName, row.Spec, row.Unit, row.Qty, units.CanConvert);
                     var b = after.Decide(row.ItemName, row.Spec, row.Unit, row.Qty, units.CanConvert);
+                    var evidence=CheckAmount(row.Qty,row.UnitPrice,row.Amount);
                     return new RowResult(i+1, row.SheetName, row.RowNumber, a.Match?.MaterialId, a.Code,
                         SafeMaterialDictionary.IsIdentityOnly(a.Match?.Keyword), b.Match?.MaterialId, b.Code,
-                        SafeMaterialDictionary.IsIdentityOnly(b.Match?.Keyword));
+                        SafeMaterialDictionary.IsIdentityOnly(b.Match?.Keyword), evidence.Positive, evidence.Consistent);
                 }).ToArray();
                 records.AddRange(local);
                 files.Add(new FileResult(i+1, rows.Count == 0 ? "NoParsedRows" : "Parsed", rows.Count));
@@ -145,13 +153,18 @@ internal static class RealWorkbookReplay
         int changed = records.Count(x => x.BeforeId.HasValue && x.AfterId.HasValue && x.BeforeId != x.AfterId);
         int gainedIdentity = records.Count(x => !x.BeforeId.HasValue && x.AfterId.HasValue && x.AfterIdentityOnly);
         decimal? Rate(int n) => count == 0 ? null : 100m*n/count;
-        WriteNew(output, new { Baseline = "a00d062", Candidate = "expanded-embedded-core-v2", Files = files,
+        WriteNew(output, new { Baseline = "a00d062", Candidate = "expanded-embedded-core-v3", Files = files,
             Terms = terms.Length, Catalog = catalog.Length, ParsedRows = count,
             CompleteSelectedFileReplay = files.All(x => x.Status == "Parsed"),
             BeforeMatched = aCount, AfterMatched = bCount, BeforeCoverage = Rate(aCount), AfterCoverage = Rate(bCount),
             Gained = gained, Lost = lost, ChangedMaterial = changed, GainedIdentityOnly = gainedIdentity,
             BeforeNonIdentityMatches = records.Count(x => x.BeforeId.HasValue && !x.BeforeIdentityOnly),
             AfterNonIdentityMatches = records.Count(x => x.AfterId.HasValue && !x.AfterIdentityOnly),
+            PositiveTripleRows = records.Count(x=>x.PositiveTriple),
+            ArithmeticConsistentRows = records.Count(x=>x.AmountConsistent),
+            PositiveTripleBeforeMatches = records.Count(x=>x.PositiveTriple && x.BeforeId.HasValue),
+            PositiveTripleAfterMatches = records.Count(x=>x.PositiveTriple && x.AfterId.HasValue),
+            PositiveTripleAfterIdentityOnly = records.Count(x=>x.PositiveTriple && x.AfterIdentityOnly),
             Accuracy = (decimal?)null, QuantityPublicationRate = (decimal?)null, Rows = records });
         Console.WriteLine($"Parsed rows: {count}; baseline matched: {aCount}; candidate matched: {bCount}; gained identity-only: {gainedIdentity}; failed/empty files: {files.Count(x => x.Status != "Parsed")}.");
         if (files.Any(x => x.Status != "Parsed")) Environment.ExitCode = 2;
@@ -170,6 +183,12 @@ internal static class RealWorkbookReplay
             a.Decide("鋼筋 SD420 D25",null,"m3",10,Units).Match is not null ||
             b.Decide("鋼筋 SD420 D25",null,"m3",10,Units).Match is not null)
             throw new InvalidOperationException("Frozen baseline comparison contract failed.");
+        if (CheckAmount(2.5m,11m,28m)!=(true,true) ||
+            CheckAmount(2.5m,11m,29m)!=(true,false) ||
+            CheckAmount(null,11m,28m)!=(false,false) ||
+            CheckAmount(0m,11m,28m)!=(false,false))
+            throw new InvalidOperationException("amount evidence contract failed");
+        Console.WriteLine("PASS: amount evidence is separate from mapping accuracy");
         Console.WriteLine("PASS: frozen a00d062 versus current candidate comparison contract");
     }
 }

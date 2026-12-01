@@ -96,6 +96,21 @@ internal static class MaterialDictionaryChecks
             if (combined.Decide(name, null, unit, 3, CombinedUnit).Match is not null)
                 throw new InvalidOperationException("expanded generic guard: " + name);
         Console.WriteLine("PASS: expanded generic PSI, strength and rebar notation; service and unit guards retained");
+        foreach (var name in new[]{"SD-490 高拉力鋼筋材料 D22(含)以上","SD280 中拉力鋼筋材料費 #4 以下"})
+        {
+            var result=combined.Decide(name,null,"kg",3,CombinedUnit);
+            if(result.Match?.MaterialId!=51 || result.Code!="QUANTITY_REVIEW_REQUIRED" ||
+                !SafeMaterialDictionary.IsIdentityOnly(result.Match?.Keyword))
+                throw new InvalidOperationException("explicit rebar material size bound");
+        }
+        foreach(var (name,unit) in new[]{
+            ("SD-490 高拉力鋼筋材料 D22(含)以上 綁紮費","kg"),
+            ("SD-490 高拉力鋼筋材料 D22(含)以上 供料及施工","kg"),
+            ("SD-490 高拉力鋼筋材料 D22(含)以上","m3"),
+            ("SD-490 高拉力鋼筋 D22(含)以上","kg")})
+            if(combined.Decide(name,null,unit,3,CombinedUnit).Match is not null)
+                throw new InvalidOperationException("size-bound identity guard");
+        Console.WriteLine("PASS: explicit rebar material size bounds; service and physical unit guards retained");
         const string combinedName = "鋼筋 SD420 D25";
         if (new SafeMaterialDictionary([new DictionaryMaterial("鋼筋", 52, 11, true)], combinedCatalog)
                 .Decide(combinedName, null, "kg", 10, CombinedUnit).Code != "DICTIONARY_CONFLICT" ||

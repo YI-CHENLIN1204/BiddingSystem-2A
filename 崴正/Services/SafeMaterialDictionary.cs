@@ -90,6 +90,11 @@ public sealed class SafeMaterialDictionary
         @"^(?:" + ExpandedGrade + @"\s*" + RebarName + @"(?:\s*(?:\(" + ExpandedSize + @"\)|" + ExpandedSize + @"))?|" +
         RebarName + @"\s*(?:" + ExpandedGrade + @"(?:\s*(?:\(" + ExpandedSize + @"\)|" + ExpandedSize + @"))?|" +
         ExpandedSize + @"))(?:\s*材料(?:費)?)?$");
+    // Explicit material-only size bounds in a combined name/spec field.
+    // Identity only; the stated size is not a verified material quantity.
+    private static readonly Regex MaterialRebarSizeBound = new(
+        @"^" + ExpandedGrade + @"\s*" + RebarName +
+        @"\s*材料(?:費)?\s*(?:D\s*[0-9]{1,2}|#[0-9]{1,2})(?:\s*\(含\))?\s*(?:以上|以下)$");
     private static readonly Regex EmbeddedStructuralSteel = new(
         @"^結構鋼骨\s*(?:SN(?:400|490)[BC]?|SS400|SM(?:400|490)[ABC]?)(?:\s*材料(?:費)?)?$");
 
@@ -103,7 +108,7 @@ public sealed class SafeMaterialDictionary
             TwoAScopePolicy.ExcludesMaterialQuantity(n, specification) ||
             CoreVeto.IsMatch(n))
             return null;
-        if (EmbeddedRebar.IsMatch(n) || ExpandedRebar.IsMatch(n)) return "鋼筋";
+        if (EmbeddedRebar.IsMatch(n) || ExpandedRebar.IsMatch(n) || MaterialRebarSizeBound.IsMatch(n)) return "鋼筋";
         if (EmbeddedConcrete.IsMatch(n) || ExpandedConcrete.IsMatch(n)) return "混凝土";
         if (EmbeddedStructuralSteel.IsMatch(n)) return "結構鋼骨";
         return null;
