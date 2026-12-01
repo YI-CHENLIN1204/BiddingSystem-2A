@@ -113,6 +113,44 @@ using (var generic = new XLWorkbook())
     Check(invalid, "人工欄位重複必須拒絕");
 }
 
+// Generic fixtures for alternate but structurally unique multiplication expressions.
+using (var formulaWorkbook = new XLWorkbook())
+{
+    var ws = formulaWorkbook.Worksheets.Add("Formula");
+    string[] headers = { "項次", "工項名稱", "單位", "數量", "最終數量", "單價", "複價" };
+    for (int i = 0; i < headers.Length; i++) ws.Cell(1, i+1).Value = headers[i];
+    for (int r = 2; r <= 3; r++)
+    {
+        ws.Cell(r,1).Value=r-1; ws.Cell(r,2).Value="Fixture"; ws.Cell(r,3).Value="kg";
+        ws.Cell(r,4).Value=4; ws.Cell(r,5).Value=7; ws.Cell(r,6).Value=11;
+    }
+    ws.Cell(2,7).FormulaA1="ROUND(+E2*F2,0)";
+    ws.Cell(3,7).FormulaA1="SUM(D3*F3)";
+    (int Count, decimal? First, decimal? Second) ParseFormulaFixture()
+    {
+        using var stream = new MemoryStream();
+        formulaWorkbook.SaveAs(stream);
+        var parsed = new TenderExcelParser().Parse(new MemoryStream(stream.ToArray()),"formula.xlsx",new[]{ws.Name});
+        return (parsed.Count,parsed.FirstOrDefault()?.Qty,parsed.Skip(1).FirstOrDefault()?.Qty);
+    }
+    var rows=ParseFormulaFixture();
+    Check(rows.Count==2 && rows.First==7m && rows.Second==4m,
+        "unique ROUND with unary plus and single-expression SUM select referenced columns");
+    foreach(var unsafeFormula in new[]{"SUM(D2*F2,E2*F2)","ROUND(E2*F2+1,0)","D2*F2+E2*F2","SUM(E2*F2,0)"})
+    {
+        ws.Cell(2,7).FormulaA1=unsafeFormula;
+        bool rejected=false;
+        try { ParseFormulaFixture(); } catch(InvalidDataException) { rejected=true; }
+        Check(rejected,"ambiguous or modified formula remains rejected: "+unsafeFormula);
+    }
+    ws.Cell(2,7).FormulaA1="ROUND(+E2*F2,0)";
+    ws.Cell(1,8).Value="複價";
+    ws.Cell(2,8).FormulaA1="SUM(D2*F2)";
+    bool multiple=false;
+    try { ParseFormulaFixture(); } catch(InvalidDataException) { multiple=true; }
+    Check(multiple,"multiple valid multiplication references do not authorize selecting a quotation");
+}
+
 // Combined-column parsing: auto detection may expose the same text as both fields;
 // manual selection can leave Spec empty. Neither path invents a specification.
 using (var combinedWorkbook = new XLWorkbook())

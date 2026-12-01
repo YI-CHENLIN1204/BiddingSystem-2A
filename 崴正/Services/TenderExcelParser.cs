@@ -251,9 +251,13 @@ namespace 崴正.Services
                             var formula = ws.Cell(row, ac + 1).FormulaA1.Replace("$", "").Replace(" ", "").TrimStart('=');
                             var q = ws.Cell(row, qc + 1).Address.ToString().Replace("$", "");
                             var p = ws.Cell(row, pc + 1).Address.ToString().Replace("$", "");
-                            // Only a simple ROUND(product, integer) wrapper is equivalent to a direct product.
+                            // Recognize one product only: direct, ROUND(product, integer), or SUM(product).
+                            // A leading unary plus does not alter the referenced quantity/price pair.
                             var rounded = Regex.Match(formula, @"^ROUND\(([^(),]+),[0-9]+\)$", RegexOptions.IgnoreCase);
+                            var summed = Regex.Match(formula, @"^SUM\(([^(),]+)\)$", RegexOptions.IgnoreCase);
                             if (rounded.Success) formula = rounded.Groups[1].Value;
+                            else if (summed.Success) formula = summed.Groups[1].Value;
+                            if (formula.StartsWith('+')) formula = formula[1..];
                             if (formula.Equals(q + "*" + p, StringComparison.OrdinalIgnoreCase) ||
                                 formula.Equals(p + "*" + q, StringComparison.OrdinalIgnoreCase))
                                 matches.Add((qc, pc, ac));
