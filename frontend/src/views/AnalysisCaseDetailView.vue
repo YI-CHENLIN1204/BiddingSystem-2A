@@ -226,6 +226,8 @@ const scopeReviewRows = computed(() =>
   (quantityScope.value?.items ?? []).filter(item => item.status !== 'Included'),
 )
 const runs = ref<RunSummary[]>([])
+const orderedRuns = computed(() => [...runs.value].sort((a, b) => a.analysisRunId - b.analysisRunId))
+const displayedRuns = computed(() => orderedRuns.value.map((run, index) => ({ ...run, caseRunNo: index + 1 })).reverse())
 const selectedVersionId = ref<number | null>(null)
 const loading = ref(false)
 const versionLoading = ref(false)
@@ -527,7 +529,7 @@ async function runQuantity() {
     )
     extraResults.value = await estimateAdditionalQuantities(version)
     tab.value = 'analysis'
-    message.value = `數量異常分析完成，已保存 Run #${quantityResult.value.analysisRunId}。`
+    message.value = `數量異常分析完成，已保存本次偵錯。`
     runs.value = await api<RunSummary[]>(`/analysis-cases/${caseId}/runs`)
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : '數量異常分析失敗'
@@ -580,7 +582,7 @@ async function viewRun(run: RunSummary) {
     }
 
     tab.value = 'analysis'
-    message.value = `已開啟歷史偵錯 Run #${saved.analysisRunId}（V${saved.versionNo}）。`
+    message.value = `已開啟第 ${orderedRuns.value.findIndex(x => x.analysisRunId === saved.analysisRunId) + 1} 次偵錯（V${saved.versionNo}）。`
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : '無法讀取歷史偵錯結果'
   }
@@ -914,10 +916,10 @@ onMounted(loadCase)
         <div v-if="!runs.length" class="empty-state">這個案件尚未執行過偵錯。</div>
         <div v-else class="table-wrap">
           <table>
-            <thead><tr><th>Run</th><th>版本</th><th>分析類型</th><th>狀態</th><th>執行時間</th><th>操作</th></tr></thead>
+            <thead><tr><th>案件內次序</th><th>版本</th><th>分析類型</th><th>狀態</th><th>執行時間</th><th>操作</th></tr></thead>
             <tbody>
-              <tr v-for="run in runs" :key="run.analysisRunId">
-                <td>#{{ run.analysisRunId }}</td>
+              <tr v-for="run in displayedRuns" :key="run.analysisRunId">
+                <td>第 {{ run.caseRunNo }} 次</td>
                 <td>V{{ run.versionNo }}</td>
                 <td>{{ run.runType === 'Quantity' ? '數量偵錯' : run.runType.replace('MajorPrice:', '大項估算／價格：') }}</td>
                 <td>{{ run.status }}</td>

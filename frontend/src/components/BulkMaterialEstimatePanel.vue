@@ -32,6 +32,10 @@ const result = ref<Estimate | null>(null)
 const loading = ref(false)
 const optionsError = ref('')
 const error = ref('')
+const availableProfiles = computed(() => profiles.value.filter(p => p.structures.includes(props.target.structureType)))
+watch(availableProfiles, list => {
+  if (!list.some(p => p.key === profileKey.value)) profileKey.value = list[0]?.key ?? ''
+}, { immediate: true })
 const selected = computed(() => profiles.value.find(x => x.key === profileKey.value))
 const structureSupported = computed(() => selected.value?.structures.includes(props.target.structureType) ?? false)
 let generation = 0
@@ -78,7 +82,8 @@ function number(value: number | null, digits = 4) { return value == null ? '—'
       <form v-else @submit.prevent="estimate">
         <div class="bulk-fields">
           <label class="field"><span>大宗工項</span><select v-model="profileKey" aria-label="大宗工項">
-            <option v-for="p in profiles" :key="p.key" :value="p.key">{{ p.name }}</option>
+            <option v-if="!availableProfiles.length" value="">請先選擇適用結構</option>
+            <option v-for="p in availableProfiles" :key="p.key" :value="p.key">{{ p.name }}</option>
           </select></label>
           <label class="field"><span>已對應標準材料（逐一估算，不自動合併）</span>
             <select v-model="materialId" aria-label="大宗標準材料" required>

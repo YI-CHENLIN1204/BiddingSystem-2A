@@ -172,7 +172,7 @@ function typeName(type: CandidateType) {
         <button type="button" class="btn btn-sm btn-outline-primary"
           :disabled="!sheets.some(sheet => sheet.itemCount > 0)"
           @click="selectRecognized">
-          勾選已辨識明細
+          勾選已辨識明細（選填）
         </button>
         <span class="small text-muted">
           0 筆表示解析器未辨識出有效明細，不代表工作表一定為空。可手動勾選並進行唯讀檢查。
@@ -201,7 +201,7 @@ function typeName(type: CandidateType) {
       <div v-if="unrecognizedSelected.length" class="alert alert-warning py-2 mb-0">
         已選取 {{ unrecognizedSelected.length }} 張目前辨識為 0 筆的工作表：
         {{ unrecognizedSelected.join('、') }}。建議先按「檢查選取工作表的全部候選明細」。
-        若仍是 0 筆，代表需要改善解析器或核對原始表格，不應直接回寫歷史資料。
+        若仍是 0 筆，請核對表頭與量價欄位；選取工作表不受候選筆數限制。
       </div>
       <div class="d-flex gap-2 align-items-center flex-wrap mt-2">
         <button type="button" class="btn btn-sm btn-outline-primary"

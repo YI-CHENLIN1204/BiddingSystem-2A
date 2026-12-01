@@ -83,12 +83,7 @@ namespace 崴正.Services
                     continue;
 
                 
-                // 跳過總表，因為總表通常是分類彙總，不是實際明細
-                if (ws.Name.Contains("總表"))
-                {
-                    continue;
-                }
-
+                // 使用者明確選擇的工作表依欄位及明細內容解析，不依名稱排除。
                 string currentCategory1 = "";
                 string currentCategory2 = "";
                 string currentCategory3 = "";
@@ -111,6 +106,9 @@ namespace 崴正.Services
                 int explicitMajorCategoryCol = -1; // 來源表中的逐列工程大項/工種分類
                 int noteCol = -1;
                 bool headerDetected = false;
+                var quantityColumns = new List<int>();
+                var priceColumns = new List<int>();
+                var amountColumns = new List<int>();
 
                 for (int row = 1; row <= lastRow; row++)
                 {
@@ -152,6 +150,9 @@ namespace 崴正.Services
                             ref amountCol
                         );
 
+                        quantityColumns = Enumerable.Range(0, values.Count).Where(i => IsQuantityHeader(NormalizeText(values[i]))).ToList();
+                        priceColumns = Enumerable.Range(0, values.Count).Where(i => IsUnitPriceHeader(NormalizeText(values[i]))).ToList();
+                        amountColumns = Enumerable.Range(0, values.Count).Where(i => IsAmountHeader(NormalizeText(values[i]))).ToList();
                         continue;
                     }
 
@@ -211,9 +212,32 @@ namespace 崴正.Services
                     decimal? amount = null;
 
                     // 優先依照辨識到的欄位位置抓數量、單價、複價
-                    qty = TryGetDecimal(values, qtyCol);
-                    price = TryGetDecimal(values, priceCol);
-                    amount = TryGetDecimal(values, amountCol);
+                    // 多欄位只接受明確的同列乘法引用；不以左欄、右欄或乘積巧合猜測。
+                    var rowQtyCol = qtyCol;
+                    var rowPriceCol = priceCol;
+                    var rowAmountCol = amountCol;
+                    if (quantityColumns.Count > 1 || priceColumns.Count > 1 || amountColumns.Count > 1)
+                    {
+                        var matches = new List<(int Qty, int Price, int Amount)>();
+                        foreach (var ac in amountColumns)
+                        foreach (var qc in quantityColumns)
+                        foreach (var pc in priceColumns)
+                        {
+                            var formula = ws.Cell(row, ac + 1).FormulaA1.Replace("$", "").Replace(" ", "").TrimStart('=');
+                            var q = ws.Cell(row, qc + 1).Address.ToString();
+                            var p = ws.Cell(row, pc + 1).Address.ToString();
+                            if (formula.Equals(q + "*" + p, StringComparison.OrdinalIgnoreCase) ||
+                                formula.Equals(p + "*" + q, StringComparison.OrdinalIgnoreCase))
+                                matches.Add((qc, pc, ac));
+                        }
+                        if (matches.Count == 1)
+                            (rowQtyCol, rowPriceCol, rowAmountCol) = matches[0];
+                        else if (quantityColumns.Concat(priceColumns).Concat(amountColumns).Any(i => TryGetDecimal(values, i).HasValue))
+                            throw new InvalidDataException($"工作表「{ws.Name}」第 {row} 列有多個量價欄且無唯一複價公式，請確認最終量價欄後另存單一量價版本。");
+                    }
+                    qty = TryGetDecimal(values, rowQtyCol);
+                    price = TryGetDecimal(values, rowPriceCol);
+                    amount = TryGetDecimal(values, rowAmountCol);
 
                     // 不再猜測「最後三個數字」。右側欄位可能是其他廠商報價。
                     if (!headerDetected || (qtyCol < 0 && priceCol < 0 && amountCol < 0))
@@ -602,15 +626,21 @@ namespace 崴正.Services
         private static bool IsHeaderRow(List<string> values)
         {
             var cells = values.Select(NormalizeText).ToList();
-            bool hasName = cells.Any(x => x.Contains("項目名稱") || x.Contains("項目及說明")
-                || x.Contains("名稱與說明") || x.Contains("工項名稱") || x.Contains("工作項目")
-                || x.Contains("工程項目") || x.Contains("品名") || x.Contains("工料名稱"));
+            bool hasName = cells.Any(IsNameHeader);
             bool hasQty = cells.Any(IsQuantityHeader);
             bool hasUnit = cells.Any(x => x == "單位" || x == "計量單位");
             bool hasPrice = cells.Any(x => IsUnitPriceHeader(x) || IsAmountHeader(x));
-            bool hasCode = cells.Any(x => x == "項次" || x == "編號" || x == "序號");
+            bool hasCode = cells.Any(x => x == "項次" || x == "項目" || x == "編號" || x == "序號");
             return hasName && (hasQty || hasPrice) && (hasUnit || hasCode || (hasQty && hasPrice));
         }
+
+        private static bool IsNameHeader(string text) =>
+            text is "名稱" or "名稱規格" or "名稱‧規格" or "名稱·規格" or "名稱.規範" or
+                "名稱‧說明" or "名稱及規格" or "項目及規格" or "工程內容" or "明細" or "工項" ||
+            text.Contains("項目名稱") || text.Contains("項目及說明") ||
+            text.Contains("名稱與說明") || text.Contains("工項名稱") ||
+            text.Contains("工作項目") || text.Contains("工程項目") ||
+            text.Contains("品名") || text.Contains("工料名稱");
 
         private static bool IsQuoteHeader(string text) =>
             text.Contains("廠商") || text.Contains("詢價") ||
@@ -622,13 +652,13 @@ namespace 崴正.Services
                 text == "數量" || text == "工程數量" ||
                 text == "自估數量" || text == "原數量" ||
                 text == "合約數量" || text == "決標數量" ||
-                text == "核定數量" || text == "計價數量");
+                text == "核定數量" || text == "計價數量" || text == "崴正數量" || text == "崴正" || text == "成本數量" || text == "最終數量");
 
         private static bool IsUnitPriceHeader(string text) =>
             !IsQuoteHeader(text) && (
                 text == "單價" || text == "自估單價" ||
                 text == "決標單價" || text == "合約單價" ||
-                text == "核定單價" || text == "單價(元)" ||
+                text == "核定單價" || text == "最終單價" || text == "成本單價" || text == "工程單價" || text == "單價(元)" ||
                 text == "單價（元）");
 
         private static bool IsAmountHeader(string text) =>
@@ -636,7 +666,7 @@ namespace 崴正.Services
                 text == "複價" || text == "自估複價" ||
                 text == "決標複價" || text == "合約複價" ||
                 text == "金額" || text == "總價" ||
-                text == "工程金額");
+                text == "工程金額" || text == "複價(元)" || text == "最終複價" || text == "核定複價" || text == "成本複價");
 
         private static void DetectColumns(
             List<string> values,
@@ -662,9 +692,7 @@ namespace 崴正.Services
                 if (string.IsNullOrWhiteSpace(text)) continue;
                 if (itemCodeCol < 0 && (text == "項次" || text == "項目" || text == "編號" || text == "序號"))
                     itemCodeCol = i;
-                if (itemNameCol < 0 && (text.Contains("名稱與說明") || text.Contains("項目及說明") ||
-                    text.Contains("品名") || text.Contains("工項名稱") || text.Contains("項目名稱") ||
-                    text.Contains("工作項目") || text.Contains("工程項目") || text.Contains("工料名稱") || text == "名稱"))
+                if (itemNameCol < 0 && IsNameHeader(text))
                     itemNameCol = i;
                 if (specCol < 0 && (text.Contains("規格") || text.Contains("工料編號") || text.Contains("材料編號")))
                     specCol = i;
@@ -757,7 +785,7 @@ namespace 崴正.Services
             if (string.IsNullOrWhiteSpace(text))
                 return string.Empty;
 
-            return text
+            return text.Normalize(NormalizationForm.FormKC)
                 .Replace(" ", "")
                 .Replace("　", "")
                 .Replace("\r", "")
