@@ -117,8 +117,8 @@ using (var generic = new XLWorkbook())
 using (var formulaWorkbook = new XLWorkbook())
 {
     var ws = formulaWorkbook.Worksheets.Add("Formula");
-    string[] headers = { "項次", "工項名稱", "單位", "數量", "最終數量", "單價", "複價" };
-    for (int i = 0; i < headers.Length; i++) ws.Cell(1, i+1).Value = headers[i];
+    string[] formulaHeaders = { "項次", "工項名稱", "單位", "數量", "最終數量", "單價", "複價" };
+    for (int i = 0; i < formulaHeaders.Length; i++) ws.Cell(1, i+1).Value = formulaHeaders[i];
     for (int r = 2; r <= 3; r++)
     {
         ws.Cell(r,1).Value=r-1; ws.Cell(r,2).Value="Fixture"; ws.Cell(r,3).Value="kg";
@@ -139,9 +139,9 @@ using (var formulaWorkbook = new XLWorkbook())
     foreach(var unsafeFormula in new[]{"SUM(D2*F2,E2*F2)","ROUND(E2*F2+1,0)","D2*F2+E2*F2","SUM(E2*F2,0)"})
     {
         ws.Cell(2,7).FormulaA1=unsafeFormula;
-        bool rejected=false;
-        try { ParseFormulaFixture(); } catch(InvalidDataException) { rejected=true; }
-        Check(rejected,"ambiguous or modified formula remains rejected: "+unsafeFormula);
+        bool formulaRejected=false;
+        try { ParseFormulaFixture(); } catch(InvalidDataException) { formulaRejected=true; }
+        Check(formulaRejected,"ambiguous or modified formula remains formulaRejected: "+unsafeFormula);
     }
     ws.Cell(2,7).FormulaA1="ROUND(+E2*F2,0)";
     ws.Cell(1,8).Value="複價";
