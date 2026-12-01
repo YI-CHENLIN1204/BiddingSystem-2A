@@ -38,7 +38,7 @@ namespace 崴正.Services
                         Parse(
                             convertedStream,
                             convertedFileName,
-                            includedSheetNames
+                            includedSheetNames, maxScanCells
                         );
 
                     // 保留使用者真正上傳的原始檔名
@@ -171,6 +171,7 @@ namespace 崴正.Services
                         continue;
                     }
 
+                    col1 = NormalizeText(col1).TrimEnd('、', '.', ':');
                     // 大分類：壹、貳、參...
                     if (Regex.IsMatch(col1, @"^[壹貳參肆伍陸柒捌玖拾]+$") && !string.IsNullOrWhiteSpace(col2))
                     {
@@ -183,7 +184,7 @@ namespace 崴正.Services
                     }
 
                     // 中分類：一、二、三 或 一.
-                    if (Regex.IsMatch(col1, @"^[一二三四五六七八九十]+\.?$") && !string.IsNullOrWhiteSpace(col2))
+                    if (Regex.IsMatch(col1, @"^\(?[一二三四五六七八九十]+\)?$") && !string.IsNullOrWhiteSpace(col2))
                     {
                        
 
@@ -212,6 +213,8 @@ namespace 崴正.Services
                     decimal? amount = null;
 
                     // 優先依照辨識到的欄位位置抓數量、單價、複價
+                    if (!headerDetected || string.IsNullOrWhiteSpace(col2) || string.IsNullOrWhiteSpace(GetCell(values, unitCol)))
+                        continue;
                     // 多欄位只接受明確的同列乘法引用；不以左欄、右欄或乘積巧合猜測。
                     var rowQtyCol = qtyCol;
                     var rowPriceCol = priceCol;
@@ -224,8 +227,11 @@ namespace 崴正.Services
                         foreach (var pc in priceColumns)
                         {
                             var formula = ws.Cell(row, ac + 1).FormulaA1.Replace("$", "").Replace(" ", "").TrimStart('=');
-                            var q = ws.Cell(row, qc + 1).Address.ToString();
-                            var p = ws.Cell(row, pc + 1).Address.ToString();
+                            var q = ws.Cell(row, qc + 1).Address.ToString().Replace("$", "");
+                            var p = ws.Cell(row, pc + 1).Address.ToString().Replace("$", "");
+                            // Only a simple ROUND(product, integer) wrapper is equivalent to a direct product.
+                            var rounded = Regex.Match(formula, @"^ROUND\(([^(),]+),[0-9]+\)$", RegexOptions.IgnoreCase);
+                            if (rounded.Success) formula = rounded.Groups[1].Value;
                             if (formula.Equals(q + "*" + p, StringComparison.OrdinalIgnoreCase) ||
                                 formula.Equals(p + "*" + q, StringComparison.OrdinalIgnoreCase))
                                 matches.Add((qc, pc, ac));
@@ -257,10 +263,8 @@ namespace 崴正.Services
                     if (!qty.HasValue && !price.HasValue && !amount.HasValue)
                         continue;
 
-                    // 只有「沒有數量、沒有單價、沒有複價」的列，才可能是分類列或說明列。
-                    // 如果有任何數量或金額資訊，就保留進結果表，交給 Controller 判斷。
-                    if (qty == null && price == null && amount == null &&
-                        IsSummaryOrCategoryRow(itemName, spec, unit, values))
+                    // Known summary headings with a lump-sum unit are not detail rows.
+                    if (NormalizeText(unit) == "式" && IsSummaryOrCategoryRow(itemName, spec, unit, values))
                     {
                         continue;
                     }
