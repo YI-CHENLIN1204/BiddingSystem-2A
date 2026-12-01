@@ -79,6 +79,18 @@ internal static class MetricUnitPostgresChecks
             Check(allUnits.CanConvert("臺",registered["台"].UnitId),"台/臺 same registered unit");
             foreach(var label in new[]{"M M2","m m3","式m","M2/座","才","尺","建坪","頓","%","株 棵"})
                 Check(!allUnits.ConvertQuantityToBaseUnit(1,label).Success,"ambiguous composite remains pending: "+label);
+            var postSql=File.ReadAllText(Path.Combine(Path.GetDirectoryName(allUnitsMigrationPath)!, "20261201_mm_after_safe_backend.sql"));
+            db.Database.ExecuteSqlRaw(postSql); db.Database.ExecuteSqlRaw(postSql);
+            var millimetres=new UnitConversionService(db);
+            foreach(var (unit,id,factor) in new (string,int,decimal)[] {
+                ("mm",metre.UnitId,.001m),("毫米",metre.UnitId,.001m),("公厘",metre.UnitId,.001m),("㎜",metre.UnitId,.001m),
+                ("mm2",square.UnitId,.000001m),("平方公厘",square.UnitId,.000001m),("mm3",m3.UnitId,.000000001m),("立方毫米",m3.UnitId,.000000001m)
+            })
+            {
+                Check(millimetres.TryGetConversionFactor(unit,id,out var factorFound,out _) && factorFound==factor,"millimetric dimension: "+unit);
+            }
+            foreach(var unit in new[]{"m m","M M2","m m3"})
+                Check(!millimetres.ConvertQuantityToBaseUnit(1,unit).Success,"whitespace collision rejected: "+unit);
             t=db.UnitMasters.Single(x=>x.UnitName=="t");
         }
         t.ToBaseFactor=1; db.SaveChanges();
