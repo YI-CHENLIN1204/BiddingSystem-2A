@@ -641,10 +641,18 @@ function bulkUsagePerArea(item: ExtraResult) {
   return area && item.observed ? item.observed.quantity / area : null
 }
 
-const visibleQuantityItems = computed(() => (quantityResult.value?.result.items ?? [])
-  .filter(item => item.range?.lowerQuantity != null && item.range.medianQuantity != null && item.range.upperQuantity != null))
-const visiblePrices = computed(() => (priceResult.value ? [priceResult.value] : additionalPrices.value)
-  .filter(({ result }) => result.lowerPricePerPing != null && result.medianPricePerPing != null && result.upperPricePerPing != null))
+function hasQuantityRange(item: QuantityAnalysisItem) {
+  return item.range?.lowerQuantity != null && item.range.medianQuantity != null && item.range.upperQuantity != null
+}
+function hasPriceRange(item: PriceRunResponse) {
+  const result = item.result
+  return result.lowerPricePerPing != null && result.medianPricePerPing != null && result.upperPricePerPing != null
+}
+const visibleQuantityItems = computed(() => (quantityResult.value?.result.items ?? []).filter(hasQuantityRange))
+const unavailableQuantityItems = computed(() => (quantityResult.value?.result.items ?? []).filter(item => !hasQuantityRange(item)))
+const allPrices = computed(() => priceResult.value ? [priceResult.value] : additionalPrices.value)
+const visiblePrices = computed(() => allPrices.value.filter(hasPriceRange))
+const unavailablePrices = computed(() => allPrices.value.filter(item => !hasPriceRange(item)))
 
 onMounted(loadCase)
 </script>
@@ -776,9 +784,33 @@ onMounted(loadCase)
       </section>
 
       <section v-else-if="tab === 'analysis'" class="card">
-        <div v-if="!visibleQuantityItems.length && !visiblePrices.length && !extraResults.length" class="empty-state">
+        <div v-if="!visibleQuantityItems.length && !unavailableQuantityItems.length && !visiblePrices.length && !unavailablePrices.length && !extraResults.length" class="empty-state">
           {{ quantityResult || priceResult || additionalPrices.length ? '這次分析沒有可顯示的估算結果。' : '目前沒有可顯示的分析結果。' }}
         </div>
+
+        <section v-if="unavailableQuantityItems.length || unavailablePrices.length" class="card-body" data-testid="unavailable-analysis">
+          <h3 class="h6 mb-2">未產生估算區間的項目</h3>
+          <p class="text-muted small">以下項目沒有足夠資料或不適用，未列入估算表，不作偏高／偏低判定。</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>工程大項／偵錯細項</th><th>有效參考案</th><th>狀態</th><th>原因</th></tr></thead>
+              <tbody>
+                <tr v-for="item in unavailableQuantityItems" :key="'unavailable-quantity-' + item.majorCategoryName + '-' + item.detectionCategoryName">
+                  <td>{{ item.majorCategoryName }}／{{ item.detectionCategoryName }}</td>
+                  <td>{{ item.range?.referenceProjectCount ?? '-' }}</td>
+                  <td><span class="traffic gray"></span> {{ statusLabel(item.analysisStatus) || '資料不足' }}</td>
+                  <td>{{ item.message || item.range?.statusMessage || '沒有可用估算區間。' }}</td>
+                </tr>
+                <tr v-for="item in unavailablePrices" :key="'unavailable-price-' + item.analysisRunId">
+                  <td>{{ item.result.majorCategory }}／價格</td>
+                  <td>{{ item.result.referenceProjectCount ?? '-' }}</td>
+                  <td><span class="traffic gray"></span> {{ statusLabel(item.result.analysisStatus) || '資料不足' }}</td>
+                  <td>{{ item.result.statusMessage || '沒有可用估算區間。' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
 
         <template v-if="quantityResult && (visibleQuantityItems.length || extraResults.length)">
           <div class="card-header">
