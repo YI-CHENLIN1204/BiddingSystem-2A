@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import ProjectFields from '../components/ProjectFields.vue'
-import MaterialCapabilityPanel from '../components/MaterialCapabilityPanel.vue'
 import BulkMaterialEstimatePanel from '../components/BulkMaterialEstimatePanel.vue'
 import { useSystemOptions } from '../composables/useSystemOptions'
 import { api } from '../services/api'
@@ -121,18 +120,18 @@ function formatNumber(value: number | null | undefined, digits = 2) {
 function formatMonth(value?: string | null) {
   return value ? value.slice(0, 7) : '—'
 }
-const analysisMode = ref<'price' | 'bulk' | 'spec'>('price')
+const analysisMode = ref<'price' | 'bulk'>('price')
 </script>
 
 <template>
   <div class="page-stack structural-estimation">
-    <div class="page-intro"><div><h2>工程與材料估算</h2><p>依歷史建案或產品規格估算，不建立案件或寫入歷史。</p></div></div>
+    <div class="page-intro"><div><h2>工程與材料估算</h2><p>依歷史建案估算，不建立案件或寫入歷史。</p></div></div>
     <div class="estimate-modes" role="group" aria-label="估算類型">
-      <button v-for="mode in [{ key: 'price', label: '結構體工程價格' }, { key: 'bulk', label: '大宗工項數量' }, { key: 'spec', label: '產品規格試算' }] as const" :key="mode.key"
+      <button v-for="mode in [{ key: 'price', label: '結構體工程價格' }, { key: 'bulk', label: '大宗工項數量' }] as const" :key="mode.key"
         type="button" :class="{ active: analysisMode === mode.key }" :aria-pressed="analysisMode === mode.key" @click="analysisMode = mode.key">{{ mode.label }}</button>
     </div>
-    <div v-if="(analysisMode !== 'spec' && optionsError) || (analysisMode === 'price' && error)" class="notice error">{{ (analysisMode !== 'spec' && optionsError) || error }}</div>
-    <section class="card estimate-form" v-if="analysisMode !== 'spec'">
+    <div v-if="optionsError || (analysisMode === 'price' && error)" class="notice error">{{ optionsError || error }}</div>
+    <section class="card estimate-form">
       <div class="card-header"><h3>建案條件</h3></div>
       <div class="card-body">
         <ProjectFields
@@ -157,10 +156,6 @@ const analysisMode = ref<'price' | 'bulk' | 'spec'>('price')
     <section v-if="analysisMode === 'bulk'" class="card">
       <div class="card-header"><h3>大宗工項數量（鋼骨、模板、土方）</h3></div>
       <BulkMaterialEstimatePanel :target="bulkTarget" />
-    </section>
-    <section v-if="analysisMode === 'spec'" class="card">
-      <div class="card-header"><h3>產品規格試算（養護劑、脫模劑）</h3></div>
-      <MaterialCapabilityPanel />
     </section>
 
     <section v-if="analysisMode === 'price' && result" class="card result-card">
