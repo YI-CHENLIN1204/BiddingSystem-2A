@@ -1,3 +1,8 @@
+## 2026-12-01 — 獨立鋼筋與混凝土估算入口候選
+
+- 17ab7aab7fd1c25259d49d8c7786c0fa17ef13f4（deploy/docker-split-20261201）：frontend/src/views/EstimationView.vue 增加「鋼筋與混凝土數量」頁籤。已核對 DetectionCategoryController、DetectionCategoryService、DetectionCategoryRangeService、TwoAQuantityAnalysisService；前端 GET /api/detection-category 找出結構體工程下唯一啟用的鋼筋及混凝土類別，分別 POST /api/detection-category/{id}/range，沿用待偵錯數量分析所呼叫的同一個區間服務，不建立假標單、不新增Run、不寫入歷史。顯示上下界、中位、單位、有效參考、來源案及合成標記提醒；條件變更清除舊結果並忽略過期回應。缺類別/樣本不足/請求失敗明示，不偽造估算。
+- 未修改演算法或後端資料庫，未部署，尚未執行前端建置/實際API驗收。人工欄位指定、真實標單重播及解析回歸尚未完成。正式仍020a40c，未操作9974。下一步補匯入備援並集中驗收；若複雜欄位無法確認，維持拒絕回寫，不用猜測替代。
+
 ## 2026-12-01 — 展示修正候選第二批（未建置、未部署）
 
 - ad9b0775f71def98c89184b44ada564e26a7523f：TenderImportController 預覽逐張工作表隔離解析錯誤，名稱清單不因單張歧義消失；每張預覽250000掃描格上限，總表僅提醒。現仍可能因重複開啟大型工作簿造成耗時。
