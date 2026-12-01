@@ -24,8 +24,14 @@ internal static class RealWorkbookReplay
     public static void Inventory(string directory, string output)
     {
         var parser = new TenderExcelParser();
-        var files = Directory.EnumerateFiles(directory).Where(p =>
-            Path.GetExtension(p).ToLowerInvariant() is ".xlsx" or ".xls").OrderBy(p => p, StringComparer.Ordinal).ToArray();
+        // The real workbook bundle has residential/factory subdirectories.
+        // Ignore symlinks/reparse points and Excel temporary lock files.
+        var files = Directory.EnumerateFiles(directory, "*", new EnumerationOptions {
+            RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint,
+            IgnoreInaccessible = false
+        }).Where(p => !Path.GetFileName(p).StartsWith("~$", StringComparison.Ordinal) &&
+            Path.GetExtension(p).ToLowerInvariant() is ".xlsx" or ".xls")
+            .OrderBy(p => p, StringComparer.Ordinal).ToArray();
         if (files.Length == 0) throw new InvalidDataException("No Excel files found.");
         var result = new List<object>();
         for (int i = 0; i < files.Length; i++)
@@ -36,8 +42,25 @@ internal static class RealWorkbookReplay
                 var sha = Hash(source);
                 source.Position = 0;
                 var sheets = parser.GetSheetNames(source, files[i]);
+                // Probe each worksheet independently so one ambiguous sheet does not
+                // hide the usable ones. This is inventory, not a final-sheet decision.
+                var probes = new List<object>();
+                foreach (var sheet in sheets)
+                {
+                    try
+                    {
+                        using var probeStream = File.OpenRead(files[i]);
+                        var rows = parser.Parse(probeStream, files[i], new[] { sheet }, maxScanCells: 5_000_000);
+                        probes.Add(new { Sheet = sheet, Rows = rows.Count,
+                            Status = rows.Count > 0 ? "ParsedCandidate" : "NoParsedRows" });
+                    }
+                    catch (Exception e) when (e is InvalidDataException or IOException or ArgumentException)
+                    {
+                        probes.Add(new { Sheet = sheet, Rows = 0, Status = "NeedsColumnReview", ErrorType = e.GetType().Name });
+                    }
+                }
                 result.Add(new { Path = Path.GetFullPath(files[i]), Sha256 = sha, AvailableSheets = sheets,
-                    SelectedSheets = Array.Empty<string>(), Status = "NeedsSelection" });
+                    SheetProbes = probes, SelectedSheets = Array.Empty<string>(), Status = "NeedsSelection" });
             }
             catch (Exception e)
             {
