@@ -1,3 +1,8 @@
+## 2026-12-02 — 合欄規格 token 辨識與非發布性材料/施工證據
+
+- b7254df run46692843584 三Job SUCCESS。重掃原始26檔129 sheets，重現19874候選、3382完整正值三欄、3373乘積一致。136核心材料關鍵詞列之Python近似比較：原23 identity-only（混凝土17鋼筋6），token語法新增2混凝土，25/136=18.38%；額外74非發布性review evidence（混凝土43鋼筋31），69涉及施工/計量口徑待確認、5其他材料範圍待確認；合計99/136=72.79%為身份+待覆核證據涵蓋率，37無足夠證據。非Auto或準確率。規則由同批資料探索，非獨立盲測；未核定最終sheet、未完整C#真實重播。不得把服務候選作人工預填或數量/價格發布。
+- 候選 c5d5f3db845a497f8f17f343613d97c88a59f692：SafeMaterialDictionary.cs 增有界強度/牌號/尺寸/TH厚度token，剩餘完整材料名稱才走原identity-only守門；ReviewCoreEvidence獨立非發布性證據，要求唯一核心主檔、物理單位相容、規格token唯一，排除純工資/衝突/續接器/拆除/純施工等。MaterialDictionaryChecks.cs 增虛構正負契約；RealWorkbookReplay.cs 增獨立review計數，Candidate=token-core-v4。Actions [46695090007](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46695090007) 三Job completed/success；workbook-contract實際日誌確認token order及non-publishable evidence PASS。未改正式DB、網站、單位、9974。下一步核定計價/材料數量口徑及最終工作表，執行C#真實重播、估算誤差；不混淆review coverage與Auto，不再停留單位。
+
 ## 2026-12-02 — 統一26檔初篩、完整量價證據與材料身份候選擴充
 
 - 核實 bc4d17e run46691320365 三Job SUCCESS。重新開啟原始標單.zip，21 XLSX用OOXML cached值及共享公式展開，5 XLS用CFB/BIFF8值解析，以統一近似當前TenderExcelParser表頭/排除規則掃描（含名稱.規格、ROUND/SUM、數值文字、分類與式摘要排除；不是完整C#，未精確重現所有格式/摘要細節）。26檔129 sheets；19874候選列、15584可初判欄位（其中3042唯一公式引用）、4290歧義、12177缺三欄之一、25非正值、3382完整正值三欄；3373/3382=99.73%乘積一致（容許max(.5元,複價*1e-9)差），9不一致。住宅XLSX 9725候選/1810完整、住宅XLS 2528/520、工廠XLSX 5716/1052、工廠XLS 1905/0。新共同掃描器分母不同，不拿前輪不同規則當before/after。未核定工作表、可能含重複方案；算術一致不是估算準確率。
