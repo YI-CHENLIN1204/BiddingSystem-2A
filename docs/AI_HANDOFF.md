@@ -1,3 +1,9 @@
+## 2026-12-02 — 固定前端通過驗收的部署候選
+
+- 核實候選 0db9b489b6617923c379d11bbd36ae41505e49b5（0db9b48）：Chromium run [46716222501](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46716222501) completed/success，job142888905817實際日誌三情境PASS：混合正常及灰燈用量、無歷史價格不產生估算、PascalCase歷史紀錄保留綠灰燈。初次Ubuntu26.04相容性失敗已用24.04解決。Docker run [46716222460](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46716222460) 三Job completed/success。前輪32項隔離Postgres服務契約PASS，這版僅前端和測試環境變更，不另跑研究。瀏覽器以mock API測試，不是正式環境HTTP端到端驗收。
+- 更新 main scripts/deploy_verified_2a_update.sh 釘0db9b48，保留已知舊020a40c及/home/grpe/2a-split/docker.TB9gyL檢查、核對Compose project與rollback images，重用既有連線與公開host、不輸出連線字串；先讀取舊站projects/policy，loopback 19973建置/路由/唯讀DB/後端不映射port檢查，清除stage後切換9973，失敗嘗試回復舊映像。已查compose.yaml、nginx設定、Program.cs無啟動migration/seed，API projects/items及policy回應欄位；未在學校主機實際執行腳本，主機狀態若不同前置檢查停止，須依實際輸出調整，不宣稱已部署或回滾已驗證。保留既有公開匿名可寫模式（非登入或資安驗收），正式DB/單位/9974未操作。不得再用舊釘b16729b的更新腳本。
+- 下一步使用本次main commit的腳本於AI-Lab-PC1執行，確認STAGING PASS、2A UPGRADE PASS、兩容器新tag、projects/policy讀取及正式網頁操作。真實估算準確率與異常真值不足仍獨立保留，不宣稱已完成實證。無遠端shell可直接切換。
+
 ## 2026-12-02 — 前端灰燈原因顯示與瀏覽器驗收
 
 - 先核實e288669的32項服務契約及3項Docker回歸成功；不重新執行研究。前端原visibleQuantityItems/visiblePrices會隱藏無完整區間結果。候選88ec8c8ebeb8a9107323af0a8ba79bc272a7cd81修改frontend/src/views/AnalysisCaseDetailView.vue：保留原估算表的完整區間條件，另設「未產生估算區間的項目」表，顯示後端工程大項/偵錯細項、參考案數、繁中狀態及原因；不作偏高偏低、不補造數值。空狀態同時檢查未產生區間項目。額外鋼骨/模板/土方估算的既有條件不變。
