@@ -1,3 +1,9 @@
+## 2026-12-01 — 正式 Supabase 單位主檔第一階段已提交並驗證
+
+- 使用者同意正式遷移。以候選 af51c74ae9a578b20514db2aef4cba875a8d5cf1 的 scripts/migrations/20261201_metric_tonne.sql 與 20261201_all_tender_units.sql 為來源，合併單一交易，鎖定單位兩表，檢查原11筆SYN類別/基準係數1快照，5秒lock timeout；因正式020a40c舊NormalizeUnit會去除內部空白，本階段排除mm2新增項，避免M M2誤判。前次相同交易預演ROLLBACK得58筆，今次正式COMMIT成功，獨立SELECT確認58單位、54類別、58啟用、SYN-及2A-unit:臨時類別0。原有ID保留，重量/長度/面積/體積與獨立計量中文類別命名。實際係數t=1000kg、cm=.01m、坪=3.305785124m2、l=.001m3，四物理類別開啟換算；其餘獨立計量不可互換。
+- 前後計數相同：材料104、建案336、歷史交易101922。SQL未修改上述三表或任何標單、歷史量價，非逐列hash驗證。原11筆單位及類別快照已於前次對話唯讀取得，無完整DB備份；如需回退，先查新單位依賴及新交易，不能盲刪；恢復原類別名稱/allow_conversion須另經核准。此次未部署後端或前端、未動9973/9974，正式版本仍020a40c；新版別名及空白拒絕尚未正式生效，mm2留待部署後新增第59單位。正式網站UI尚未實測，請重新整理單位管理頁核對。
+- 前次查詢run46674146394：metric-unit-postgres SUCCESS、workbook-contract FAILURE、smoke FAILURE；仍須查實際失敗日誌並修復，不直接上線候選。下一步修復量價公式回歸及Docker隔離驗收，再部署並完成mm2和完整真實標單重播。
+
 ## 2026-12-01 — 量價公式測試編譯修正
 
 - 8e68410 run46673933717 workbook-contract/metric-unit-postgres 均在測試專案編譯失敗，實際日誌 CS0136：Program.cs 新測試 headers/rejected 與 top-level 區域變數命名衝突，並非公式演算法或SQL驗收失敗。已於候選 af51c74ae9a578b20514db2aef4cba875a8d5cf1 修正兩個區域變數名稱，無其他行為改變；run 46674146394 in_progress；metric-unit-postgres in_progress/尚無結論；workbook-contract in_progress/尚無結論；smoke in_progress/尚無結論。不得將新候選宣稱PASS，先前6767ae0的96條PASS仍是已完成之獨立單位候選證據。正式未遷移/部署，無DB寫入及9974操作。
