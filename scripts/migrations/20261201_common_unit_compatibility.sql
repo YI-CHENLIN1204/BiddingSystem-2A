@@ -93,7 +93,7 @@ BEGIN
             VALUES(entry.name,base_row.unit_category_id,entry.factor,false,true,100);
         END IF;
     END LOOP;
-    FOREACH label IN ARRAY ARRAY['人','日','天','小時','分鐘','年','車','袋','桶','捲','卷','盒','雙','對','本','冊','份','瓶','工日','人日','人時','車次','台班','工時','機時','週','卷材','樹','輛次'] LOOP
+    FOREACH label IN ARRAY ARRAY['人','日','天','小時','分鐘','年','車','袋','桶','捲','卷','盒','雙','對','本','冊','份','瓶','工日','人日','人時','車次','台班','工時','機時','週','時','輛次'] LOOP
         SELECT * INTO old_row FROM public.unit_master WHERE lower(replace(btrim(unit_name),' ',''))=lower(label);
         IF FOUND THEN
             IF NOT old_row.is_active OR NOT old_row.is_base_unit OR old_row.to_base_factor IS DISTINCT FROM 1::numeric
