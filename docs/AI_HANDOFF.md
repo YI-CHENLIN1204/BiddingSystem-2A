@@ -1,3 +1,7 @@
+## 2026-12-01 — 量價公式測試編譯修正
+
+- 8e68410 run46673933717 workbook-contract/metric-unit-postgres 均在測試專案編譯失敗，實際日誌 CS0136：Program.cs 新測試 headers/rejected 與 top-level 區域變數命名衝突，並非公式演算法或SQL驗收失敗。已於候選 af51c74ae9a578b20514db2aef4cba875a8d5cf1 修正兩個區域變數名稱，無其他行為改變；run 46674146394 in_progress；metric-unit-postgres in_progress/尚無結論；workbook-contract in_progress/尚無結論；smoke in_progress/尚無結論。不得將新候選宣稱PASS，先前6767ae0的96條PASS仍是已完成之獨立單位候選證據。正式未遷移/部署，無DB寫入及9974操作。
+
 ## 2026-12-01 — 全單位候選主檔及安全量價公式辨識
 
 - 使用者要求所有單位對應建好，繼續量價欄位。再次讀取26原始檔中的21 xlsx，使用前一輪相同 Python ZIP/XML初篩與共享公式展開，15168候選列/111原始單位寫法。原DB唯讀核對11單位（皆SYN獨立類別、基準factor1且不允許換算）。現況支持12863列（84.80%）、新增同義別名430、新物理單位217、新獨立計數單位1474、複合或不明確184（38原始寫法）；方案14984/15168=98.79%、+13.98pp，屬可辨識來源單位試算，非材料Auto、真值精度或已確認最終sheet。其餘5 xls仍未讀。
