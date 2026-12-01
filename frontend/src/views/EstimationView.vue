@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import ProjectFields from '../components/ProjectFields.vue'
 import BulkMaterialEstimatePanel from '../components/BulkMaterialEstimatePanel.vue'
 import { useSystemOptions } from '../composables/useSystemOptions'
@@ -120,14 +120,56 @@ function formatNumber(value: number | null | undefined, digits = 2) {
 function formatMonth(value?: string | null) {
   return value ? value.slice(0, 7) : '—'
 }
-const analysisMode = ref<'price' | 'bulk'>('price')
+interface CoreCategory { detectionCategoryId: number; majorCategoryName: string; detectionCategoryName: string; unitName: string; isActive: boolean }
+interface CoreRange {
+  detectionCategoryName: string; unitName: string; hasEnoughSamples: boolean; statusMessage: string;
+  candidateProjectCount: number; availableProjectCount: number; referenceProjectCount: number;
+  lowerQuantity: number | null; medianQuantity: number | null; upperQuantity: number | null;
+  references: { projectId: number; projectName: string; actualQuantity: number; usagePerArea: number; similarityScore: number }[]
+}
+const analysisMode = ref<'price' | 'core' | 'bulk'>('price')
+const coreResults = ref<CoreRange[]>([])
+const coreErrors = ref<string[]>([])
+const coreLoading = ref(false)
+let coreGeneration = 0
+watch(bulkTarget, () => { coreGeneration++; coreResults.value = []; coreErrors.value = []; coreLoading.value = false })
+async function estimateCore() {
+  const generation = ++coreGeneration
+  coreResults.value = []; coreErrors.value = []; coreLoading.value = true
+  try {
+    validate()
+    const target = { ...bulkTarget.value }
+    const categories = await api<CoreCategory[]>('/detection-category')
+    const selected = categories.filter(c => c.isActive && c.majorCategoryName === '結構體工程' &&
+      ['鋼筋', '混凝土'].includes(c.detectionCategoryName))
+    for (const name of ['鋼筋', '混凝土']) {
+      const matches = selected.filter(c => c.detectionCategoryName === name)
+      if (matches.length !== 1) {
+        if (generation === coreGeneration) coreErrors.value.push(name + '：未設定唯一啟用的偵錯細項')
+        continue
+      }
+      try {
+        const response = await api<CoreRange>('/detection-category/' + matches[0].detectionCategoryId + '/range', {
+          method: 'POST', body: JSON.stringify({ target })
+        })
+        if (generation === coreGeneration) coreResults.value.push(response)
+      } catch (caught) {
+        if (generation === coreGeneration) coreErrors.value.push(name + '：' + (caught instanceof Error ? caught.message : '估算失敗'))
+      }
+    }
+  } catch (caught) {
+    if (generation === coreGeneration) coreErrors.value.push(caught instanceof Error ? caught.message : '估算失敗')
+  } finally {
+    if (generation === coreGeneration) coreLoading.value = false
+  }
+}
 </script>
 
 <template>
   <div class="page-stack structural-estimation">
     <div class="page-intro"><div><h2>工程與材料估算</h2><p>依歷史建案估算，不建立案件或寫入歷史。</p></div></div>
     <div class="estimate-modes" role="group" aria-label="估算類型">
-      <button v-for="mode in [{ key: 'price', label: '結構體工程價格' }, { key: 'bulk', label: '大宗工項數量' }] as const" :key="mode.key"
+      <button v-for="mode in [{ key: 'price', label: '結構體工程價格' }, { key: 'core', label: '鋼筋與混凝土數量' }, { key: 'bulk', label: '其他大宗工項數量' }] as const" :key="mode.key"
         type="button" :class="{ active: analysisMode === mode.key }" :aria-pressed="analysisMode === mode.key" @click="analysisMode = mode.key">{{ mode.label }}</button>
     </div>
     <div v-if="optionsError || (analysisMode === 'price' && error)" class="notice error">{{ optionsError || error }}</div>
@@ -150,6 +192,30 @@ const analysisMode = ref<'price' | 'bulk'>('price')
               {{ loading ? '估算中...' : '開始估算' }}
             </button>
           </div>
+        </div>
+      </div>
+    </section>
+    <section v-if="analysisMode === 'core'" class="card">
+      <div class="card-header"><h3>結構體工程材料數量</h3></div>
+      <div class="card-body">
+        <p class="text-muted">沿用歷史鋼筋、混凝土區間模型，不建立標單、偵錯紀錄或歷史交易。結果為概算，並非圖說精算或實際工程驗證。</p>
+        <button class="btn btn-primary" type="button" :disabled="coreLoading" @click="estimateCore">{{ coreLoading ? '估算中...' : '估算鋼筋與混凝土' }}</button>
+        <div v-for="err in coreErrors" :key="err" class="notice error mt-3">{{ err }}</div>
+        <div v-for="item in coreResults" :key="item.detectionCategoryName" class="range-section">
+          <h4>{{ item.detectionCategoryName }}</h4>
+          <p>{{ item.statusMessage }}</p>
+          <p>候選 {{ item.candidateProjectCount }} 案，有資料 {{ item.availableProjectCount }} 案，有效參考 {{ item.referenceProjectCount }} 案。</p>
+          <div v-if="item.references.some(r => r.projectName.includes('SYNTHETIC:'))" class="notice info">參考建案包含合成資料，不能視為真實工程準確率。</div>
+          <div v-if="item.hasEnoughSamples" class="range-grid">
+            <div><span>下界</span><strong>{{ formatNumber(item.lowerQuantity) }}</strong><small>{{ item.unitName }}</small></div>
+            <div class="median"><span>中位估算</span><strong>{{ formatNumber(item.medianQuantity) }}</strong><small>{{ item.unitName }}</small></div>
+            <div><span>上界</span><strong>{{ formatNumber(item.upperQuantity) }}</strong><small>{{ item.unitName }}</small></div>
+          </div>
+          <details v-if="item.references.length" class="mt-3"><summary>參考建案與用量</summary>
+            <div class="table-wrap"><table><thead><tr><th>建案</th><th>歷史用量</th><th>每平方公尺用量</th><th>相似度</th></tr></thead>
+              <tbody><tr v-for="r in item.references" :key="r.projectId"><td>{{ r.projectName }}</td><td>{{ formatNumber(r.actualQuantity) }} {{ item.unitName }}</td><td>{{ formatNumber(r.usagePerArea, 6) }}</td><td>{{ formatNumber(r.similarityScore) }}%</td></tr></tbody>
+            </table></div>
+          </details>
         </div>
       </div>
     </section>
