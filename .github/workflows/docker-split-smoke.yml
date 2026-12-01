@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - run: dotnet run --project tests/WorkbookParserTests/WorkbookParserTests.csproj -c Release -- --metric-unit-postgres scripts/migrations/20261201_metric_tonne.sql
+      - run: dotnet run --project tests/WorkbookParserTests/WorkbookParserTests.csproj -c Release -- --all-unit-postgres scripts/migrations/20261201_metric_tonne.sql scripts/migrations/20261201_all_tender_units.sql
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 25

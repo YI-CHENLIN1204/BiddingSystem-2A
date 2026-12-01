@@ -5,7 +5,7 @@ using 崴正.Services;
 
 internal static class MetricUnitPostgresChecks
 {
-    public static void Run(string migrationPath)
+    public static void Run(string migrationPath, string? allUnitsMigrationPath = null)
     {
         const string connection = "Host=127.0.0.1;Port=5432;Database=metric_unit_fixture;Username=metric_unit_fixture;Password=metric_unit_fixture";
         using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(connection).Options);
@@ -18,7 +18,9 @@ internal static class MetricUnitPostgresChecks
         var kg = new UnitMaster { UnitName="kg", UnitCategory=new UnitCategory { CategoryName="SYN-kg", AllowConversion=false }, IsBaseUnit=true, ToBaseFactor=1 };
         var m3 = new UnitMaster { UnitName="m3", UnitCategory=new UnitCategory { CategoryName="SYN-m3", AllowConversion=false }, IsBaseUnit=true, ToBaseFactor=1 };
         var count = new UnitMaster { UnitName="式", UnitCategory=new UnitCategory { CategoryName="SYN-count", AllowConversion=false }, IsBaseUnit=true, ToBaseFactor=1 };
-        db.AddRange(kg,m3,count); db.SaveChanges();
+        var metre = new UnitMaster { UnitName="m", UnitCategory=new UnitCategory { CategoryName="SYN-m", AllowConversion=false }, IsBaseUnit=true, ToBaseFactor=1 };
+        var square = new UnitMaster { UnitName="m2", UnitCategory=new UnitCategory { CategoryName="SYN-m2", AllowConversion=false }, IsBaseUnit=true, ToBaseFactor=1 };
+        db.AddRange(kg,m3,count,metre,square); db.SaveChanges();
         var old = new UnitConversionService(db);
         Check(!old.CanConvert("T",kg.UnitId) && old.CanConvert("kg",kg.UnitId),"unconfigured tonne remains rejected");
         var sql = File.ReadAllText(migrationPath);
@@ -50,6 +52,35 @@ internal static class MetricUnitPostgresChecks
         var decision=matcher.Decide("SD-490 高拉力鋼筋 (#6~#8)",null,"噸",2.5m,service.CanConvert);
         Check(decision.Match?.MaterialId==51 && SafeMaterialDictionary.IsIdentityOnly(decision.Match?.Keyword) &&
             decision.Code=="QUANTITY_REVIEW_REQUIRED","metric tonne enables identity only, not publication");
+        if (allUnitsMigrationPath is not null)
+        {
+            var allSql=File.ReadAllText(allUnitsMigrationPath);
+            db.Database.ExecuteSqlRaw(allSql); db.Database.ExecuteSqlRaw(allSql);
+            db.ChangeTracker.Clear();
+            var allUnits=new UnitConversionService(db);
+            var registered=db.UnitMasters.AsNoTracking().ToDictionary(x=>x.UnitName);
+            Check(registered.Count==53,"all unit migration creates 4 physical and 43 independent units, idempotent");
+            foreach(var (unit,id,factor) in new (string,int,decimal)[] {
+                ("米",metre.UnitId,1),("Ｍ",metre.UnitId,1),("CM",metre.UnitId,.01m),
+                ("M²",square.UnitId,1),("㎡",square.UnitId,1),("mm2",square.UnitId,.000001m),
+                ("坪",square.UnitId,3.3057851240m),("公升",m3.UnitId,.001m),("L",m3.UnitId,.001m)
+            })
+            {
+                var result=allUnits.Convert(100m,200m,unit,id);
+                Check(result.Success && result.ConversionFactor==factor && result.Quantity==100m*factor &&
+                    Math.Abs(result.Quantity*result.UnitPrice-20000m)<.000001m,"dimension and amount conservation: "+unit);
+            }
+            foreach(var label in new[]{"支","台","株","套","個","片","位","部","棵","盞","塊","條","戶","具","區","字","間","輛","月","pc","口","面","張","顆","趟","包","件","孔","層","格","次","柱","付","單元","棟","邊","架","窗","批","工","箱","塔","幅"})
+            {
+                var unit=registered[label];
+                Check(allUnits.CanConvert(label,unit.UnitId) && !allUnits.CanConvert(label,count.UnitId)
+                    && !allUnits.CanConvert(label,kg.UnitId),"independent unit: "+label);
+            }
+            Check(allUnits.CanConvert("臺",registered["台"].UnitId),"台/臺 same registered unit");
+            foreach(var label in new[]{"M M2","m m3","式m","M2/座","才","尺","建坪","頓","%","株 棵"})
+                Check(!allUnits.ConvertQuantityToBaseUnit(1,label).Success,"ambiguous composite remains pending: "+label);
+            t=db.UnitMasters.Single(x=>x.UnitName=="t");
+        }
         t.ToBaseFactor=1; db.SaveChanges();
         bool refused=false;
         try { db.Database.ExecuteSqlRaw(sql); }

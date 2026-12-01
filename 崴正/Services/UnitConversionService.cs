@@ -70,8 +70,7 @@ namespace 崴正.Services
             return string.IsNullOrWhiteSpace(unit)
                 ? string.Empty
                 : unit.Trim()
-                    .ToLowerInvariant()
-                    .Replace(" ", "");
+                    .ToLowerInvariant(); // Preserve interior spaces: M M2 is not mm2.
         }
 
 
@@ -80,12 +79,19 @@ namespace 崴正.Services
         private bool TryResolveSource(string normalized, out UnitDefinition source)
         {
             source = null!;
-            if (normalized.Length == 0) return false;
+            if (normalized.Length == 0 || normalized.Any(char.IsWhiteSpace)) return false;
             var canonical = normalized.Normalize(NormalizationForm.FormKC) switch
             {
                 "t" or "噸" or "公噸" or "tonne" => "t",
                 "kg" or "公斤" or "千克" => "kg",
                 "m3" or "立方公尺" or "立方米" => "m3",
+                "m" or "米" or "公尺" => "m",
+                "m2" or "平方公尺" or "平方米" => "m2",
+                "cm" or "公分" or "厘米" => "cm",
+                "mm2" or "平方毫米" => "mm2",
+                "l" or "公升" or "升" => "l",
+                "台" or "臺" => "台",
+                "坪" => "坪",
                 _ => null
             };
             var hasExact = _unitsByName!.TryGetValue(normalized, out var exact);

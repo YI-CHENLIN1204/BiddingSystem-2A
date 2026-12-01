@@ -1,6 +1,12 @@
 using ClosedXML.Excel;
 using 崴正.Services;
 
+if (args is ["--all-unit-postgres", var massMigration, var allUnitsMigration])
+{
+    MetricUnitPostgresChecks.Run(massMigration, allUnitsMigration);
+    return;
+}
+
 if (args is ["--metric-unit-postgres", var migrationPath])
 {
     MetricUnitPostgresChecks.Run(migrationPath);
