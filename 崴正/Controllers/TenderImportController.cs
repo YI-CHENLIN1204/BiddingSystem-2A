@@ -70,12 +70,20 @@ public class TenderImportController : ControllerBase
             var parser = new TenderExcelParser();
             using var nameStream = new MemoryStream(buffer.ToArray());
             var names = parser.GetSheetNames(nameStream, excelFile.FileName);
-            using var parseStream = new MemoryStream(buffer.ToArray());
-            var rows = parser.Parse(parseStream, excelFile.FileName, names);
-
+            // Listing sheets must not depend on parsing success, especially for unselected sheets.
             var sheets = names.Select(name =>
             {
-                var parsed = rows.Where(x => x.SheetName == name).ToList();
+                var parsed = new List<崴正.Models.TenderImportRowDto>();
+                string? parseWarning = null;
+                try
+                {
+                    using var parseStream = new MemoryStream(buffer.ToArray());
+                    parsed = parser.Parse(parseStream, excelFile.FileName, new[] { name }, maxScanCells: 250_000);
+                }
+                catch (Exception ex) when (ex is InvalidDataException || ex is ArgumentException || ex is NotSupportedException || ex is IOException)
+                {
+                    parseWarning = ex.Message;
+                }
                 bool summary = name.Contains("總表");
                 bool notDetails = summary || new[] { "詢價", "廠商", "比較表", "報價", "管銷",
                     "說明", "餘白", "備註", "漏列" }.Any(x => name.Contains(x, StringComparison.OrdinalIgnoreCase));
@@ -84,10 +92,10 @@ public class TenderImportController : ControllerBase
                     name,
                     itemCount = parsed.Count,
                     sampleItems = parsed.Take(3).Select(x => x.ItemName).ToArray(),
-                    recommendation = summary ? "Exclude" : notDetails ? "Review" : "Review",
-                    reason = summary ? "彙總表不作為工程明細來源" :
+                    recommendation = "Review",
+                    reason = parseWarning ?? (summary ? "疑似彙總表，請核對是否含明細，避免重複計價" :
                         notDetails ? "可能是詢價、比較或附屬資料，需人工核對是否屬本建案" :
-                        "請確認是否為本建案的實際工程明細，及其價格是否已定案"
+                        "請確認是否為本建案的實際工程明細，及其價格是否已定案")
                 };
             }).ToList();
 
