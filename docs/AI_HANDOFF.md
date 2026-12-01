@@ -1,3 +1,8 @@
+## 2026-12-01 — 候選版 CI 驗收啟動設定
+
+- a00d0625391c24f507c7afc8fd49b296ea68f1d1：原 Docker split smoke 已設定候選分支 push 觸發，本次加入獨立 workbook-contract job，使用 .NET 10 執行 WorkbookParserTests（包含人工選欄合成測試），與雙容器 smoke 並行。已提交分支，尚未取得 run ID、實際執行結果；連接器查 commit workflow runs 只涵蓋 PR，45fd9b4 回傳空陣列不代表沒有 push run。需核對 Actions 頁面實際日誌，禁止將設定視為 PASS。
+- 真實標單不能提交公開 repo；仍須隔離讀取、確認建案基本資料及同案排除後才計算真實估算誤差。未部署、未操作9974、未寫DB。
+
 ## 2026-12-01 — 人工欄位指定候選已接通三個匯入入口（未驗收）
 
 - c80340e62c0c9a73e534bc7577e2ec4e8ea1c851：新增 TenderColumnSelection（每張工作表獨立、1-based欄位及表頭列、0為選填不用），TenderExcelParser 明確欄位模式、範圍/重複/工作表檢查；TenderImportController inspect、EstimationController/FinalBidImportService/FinalBidImportRequest、AnalysisCaseController/AnalysisCaseService 傳遞相同設定；WorkbookSheetPicker.vue 及 FinalBidView/AnalysisCasesView/AnalysisCaseDetailView 共用人工指定 UI 和 form payload。手動起始值只是編輯預設，需核對原Excel；並非自動偵測。決標audit記錄選擇，解析Note附欄位資訊。
