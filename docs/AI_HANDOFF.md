@@ -1,3 +1,8 @@
+## 2026-12-01 — 合欄核心身份候選 C# 回歸 PASS
+
+- 固定 f47969e4f0e35c24261e6f8d82fa01ac0635a459，Actions run [46660463870](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46660463870)，workbook-contract job 142688309557 SUCCESS。實際日誌兩次 PASS: combined field preserves source quantity and unit price、兩次 PASS: combined workbook maps core identity without fabricating a qualified alias（自動／人工選欄各一次），PASS: combined name/spec core identity only; no fabricated alias or publication authorization，最後 WorkbookParserTests: all checks passed。新增正反及安全契約確實執行，非真實標單精確率，未測真實資料、隔離PostgreSQL發布或正式UI。
+- Docker smoke job 142688308976 查詢狀態 in_progress/尚無結論。正式仍020a40c。未變更部署、正式DB、9973/9974。下一步用隔離真實標單重播計算實際提升與人工標註精度；保留已通過的受控測試證據，不重跑無關研究。
+
 ## 2026-12-01 — 名稱規格合欄核心身份辨識候選（已提交，未驗收）
 
 - 使用者核准接續真實標單自動對應前置條件改善。候選 deploy/docker-split-20261201 commit f47969e4f0e35c24261e6f8d82fa01ac0635a459，基線 a00d062。修改 崴正/Services/SafeMaterialDictionary.cs：只在規格空白或與名稱正規化相同且原 QualifiedKeyword 無效時，新增錨定名稱特徵核心身份路徑；鋼筋明確 SD 等級/D或#尺寸、混凝土明確 f'c 或強度單位、結構鋼骨明確鋼材級別。非核心、含其他描述的未覆蓋格式、裸材料名稱、非空且不相同的缺乏資訊規格仍不走新路徑。沿用主檔唯一、啟用、字典衝突、正量、物理單位、供料施工及排除詞守門；IDENTITY: + QUANTITY_REVIEW_REQUIRED，原 FinalBidService/FinalBidQueryService 已有防止身份Auto成為數量歷史的守門，未變更正式發布條件、QualifiedKeyword、學習別名及原始規格。
