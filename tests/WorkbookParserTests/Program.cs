@@ -48,6 +48,36 @@ static void Check(bool condition, string message)
     Console.WriteLine("PASS: " + message);
 }
 
+// Generic, invented fixtures only; no company workbook content.
+using (var generic = new XLWorkbook())
+{
+    var ws = generic.Worksheets.Add("自訂總表明細");
+    string[] h = { "項次", "名稱‧規格", "單位", "數量", "崴正數量", "單價", "複價(元)" };
+    for (int i = 0; i < h.Length; i++) ws.Cell(1, i + 1).Value = h[i];
+    for (int row = 2; row <= 3; row++)
+    {
+        ws.Cell(row, 1).Value = row - 1;
+        ws.Cell(row, 2).Value = "測試材料";
+        ws.Cell(row, 3).Value = "M3";
+        ws.Cell(row, 4).Value = 10;
+        ws.Cell(row, 5).Value = 12;
+        ws.Cell(row, 6).Value = 20;
+        ws.Cell(row, 7).FormulaA1 = row == 2 ? "E2*F2" : "D3*F3";
+    }
+    using var stream = new MemoryStream();
+    generic.SaveAs(stream);
+    var parsed = new TenderExcelParser().Parse(new MemoryStream(stream.ToArray()), "generic.xlsx", new[] { ws.Name });
+    Check(parsed.Count == 2 && parsed[0].Qty == 12m && parsed[1].Qty == 10m,
+        "選定工作表不受名稱限制，逐列唯一複價公式決定數量欄");
+    ws.Cell(2, 7).Value = 240;
+    using var ambiguous = new MemoryStream();
+    generic.SaveAs(ambiguous);
+    bool refused = false;
+    try { new TenderExcelParser().Parse(new MemoryStream(ambiguous.ToArray()), "generic.xlsx", new[] { ws.Name }); }
+    catch (InvalidDataException) { refused = true; }
+    Check(refused, "多量價欄無唯一公式不得默認第一欄或最後一欄");
+}
+
 MaterialDictionaryChecks.Run();
 
 using var wb = new XLWorkbook();
