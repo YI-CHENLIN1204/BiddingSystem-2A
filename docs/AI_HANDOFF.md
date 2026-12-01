@@ -1,3 +1,9 @@
+## 2026-12-01 — 單位收斂驗收結束，轉入真實標單重播
+
+- 使用者要求保留一種字形、不要再停留在單位。候選 e17d394604686d8e014181a308e31edcc8b3fa0b：UnitConversionService.cs 完整明確 canonical alias map（54個既有物理單位冗餘寫法，正規化後case-fold，仍拒絕內部空白及衝突），保留g/kg/t/m/cm/km/m2/cm2/ha/坪/m3/l/ml/cm3與不同計量維度。scripts/migrations/20261201_canonical_unit_cleanup.sql 交易鎖、同類別/正係數一致、非基準、無material_master/detection_category引用才刪除；不改引用或原始標單；其他FK由DB約束守門。正式DB唯讀檢核各物理alias無上述引用，ROLLBACK預演146→92，未正式DELETE；因舊020a40c不辨識所有alias，需先部署通過版後再執行此腳本及mm後置腳本，預計95筆（含mm、mm2、mm3）。不能直接在舊版刪除噸等。CI run46686563388 三job SUCCESS、metric-unit-postgres日誌187 PASS（含移除後54種寫法仍對應及冪等測試）。不再擴充或重複單位研究；目前唯一部署阻塞為學校主機無SSH能力、需實際切換驗證。正式DB仍146、9973仍020a40c，9974不動。
+- 已進入下一任務：實際重新讀取原始標單.zip的21 xlsx/105 sheets，以ZIP/XML讀取前60列的表頭，較寬鬆的header盤點（不等同前次工項候選/65 parser近似表頭），80 sheets有量價/單位表頭、83表頭，27多欄位表頭；其中數量/崴正14、數量/崴正數量7（複價）、2（金額）、數量/崴正+總價2、數量/崴正+金額1、單一數量三單價三複價1。27表頭沒有唯一明示決標/核定/最終/實際數量且唯一價額欄，也無明示最終單價。因此不能憑欄名或右欄猜最終值；既有唯一同列公式通過的範圍保持，剩餘歧義必須以真正最終報價/量價證據核對。
+- b16729babcdf5ead900ebe92fa17ffcebacfc241：tests/WorkbookParserTests/RealWorkbookReplay.cs inventory遞迴讀住宅/工廠資料夾（忽略reparse point與Excel鎖檔），每張sheet用實際TenderExcelParser獨立probe（5M掃描上限），紀錄ParsedCandidate/NoParsedRows/NeedsColumnReview，SelectedSheets仍空白、不得將所有sheet視為最終。新CI run 46686915681 in_progress/尚無結論；workbook-contract in_progress/尚無結論；smoke in_progress/尚無結論；metric-unit-postgres in_progress/尚無結論，未核實真實C#重播。當前容器仍無dotnet及XLS讀取依賴；26原始檔仍私有，5 xls尚未讀；不得上傳原始檔或明細到Public GitHub。下一步用正式C# runner完成26檔inventory、確認最終sheet/量價後同分母重播與核定真值驗證。無新增正式DB或主機寫入。
+
 ## 2026-12-01 — 單位安全辨識及 Docker 全部候選驗收通過
 
 - 固定候選 commit e783515d13ab2e0ec7e14fe35e1add9e35073ea4（deploy/docker-split-20261201）。上一版5da12d5 run46684506919實際metric-unit-postgres 107 PASS、workbook-contract SUCCESS（ROUND/SUM正向、複雜公式拒絕）、Docker路由PASS但舊隔離組合指令失敗。此次 .github/workflows/docker-split-smoke.yml 改用docker inspect的HostConfig/NetworkSettings實際埠綁定、獨立後端index存在檢查，不放寬隔離條件；MetricUnitPostgresChecks.cs 增146正式相容列的同型測試（隔離初始5基準故143列含毫米、非正式149），重跑冪等、一基準、17量價守恆、6模糊拒絕及錯噸係數拒絕。
