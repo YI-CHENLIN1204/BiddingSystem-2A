@@ -1,3 +1,10 @@
+## 2026-12-01 — 公噸換算與明確單位別名候選（正式DB未遷移）
+
+- 唯讀 Supabase 確認 kg (id8/SYN-kg) 及 m3 (id11/SYN-m3) 都是有效基準、factor=1、category active、allow_conversion=false，無 t/噸/公噸/m³/立方公尺。舊 database/20261009_seed_2a_detection_units.sql 曾寫 t factor=1 且依舊類別名稱，禁止沿用於當前kg基準。上一輪真實XML近似反事實：單位補齊前21、後25個列級核心身份候選（+4），全表無歧義子集12→16；未執行正式C#重播、不代表已發布量或整體精確率。
+- 候選 deploy/docker-split-20261201 commit de9af24f527624f9e6bb61f7809f6723f7bf971c：崴正/Services/UnitConversionService.cs 增明確來源別名（t/T/全形T、噸、公噸、tonne；kg/公斤/千克；m3/M³/全形、立方公尺/立方米），保留原始字串、依實際主檔換算、不猜ton或跨量綱、不建立虛擬單位，已定義別名與canonical衝突時拒絕，停用單位/類別拒絕。數量乘係數、單價除係數的原契約不變；核心身份不直接發布。
+- scripts/migrations/20261201_metric_tonne.sql：獨立交易+鎖，驗證唯一有效kg基準及factor=1、類別不得有未知其他單位、既有t須同類別且factor=1000/非基準/啟用，拒絕舊錯誤t與衝突別名；新增t=1000，僅開啟kg類別換算，重跑不新增重複。無變更主檔ID/歷史資料/標單，未執行正式SQL。正式套用前需凍結寫入、備份unit_master與unit_category及DB快照、核對現況及FK/新歷史依賴；若未新增使用紀錄可依備份交易回復新增t與原category設定，若已使用不得盲刪或把正確歷史量反向乘1000，應保留資料以相容版本向前修正。不得使用舊seed作回滾。
+- tests/WorkbookParserTests/MetricUnitPostgresChecks.cs、新CLI --metric-unit-postgres、候選Docker workflow獨立PostgreSQL16 job：測試遷移重複、量價守恆2.5t×24000=2500kg×24、反向、別名、跨量綱/模糊單位、停用、錯係數拒絕、身份需核定。新run [46669671018](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46669671018) 查詢 metric-unit-postgres in_progress/尚無結論；workbook-contract in_progress/尚無結論；smoke in_progress/尚無結論；尚未核對新job實際日誌，不宣稱PASS。上一候選279af83 run46665432068 workbook-contract SUCCESS，Docker smoke FAILURE。正式仍020a40c，無DB寫入、無部署、9973/9974不動。下一步核對新CI，確認最終量價欄位及完整C#重播；新重播工具會共用新版換算服務，不可將該比較稱為舊單位政策與新版政策的對照。
+
 ## 2026-12-01 — 真實標單 ZIP 已取得；合欄規則實測近似與第二版候選
 
 - 使用者上傳標單.zip，解壓成功26份（住宅15：12 xlsx/3 xls；工廠11：9 xlsx/2 xls），SHA256皆不同。已解除檔案存取阻塞。容器無dotnet/docker，無xlrd/calamine且離線安裝xlrd失敗，5個xls未讀，未取得人工最終sheet/欄位manifest；本輪用Python ZIP/XML原始快取值、共享公式展開及近似C#欄位/排除守門掃21份xlsx全105工作表。非ClosedXML格式化、非完整選定標單重播，原始資料/檔名/明細/量價/hash均未提交。
