@@ -78,6 +78,18 @@ public sealed class SafeMaterialDictionary
         EmbeddedRebarGrade + @"(?:\s*" + EmbeddedRebarSize + @")?|" + EmbeddedRebarSize + @"))(?:\s*材料(?:費)?)?$");
     private static readonly Regex EmbeddedConcrete = new(
         @"^(?:預拌)?混凝土\s*(?:F['’′]C\s*=\s*[0-9]{2,4}(?:\s*(?:MPA|KGF/CM2))?|[0-9]{2,4}\s*(?:MPA|KGF/CM2))(?:\s*材料(?:費)?)?$");
+    // Expanded generic material-only notation; never accept free-form service suffixes.
+    private const string StrengthToken = @"(?:(?:[0-9]{1,2}(?:,[0-9]{3})|[0-9]{2,5})\s*(?:PSI|MPA|KGF?/CM2)|F['’′]C\s*=\s*[0-9]{2,4}(?:\s*(?:MPA|KGF/CM2))?)";
+    private static readonly Regex ExpandedConcrete = new(
+        @"^(?:(?:預拌)?混凝土\s*(?:\(\s*" + StrengthToken + @"\s*\)|" + StrengthToken +
+        @")|" + StrengthToken + @"\s*(?:預拌)?混凝土)(?:\s*材料(?:費)?)?$");
+    private const string ExpandedGrade = @"SD\s*-?\s*(?:280|420W?|490W?)";
+    private const string ExpandedSize = @"(?:D\s*[0-9]{1,2}|#[0-9]{1,2})(?:\s*[-~～]\s*(?:D\s*[0-9]{1,2}|#[0-9]{1,2}))?";
+    private const string RebarName = @"(?:高拉力|中拉力|普通|竹節)?鋼筋";
+    private static readonly Regex ExpandedRebar = new(
+        @"^(?:" + ExpandedGrade + @"\s*" + RebarName + @"(?:\s*(?:\(" + ExpandedSize + @"\)|" + ExpandedSize + @"))?|" +
+        RebarName + @"\s*(?:" + ExpandedGrade + @"(?:\s*(?:\(" + ExpandedSize + @"\)|" + ExpandedSize + @"))?|" +
+        ExpandedSize + @"))(?:\s*材料(?:費)?)?$");
     private static readonly Regex EmbeddedStructuralSteel = new(
         @"^結構鋼骨\s*(?:SN(?:400|490)[BC]?|SS400|SM(?:400|490)[ABC]?)(?:\s*材料(?:費)?)?$");
 
@@ -91,8 +103,8 @@ public sealed class SafeMaterialDictionary
             TwoAScopePolicy.ExcludesMaterialQuantity(n, specification) ||
             CoreVeto.IsMatch(n))
             return null;
-        if (EmbeddedRebar.IsMatch(n)) return "鋼筋";
-        if (EmbeddedConcrete.IsMatch(n)) return "混凝土";
+        if (EmbeddedRebar.IsMatch(n) || ExpandedRebar.IsMatch(n)) return "鋼筋";
+        if (EmbeddedConcrete.IsMatch(n) || ExpandedConcrete.IsMatch(n)) return "混凝土";
         if (EmbeddedStructuralSteel.IsMatch(n)) return "結構鋼骨";
         return null;
     }

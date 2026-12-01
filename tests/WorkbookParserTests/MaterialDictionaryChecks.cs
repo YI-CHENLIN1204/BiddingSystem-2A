@@ -68,6 +68,34 @@ internal static class MaterialDictionaryChecks
         })
             if (combined.Decide(name, specText, unit, qty, CombinedUnit).Match is not null)
                 throw new InvalidOperationException("combined identity must remain pending: " + name);
+        // Generic invented examples; no company tender rows or quantities.
+        foreach (var (name, unit, id) in new[]
+        {
+            ("預拌混凝土 (4,500 PSI)", "m3", 52),
+            ("5500PSI 混凝土", "m3", 52),
+            ("175 kg/cm2 預拌混凝土", "m3", 52),
+            ("SD-490 高拉力鋼筋 (#6~#8)", "kg", 51),
+            ("中拉力鋼筋 SD280 (D13-D16)", "kg", 51)
+        })
+        {
+            var d = combined.Decide(name, null, unit, 3, CombinedUnit);
+            if (d.Match?.MaterialId != id || !SafeMaterialDictionary.IsIdentityOnly(d.Match?.Keyword) ||
+                d.Code != "QUANTITY_REVIEW_REQUIRED")
+                throw new InvalidOperationException("expanded generic core format: " + name);
+        }
+        foreach (var (name, unit) in new[]
+        {
+            ("預拌混凝土 (4,500 PSI) 澆置人工", "m3"),
+            ("5500PSI 混凝土 壓送費", "m3"),
+            ("5500PSI 混凝土 供料及施工", "m3"),
+            ("SD-490 高拉力鋼筋 (#6~#8) 綁紮費", "kg"),
+            ("SD-490 高拉力鋼筋 (#6~#8) 續接器", "kg"),
+            ("5500PSI 混凝土", "kg"),
+            ("SD-490 高拉力鋼筋 (#6~#8)", "m3")
+        })
+            if (combined.Decide(name, null, unit, 3, CombinedUnit).Match is not null)
+                throw new InvalidOperationException("expanded generic guard: " + name);
+        Console.WriteLine("PASS: expanded generic PSI, strength and rebar notation; service and unit guards retained");
         const string combinedName = "鋼筋 SD420 D25";
         if (new SafeMaterialDictionary([new DictionaryMaterial("鋼筋", 52, 11, true)], combinedCatalog)
                 .Decide(combinedName, null, "kg", 10, CombinedUnit).Code != "DICTIONARY_CONFLICT" ||

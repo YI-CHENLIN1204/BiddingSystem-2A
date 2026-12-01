@@ -122,7 +122,7 @@ internal static class RealWorkbookReplay
         int changed = records.Count(x => x.BeforeId.HasValue && x.AfterId.HasValue && x.BeforeId != x.AfterId);
         int gainedIdentity = records.Count(x => !x.BeforeId.HasValue && x.AfterId.HasValue && x.AfterIdentityOnly);
         decimal? Rate(int n) => count == 0 ? null : 100m*n/count;
-        WriteNew(output, new { Baseline = "a00d062", Candidate = "f47969e", Files = files,
+        WriteNew(output, new { Baseline = "a00d062", Candidate = "expanded-embedded-core-v2", Files = files,
             Terms = terms.Length, Catalog = catalog.Length, ParsedRows = count,
             CompleteSelectedFileReplay = files.All(x => x.Status == "Parsed"),
             BeforeMatched = aCount, AfterMatched = bCount, BeforeCoverage = Rate(aCount), AfterCoverage = Rate(bCount),
@@ -147,6 +147,6 @@ internal static class RealWorkbookReplay
             a.Decide("鋼筋 SD420 D25",null,"m3",10,Units).Match is not null ||
             b.Decide("鋼筋 SD420 D25",null,"m3",10,Units).Match is not null)
             throw new InvalidOperationException("Frozen baseline comparison contract failed.");
-        Console.WriteLine("PASS: frozen a00d062 versus f47969e comparison contract");
+        Console.WriteLine("PASS: frozen a00d062 versus current candidate comparison contract");
     }
 }
