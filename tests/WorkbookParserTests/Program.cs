@@ -90,6 +90,39 @@ using (var generic = new XLWorkbook())
     Check(invalid, "人工欄位重複必須拒絕");
 }
 
+// Combined-column parsing: auto detection may expose the same text as both fields;
+// manual selection can leave Spec empty. Neither path invents a specification.
+using (var combinedWorkbook = new XLWorkbook())
+{
+    var ws = combinedWorkbook.Worksheets.Add("合欄測試");
+    string[] h = { "項次", "名稱及規格", "單位", "數量", "單價", "複價" };
+    for (int i = 0; i < h.Length; i++) ws.Cell(1, i+1).Value = h[i];
+    ws.Cell(2,1).Value = 1;
+    ws.Cell(2,2).Value = "鋼筋 SD420 D25";
+    ws.Cell(2,3).Value = "kg";
+    ws.Cell(2,4).Value = 10;
+    ws.Cell(2,5).Value = 20;
+    ws.Cell(2,6).Value = 200;
+    using var stream = new MemoryStream();
+    combinedWorkbook.SaveAs(stream);
+    var matcher = new SafeMaterialDictionary([], [new DictionaryMaterial("鋼筋", 51, 10, true)]);
+    bool Unit(string? unit, int id) => unit == "kg" && id == 10;
+    var selection = new TenderColumnSelection { SheetName=ws.Name, HeaderRow=1, CodeColumn=1,
+        NameColumn=2, UnitColumn=3, QuantityColumn=4, PriceColumn=5, AmountColumn=6 };
+    foreach (var manual in new[] { false, true })
+    {
+        var rows = new TenderExcelParser().Parse(new MemoryStream(stream.ToArray()), "combined-fixture.xlsx",
+            new[] { ws.Name }, columnSelections: manual ? new[] { selection } : null);
+        Check(rows.Count == 1 && rows[0].Qty == 10m && rows[0].UnitPrice == 20m,
+            "combined field preserves source quantity and unit price");
+        var row = rows[0];
+        var decision = matcher.Decide(row.ItemName, row.Spec, row.Unit, row.Qty, Unit);
+        Check(decision.Match?.MaterialId == 51 && SafeMaterialDictionary.IsIdentityOnly(decision.Match?.Keyword)
+            && decision.Code == "QUANTITY_REVIEW_REQUIRED" && SafeMaterialDictionary.QualifiedKeyword(row.ItemName,row.Spec) is null,
+            "combined workbook maps core identity without fabricating a qualified alias");
+    }
+}
+
 MaterialDictionaryChecks.Run();
 
 using var wb = new XLWorkbook();

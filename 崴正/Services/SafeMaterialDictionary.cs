@@ -8,7 +8,7 @@ namespace 崴正.Services;
 public sealed record DictionaryMaterial(string Keyword, int MaterialId, int UnitId, bool IsActive);
 public sealed record SafeMappingDecision(DictionaryMaterial? Match, string? Code, string? Message);
 
-/// <summary>Explicit name/spec aliases authorize Auto; legacy terms can only veto it.</summary>
+/// <summary>Qualified aliases authorize material mapping; conservative core identity matches require quantity review.</summary>
 public sealed class SafeMaterialDictionary
 {
     private readonly ILookup<string, DictionaryMaterial> _terms;
@@ -69,16 +69,44 @@ public sealed class SafeMaterialDictionary
         return null;
     }
 
-    private SafeMappingDecision? MatchCatalog(string? name, string? spec, string? unit,
-        decimal? qty, string key, Func<string?, int, bool> canConvert)
+    // Combined-field evidence is intentionally anchored. Never synthesize a
+    // qualified dictionary alias or infer a grade/strength from the unit.
+    private const string EmbeddedRebarGrade = @"SD\s*(?:280|420W?|490W?)";
+    private const string EmbeddedRebarSize = @"(?:D\s*[0-9]{1,2}|#[0-9]{1,2})";
+    private static readonly Regex EmbeddedRebar = new(
+        @"^(?:" + EmbeddedRebarGrade + @"\s*(?:竹節)?鋼筋(?:\s*" + EmbeddedRebarSize + @")?|(?:竹節)?鋼筋\s*(?:" +
+        EmbeddedRebarGrade + @"(?:\s*" + EmbeddedRebarSize + @")?|" + EmbeddedRebarSize + @"))(?:\s*材料(?:費)?)?$");
+    private static readonly Regex EmbeddedConcrete = new(
+        @"^(?:預拌)?混凝土\s*(?:F['’′]C\s*=\s*[0-9]{2,4}(?:\s*(?:MPA|KGF/CM2))?|[0-9]{2,4}\s*(?:MPA|KGF/CM2))(?:\s*材料(?:費)?)?$");
+    private static readonly Regex EmbeddedStructuralSteel = new(
+        @"^結構鋼骨\s*(?:SN(?:400|490)[BC]?|SS400|SM(?:400|490)[ABC]?)(?:\s*材料(?:費)?)?$");
+
+    private static string? CombinedCoreFamily(string? name, string? spec)
     {
-        string canonical = CatalogName(name, spec);
+        var n = Normalize(name);
+        var specification = Normalize(spec);
+        if ((specification.Length != 0 && specification != n) ||
+            !Informative(n) || n.Contains('|') ||
+            TwoAScopePolicy.ExcludesMaterialQuantity(name, spec) ||
+            TwoAScopePolicy.ExcludesMaterialQuantity(n, specification) ||
+            CoreVeto.IsMatch(n))
+            return null;
+        if (EmbeddedRebar.IsMatch(n)) return "鋼筋";
+        if (EmbeddedConcrete.IsMatch(n)) return "混凝土";
+        if (EmbeddedStructuralSteel.IsMatch(n)) return "結構鋼骨";
+        return null;
+    }
+
+    private SafeMappingDecision? MatchCatalog(string? name, string? spec, string? unit,
+        decimal? qty, string? key, Func<string?, int, bool> canConvert, string? combinedFamily = null)
+    {
+        string canonical = combinedFamily ?? CatalogName(name, spec);
         string evidence = Normalize(name) + " " + Normalize(spec);
         if (CatalogVeto.IsMatch(evidence)) return null;
         // Prefer an exact non-core catalog work item over a core family guess.
         var entries = _catalog[canonical].ToArray();
         bool core = canonical is "鋼筋" or "混凝土" or "結構鋼骨";
-        if (core || entries.Length == 0)
+        if (combinedFamily is null && (core || entries.Length == 0))
         {
             string? family = CoreFamily(canonical, evidence);
             if (family is null) return null;
@@ -145,7 +173,15 @@ public sealed class SafeMaterialDictionary
 
         string? key = QualifiedKeyword(itemName, spec);
         if (key is null)
+        {
+            var family = CombinedCoreFamily(itemName, spec);
+            if (family is not null)
+            {
+                var identity = MatchCatalog(itemName, spec, unit, quantity, null, canConvert, family);
+                if (identity is not null) return identity;
+            }
             return new(null, "MAPPING_CONTEXT_REQUIRED", "工項名稱或規格不足，請人工對應。");
+        }
 
         var exact = _terms[key].ToList();
         var candidateIds = Candidates(itemName, spec, key)
@@ -185,13 +221,13 @@ public sealed class SafeMaterialDictionary
             ? candidate.MaterialId : null;
     }
 
-    private IEnumerable<DictionaryMaterial> Candidates(string? itemName, string? spec, string key)
+    private IEnumerable<DictionaryMaterial> Candidates(string? itemName, string? spec, string? key)
     {
         string name = Normalize(itemName);
         string specification = Normalize(spec);
         return _terms.Where(term => !term.Key.Contains('|') && Informative(term.Key) &&
                 (name.Contains(term.Key, StringComparison.Ordinal) ||
                  specification.Contains(term.Key, StringComparison.Ordinal)))
-            .SelectMany(term => term).Concat(_terms[key]);
+            .SelectMany(term => term).Concat(key is null ? Enumerable.Empty<DictionaryMaterial>() : _terms[key]);
     }
 }

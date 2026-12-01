@@ -22,6 +22,65 @@ internal static class MaterialDictionaryChecks
             new SafeMaterialDictionary([new DictionaryMaterial("SD420W 竹節鋼筋 D19 材料 | 標準規格",51,10,true)],[coreSteel])
                 .Decide("SD420W 竹節鋼筋 D19 材料","標準規格","kg",10,CoreUnit).Match?.Keyword.StartsWith("IDENTITY:",StringComparison.Ordinal) != false)
             throw new InvalidOperationException("core identity-only fallback and exact alias priority");
+        // Invented combined-field contracts, independent of actual company files.
+        var structural = new DictionaryMaterial("結構鋼骨", 53, 12, true);
+        var combinedCatalog = new[] { coreSteel, coreConcrete, structural };
+        var combined = new SafeMaterialDictionary([], combinedCatalog);
+        bool CombinedUnit(string? unit, int id) => CoreUnit(unit,id) || (unit,id) is ("kg" or "t",12);
+        foreach (var (name, unit, id) in new[]
+        {
+            ("鋼筋 SD420 D25", "kg", 51),
+            ("ＳＤ４２０Ｗ 竹節鋼筋 Ｄ１９ 材料", "t", 51),
+            ("竹節鋼筋 #4", "kg", 51),
+            ("預拌混凝土 f'c=280", "m3", 52),
+            ("混凝土 35 MPa", "m3", 52),
+            ("結構鋼骨 SN490B", "kg", 53)
+        })
+        {
+            foreach (string? specText in new string?[] { null, "", name })
+            {
+                var d = combined.Decide(name, specText, unit, 10, CombinedUnit);
+                if (d.Match?.MaterialId != id || !SafeMaterialDictionary.IsIdentityOnly(d.Match?.Keyword) ||
+                    d.Code != "QUANTITY_REVIEW_REQUIRED" || SafeMaterialDictionary.QualifiedKeyword(name, specText) is not null)
+                    throw new InvalidOperationException("combined core identity-only: " + name);
+            }
+        }
+        foreach (var (name, specText, unit, qty) in new (string, string?, string?, decimal?)[]
+        {
+            ("鋼筋", null, "kg", 10),
+            ("混凝土", null, "m3", 10),
+            ("鋼筋 SD420 D25", "N/A", "kg", 10),
+            ("鋼筋 SD420 D25", null, "m3", 10),
+            ("鋼筋 SD420 D25", null, null, 10),
+            ("鋼筋 SD420 D25", null, "kg", null),
+            ("鋼筋 SD420 D25", null, "kg", 0),
+            ("鋼筋 SD420 D25", null, "kg", -1),
+            ("鋼筋 SD420 D25 供料及施工", null, "kg", 10),
+            ("鋼筋 SD420 D25 純工資", null, "kg", 10),
+            ("鋼筋 SD420 D25 試驗", null, "kg", 10),
+            ("鋼筋 SD420 D25 續接器", null, "kg", 10),
+            ("鋼筋 SD420 D25 混凝土", null, "kg", 10),
+            ("鋼筋 SD420 D25 | 材料", null, "kg", 10),
+            ("預拌混凝土 f'c=280 澆置人工", null, "m3", 10),
+            ("預拌混凝土 f'c=280 示意", null, "m3", 10),
+            ("結構鋼骨 SN490B 拆除", null, "kg", 10),
+            ("PVC-U 排水管 DN50", null, "kg", 10)
+        })
+            if (combined.Decide(name, specText, unit, qty, CombinedUnit).Match is not null)
+                throw new InvalidOperationException("combined identity must remain pending: " + name);
+        const string combinedName = "鋼筋 SD420 D25";
+        if (new SafeMaterialDictionary([new DictionaryMaterial("鋼筋", 52, 11, true)], combinedCatalog)
+                .Decide(combinedName, null, "kg", 10, CombinedUnit).Code != "DICTIONARY_CONFLICT" ||
+            new SafeMaterialDictionary([], [coreSteel, coreSteel with { MaterialId = 54 }])
+                .Decide(combinedName, null, "kg", 10, CombinedUnit).Code != "DICTIONARY_CONFLICT" ||
+            new SafeMaterialDictionary([], [coreSteel with { IsActive = false }])
+                .Decide(combinedName, null, "kg", 10, CombinedUnit).Code != "MATERIAL_UNAVAILABLE" ||
+            new SafeMaterialDictionary([], [coreConcrete])
+                .Decide(combinedName, null, "kg", 10, CombinedUnit).Match is not null ||
+            new SafeMaterialDictionary([], [coreSteel with { UnitId = 11 }])
+                .Decide(combinedName, null, "m3", 10, CombinedUnit).Code != "MAPPING_UNIT_MISMATCH")
+            throw new InvalidOperationException("combined core conflict, availability and physical-unit guards");
+        Console.WriteLine("PASS: combined name/spec core identity only; no fabricated alias or publication authorization");
         var catalogEntry = new DictionaryMaterial("PVC-U 排水管及管件安裝", 42, 10, true);
         bool CatalogUnit(string? unit, int id) => unit == "m" && id == 10;
         var catalog = new SafeMaterialDictionary([], [catalogEntry, new DictionaryMaterial("鋼筋", 1, 10, true)]);
