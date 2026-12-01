@@ -103,5 +103,37 @@ internal static class MetricUnitPostgresChecks
         var inactive=new UnitConversionService(db);
         Check(!inactive.CanConvert("t",kg.UnitId) && !inactive.CanConvert("噸",kg.UnitId) &&
             !inactive.CanConvert("kg",t.UnitId),"inactive source/target and aliases rejected");
+        if (allUnitsMigrationPath is not null)
+        {
+            // Model the additional non-base compatibility rows already used by the live database.
+            t.IsActive=true; db.SaveChanges();
+            var compatSql=File.ReadAllText(Path.Combine(Path.GetDirectoryName(allUnitsMigrationPath)!, "20261201_common_unit_compatibility.sql"));
+            db.Database.ExecuteSqlRaw(compatSql); db.Database.ExecuteSqlRaw(compatSql);
+            db.ChangeTracker.Clear();
+            var compat=new UnitConversionService(db);
+            var rows=db.UnitMasters.AsNoTracking().ToList();
+            Check(rows.Count==143 && rows.GroupBy(x=>x.UnitCategoryId).All(g=>g.Count(u=>u.IsBaseUnit)==1),
+                "production-style compatibility rows and millimetric units remain idempotent; one base per category");
+            foreach(var (unit,id,factor) in new (string,int,decimal)[] {
+                ("噸",kg.UnitId,1000m),("公噸",kg.UnitId,1000m),("Ｔ",kg.UnitId,1000m),
+                ("㎏",kg.UnitId,1m),("公斤",kg.UnitId,1m),("公克",kg.UnitId,.001m),
+                ("公尺",metre.UnitId,1m),("㎞",metre.UnitId,1000m),("公分",metre.UnitId,.01m),
+                ("㎡",square.UnitId,1m),("平方公尺",square.UnitId,1m),("平方公分",square.UnitId,.0001m),
+                ("㎥",m3.UnitId,1m),("立方公尺",m3.UnitId,1m),("公升",m3.UnitId,.001m),
+                ("毫升",m3.UnitId,.000001m),("cc",m3.UnitId,.000001m)
+            })
+            {
+                var result=compat.Convert(2.5m,24000m,unit,id);
+                Check(result.Success && result.ConversionFactor==factor && result.Quantity==2.5m*factor &&
+                      Math.Abs(result.Quantity*result.UnitPrice-60000m)<.000001m,"compatibility row conservation: "+unit);
+            }
+            foreach(var bad in new[]{"m m","M M2","m m3","T/m2","ton","頓"})
+                Check(!compat.ConvertQuantityToBaseUnit(1,bad).Success,"production-style whitespace/ambiguity rejection: "+bad);
+            var alias=db.UnitMasters.Single(x=>x.UnitName=="噸");
+            alias.ToBaseFactor=1; db.SaveChanges();
+            var conflict=new UnitConversionService(db);
+            Check(!conflict.CanConvert("噸",kg.UnitId) && conflict.CanConvert("t",kg.UnitId),
+                "conflicting explicit tonne alias rejected without breaking canonical t");
+        }
     }
 }

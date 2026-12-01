@@ -49,10 +49,14 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker compose -p 2a-split-ci -f deploy/docker/compose.yaml up -d --build
       - run: bash scripts/smoke-docker-split.sh
-      - name: Verify API is private and contains no frontend bundle
+      - name: Verify API has no host port bindings
         run: |
-          test -z "$(docker compose -p 2a-split-ci -f deploy/docker/compose.yaml port backend 8080 2>/dev/null || true)"
-          docker compose -p 2a-split-ci -f deploy/docker/compose.yaml exec -T backend sh -c 'test ! -e /app/wwwroot/index.html'
+          cid=$(docker compose -p 2a-split-ci -f deploy/docker/compose.yaml ps -q backend)
+          test -n "$cid"
+          docker inspect "$cid" | python3 -c 'import json,sys; c=json.load(sys.stdin)[0]; h=c["HostConfig"]; n=c["NetworkSettings"]; print("NetworkMode:",h["NetworkMode"],"PublishAllPorts:",h["PublishAllPorts"],"PortBindings:",h["PortBindings"],"EffectivePorts:",n["Ports"]); assert c["State"]["Running"]; assert h["NetworkMode"] not in ("host","none"); assert not h["PublishAllPorts"]; assert not any((h["PortBindings"] or {}).values()); assert not any((n["Ports"] or {}).values()); print("PASS: no backend host port bindings")'
+      - name: Verify API contains no frontend bundle
+        run: |
+          docker compose -p 2a-split-ci -f deploy/docker/compose.yaml exec -T backend sh -ec 'if [ -e /app/wwwroot/index.html ]; then echo "FAIL: backend includes frontend index"; exit 1; fi; echo "PASS: no frontend bundle in API"'
       - name: Verify frontend survives API restart
         run: |
           docker compose -p 2a-split-ci -f deploy/docker/compose.yaml stop backend
