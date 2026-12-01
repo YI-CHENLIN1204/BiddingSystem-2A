@@ -1,3 +1,9 @@
+## 2026-12-01 — 真實標單前後對照重播工具（資料原始位元組存取阻塞）
+
+- Library /產學合作 已重新列出最近26份最終標單（21 xlsx、5 xls）；本次全部26份 materialize 回傳無授權原始位元組路徑，另以單筆 canonical Library ID 確認亦拒絕；容器無原始檔且無 dotnet/docker。不能使用檔案索引、報告或舊XML聚合替代真實重播。工作表與最終量價欄位 manifest 仍缺，不宣稱實測覆蓋率、精度或誤差。下一步需在當前對話提供原始檔（可單一ZIP），或授權可讀本機路徑，保持原始資料不進公開GitHub。
+- 候選 deploy/docker-split-20261201 commit 3fbc08397649d4d3c4ad6e50aa74e75992bc0150；新增 tests/WorkbookParserTests/FrozenA00d062Dictionary.cs（a00d062 原始 matcher test-only 凍結，僅改類名及共用 record 宣告）、RealWorkbookReplay.cs，Program.cs CLI。--real-workbook-inventory <資料夾> <新JSON> 使用原 C# parser 列 sheet+SHA256、SelectedSheets 留空；--real-workbook-replay <選定manifest> <新JSON> 使用相同解析列、相同 PostgreSQL repeatable-read/read-only 交易字典與主檔、正式 UnitConversionService，前後版本逐列對照，分列身份與非身份覆蓋、增減/異材料、失敗及零列；同內容hash不得重複、明確選sheet、hash核對、掃描上限、拒絕覆寫輸出、無 SaveChanges/Migration。輸出含 sheet/row/material ID，僅供本地私密核對，不提交 GitHub。未核定真值的 Accuracy/QuantityPublicationRate 為null。檔案級解析失敗不納入成功列分母且非完整驗收。
+- 舊 f47969e run 46660463870 最終 workbook PASS、docker build/routing PASS、API isolation failure、restart skipped；新工具 run [46662876728](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46662876728) 查詢 in_progress/尚無結論。目前僅GitHub提交與差異確認，未執行真實重播或新工具的DB路徑。正式020a40c不動，無正式DB、9973或9974操作。已通過的研究不重跑；本次新增受控凍結基線契約由候選CI驗證。
+
 ## 2026-12-01 — 合欄核心身份候選 C# 回歸 PASS
 
 - 固定 f47969e4f0e35c24261e6f8d82fa01ac0635a459，Actions run [46660463870](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46660463870)，workbook-contract job 142688309557 SUCCESS。實際日誌兩次 PASS: combined field preserves source quantity and unit price、兩次 PASS: combined workbook maps core identity without fabricating a qualified alias（自動／人工選欄各一次），PASS: combined name/spec core identity only; no fabricated alias or publication authorization，最後 WorkbookParserTests: all checks passed。新增正反及安全契約確實執行，非真實標單精確率，未測真實資料、隔離PostgreSQL發布或正式UI。
