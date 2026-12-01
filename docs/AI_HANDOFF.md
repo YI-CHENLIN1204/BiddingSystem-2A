@@ -1,3 +1,9 @@
+## 2026-12-01 — 名稱規格合欄核心身份辨識候選（已提交，未驗收）
+
+- 使用者核准接續真實標單自動對應前置條件改善。候選 deploy/docker-split-20261201 commit f47969e4f0e35c24261e6f8d82fa01ac0635a459，基線 a00d062。修改 崴正/Services/SafeMaterialDictionary.cs：只在規格空白或與名稱正規化相同且原 QualifiedKeyword 無效時，新增錨定名稱特徵核心身份路徑；鋼筋明確 SD 等級/D或#尺寸、混凝土明確 f'c 或強度單位、結構鋼骨明確鋼材級別。非核心、含其他描述的未覆蓋格式、裸材料名稱、非空且不相同的缺乏資訊規格仍不走新路徑。沿用主檔唯一、啟用、字典衝突、正量、物理單位、供料施工及排除詞守門；IDENTITY: + QUANTITY_REVIEW_REQUIRED，原 FinalBidService/FinalBidQueryService 已有防止身份Auto成為數量歷史的守門，未變更正式發布條件、QualifiedKeyword、學習別名及原始規格。
+- tests/WorkbookParserTests/MaterialDictionaryChecks.cs 增加18個正向組合、18個負向組合、5項衝突/停用/缺主檔/物理單位守門；Program.cs 新增合成工作簿自動選欄與人工選欄兩路解析再比對契約。保留現行解析器同欄結果、不偽造規格，未更改解析欄位優先序；未擴張非核心Catalog規則。所有新增測試使用虛構泛用案例，未提交真實標單。
+- 重新取得 GitHub commit 確認3檔存在；Actions run [46660463870](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46660463870) 查詢狀態 in_progress/尚無結論。目前無新增實際C#驗收結果，不把測試撰寫或CI排程當PASS。舊a00d062 workbook PASS僅適用該版；Docker隔離失敗仍待診斷。無正式DB寫入、Migration、部署、9973或9974操作。下一步檢查新CI，補真正標單隔離重播及人工真值，確認實際增量、精確率與估算誤差；不可將前次XML初篩候選直接視為新增Auto。
+
 ## 2026-12-01 — 候選 a00d062 CI 實際結果（部分 PASS，禁止直接切換）
 
 - 固定候選 a00d0625391c24f507c7afc8fd49b296ea68f1d1，deploy/docker-split-20261201。Actions run [46638926968](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46638926968) completed/failure；workbook-contract job 142612666091 SUCCESS，實際日誌末尾 WorkbookParserTests: all checks passed；smoke job 142612665741 FAILURE，前後端映像建置及 scripts/smoke-docker-split.sh 路由/請求守門 PASS。
