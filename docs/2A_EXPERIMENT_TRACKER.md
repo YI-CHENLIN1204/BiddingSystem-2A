@@ -67,3 +67,11 @@
 - 47明確結構體匹配含43一般編號、4拆項/追加；43一般編號來自9檔10表，混凝土28、鋼筋15，31材料加施工文字、2明示材料無服務字、10範圍未明示，33量價算術一致，8數量公式，18有備註；同檔精確名稱/單位/數量重複0，不證明無跨表/版本/父子列重複。實際核定物理量及可直接發布仍0（無核定證據，而非證明數量全錯）。
 - 私有證據 2A_E01_R03_private_evidence.zip 包含audit.py/audit_all.py、凍結資料、逐列原始上下文及統計；已驗證ZIP完整性，原檔與雜湊及逐列資訊不得公開。未變更研究分支724b3d5e942e61eed65558cbdafd625333cfd796，不重跑既有58項契約；本地再次查無dotnet/mono/csc/docker，實際C#真實重播仍阻塞，未聲稱已執行。
 - 判斷：對身份辨識改善滿意，正式E01尚未達標。下一步：取得授權.NET執行環境，對同凍結列及正式最終表執行實際C#重播；獨立核定43列的材料用量與拆項/其他說明、核對最終版本/同案及獨立未見資料。優先用既有RealWorkbookReplay（唯讀PG transaction，無SaveChanges）並明確選定核定工作表；未核定表只能診斷，不臆造真值。若缺真實標註仍BLOCKED，不關#5，不部署實驗規則，不碰正式DB、9973/9974。
+
+### E01-R04 / D005 — 2026-12-02：正式 C# 凍結列重播工具及私有審閱包
+
+- 再確認容器無dotnet/mono/docker/csc，SDK、NuGet、GitHub下載DNS失敗，不能在本機執行正式C#。禁止把真實資料、字典快照或真值放公開CI；改用授權主機既有Docker及連線、唯讀執行。不是已執行真實replay。
+- 研究commit c26e93f48d27ac0144f03b0d48e371b6bbe72287：新增 tests/WorkbookParserTests/FrozenIdentityReplay.cs 與Program.cs的--frozen-identity-replay/--frozen-identity-contract入口、.github/workflows/e01-frozen-replay.yml。實際呼叫正式Decide及研究R01/R02、UnitConversionService.CanConvert，單一repeatable-read/read-only PG transaction讀取現時字典、材料與單位，rollback不寫DB，輸出同分母各版本Matched/IdentityOnly/NonIdentity/Pending及各P/N/U、結構體/一般編號分層；不把NonIdentity自動視為核定用量，IndependentAccuracy/QuantityApprovalRate=null。新工具比較已正規化凍結列，非原始Excel parser及最終工作表replay，且現時DB字典快照可能不同於近似研究時，須保留差異。
+- CI [46804830293](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46804830293) job143200105195實際.NET10 completed/success，合成4列三版本1/2/3匹配、均無核定用量，重複列/無效量/不支援標註拒絕。因Program.cs變更亦觸發受影響回歸 [46804830248](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46804830248) job143200105116，R01 30+R02 28全PASS。沒有真實C#結果。
+- 私有2A_E01_R04_private_replay.zip（聊天附件）已完成ZIP CRC及輸入一致性核對：10206唯一列、158 P/54 N/14 U/9980 OutsideReview；226全有R03原始上下文對應。review_226.csv全226列、66明確結構體優先，不含模型預測或原暫定標籤，保留私有原表定位及上下文，空白核定欄待獨立審閱；非獨立未見樣本。run.sh bash -n通過，固定commit下載及Docker SDK先在無私有資料/憑證時build，既有backend環境連線僅傳執行容器，唯讀掛載輸入、輸出留本機，不執行migration或修改部署，不打印密碼。腳本尚未在授權主機運行。若主機有不同network/container/連線環境則停止並依實際輸出調整。README附操作，僅將summary.json傳回私有聊天，不送公開repo。
+- 判斷：執行工具準備完成、真實C#與獨立用量真值仍BLOCKED，E01不達標，不因工具PASS而結案。下一步在授權2A Linux主機放置ZIP後執行一次run.sh，取得summary.json；同步獨立審閱226候選中66結構體列優先，依核定最終版本與材料/工料範圍、單位、父子重複及物理量證據標註。不得因沒有明示「核定」欄直接否定使用者已聲稱為最終標單，應核對正確工作表/數量欄及實際用量資格。真實未見資料及正式解析仍須驗證；正式DB、網站、部署候選及9974不變，#5 OPEN。

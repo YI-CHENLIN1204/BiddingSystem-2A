@@ -1,3 +1,9 @@
+## 2026-12-02 — E01-R04 凍結真實列正式 C# 重播工具已就緒，執行仍阻塞
+
+- 研究commit c26e93f48d27ac0144f03b0d48e371b6bbe72287，新增FrozenIdentityReplay及兩個CLI入口；同一唯讀PG快照比較正式原規則/R01/R02與實際UnitConversionService，輸出全明細及分層統計、準確率和用量核定保持null。CI [46804830293](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46804830293) 新契約PASS，[46804830248](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46804830248) 58項相關回歸PASS。
+- 私有2A_E01_R04_private_replay.zip（聊天附件，禁止公開）含10206凍結正規化明細（226暫定標註、9980未審閱）、無預測的226列審閱清單及run.sh（bash -n PASS）。現有環境無.NET、下載DNS失敗；已準備授權2A主機一鍵唯讀重播，尚未實際執行。不能將凍結列replay當原始標單parser或獨立正確率。
+- 下一步於授權主機執行私有ZIP內run.sh、回傳summary.json，核對最終工作表/數量欄及實際用量資格，66結構體列優先獨立審閱；保留未見驗證與資料來源問題。詳細見docs/2A_EXPERIMENT_TRACKER.md E01-R04/D005。#5 OPEN，正式網站、DB、部署候選、9974未改。
+
 ## 2026-12-02 — E01-R03 真實原始表上下文及用量資格查核（OPEN）
 
 - 固定原R02相同226核心詞列，逐列回查原Excel名稱、單位、量及最近中文編號明細區標題；明確結構體66（暫定P50/N14/U2），其他134、待確認26。明確結構體P身份14→35→47/50（28→70→94%），一般編號P11→32→43/46（23.91→69.57→93.48%），事後分層開發集近似重播，非獨立真值或正式C#。
