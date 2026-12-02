@@ -1,3 +1,9 @@
+## 2026-12-03 — E03-R09 原始數值與公式證據（研究候選回歸PASS；正式未合併）
+
+- 功能commit 19f204b3759d6e5c5ac15ea0f72bffd3c436e32d；測試編譯修正 c213d637296c216548e41254ed245d8147d3e7c5。TenderExcelParser/TenderNumericEvidence讀選定欄typed numeric或合法數字文字、公式只採儲存數字cache，不重算；非空無法解析/無cache拒絕並指出儲存格。來源JSON保存地址/種類/讀值/公式/格式/觀察文字，舊格式ConvertedValuesOnly，非cache正確性保證。DTO、FinalBidItem、AnalysisBidItem、DbContext、兩匯入服務保存快照。scripts/migrations/20261203_research_source_evidence.sql新增兩表nullable text、可重試；舊資料null不回填，先migration後app，回滾app先保留證據。詳D055 tracker commit e302d669e252573d729a5427ccf39dbddcb50ff0。
+- 首次CI run46933762561/job143649596051 FAILURE（測試XML Remove CS7036），修正後run46933822649/job143649825485 SUCCESS，隔離PG16 127/127，2既有CS8602＋新增格式可能null CS8600警告。artifact15635521307已上傳。兩路徑12列及快照、公式、精度核對；1.234/10.123/12.491782，總1066.491782（摘要1066.49），五歷史參考及已四捨五入觀測Green。raw觀測與rounded範圍邊界尚未測，勿聲稱完全一致。模擬舊schema migration兩次，直接建立60筆legacy-like null，不是真實有資料遷移。cache改25保留25；缺cache拒絕兩路徑無新增；「未定」拒絕，真空白可補算。未全套回歸、未測舊格式及UI/人工修改。
+- 下一步R10先驗證真實樣式相容性（R08掃描55候選公式缺cache，嚴格策略可能拒絕）、量價區間比較精度，再限定算術適用（同列乘積/明確ROUND，固定金額、折讓、未知、人工改值需確認），以合法及錯誤例受控驗證。不以快照當真值。合併前需舊格式、人工修改、readiness/明細/UI/發布回歸及有資料schema演練；E02/E03正式未達、Auto/LLM/部署暫緩、#5 OPEN。未改共享分支、展示主機、正式DB、9974。
+
 ## 2026-12-03 — E03-R08 明示金額採計修正（研究候選回歸PASS；正式未合併）
 
 - 研究commit 2df23f7fefee8794986a5f3985ddb75fdd233305；新增BidLineAmountPolicy，Amount非null保留含0/負值、null且正量價才補算、不可補算null；套用AnalysisCaseService、MajorCategoryPriceRangeService、FinalBidImportService、ProjectManagementService、FinalBidQueryService。僅已納入明細，非核定負值合法；不改Publish gate、量資格、非正工程總額防護、前端/DB。舊聚合無法補算仍貢獻0，摘要可識別未定價。詳D054 tracker commit 4ef0d715e16f130b0bbc819c607a418e8d9e7259。
