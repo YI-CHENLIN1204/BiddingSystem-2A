@@ -1,0 +1,27 @@
+name: E03 R06 arithmetic evidence diagnostic
+on:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths:
+      - 'tests/E03ArithmeticEvidence/**'
+      - '.github/workflows/e03-arithmetic-evidence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: e02-r28-accuracy
+          run-id: 46928955349
+          github-token: ${{ github.token }}
+          path: r28
+      - run: python3 tests/E03ArithmeticEvidence/diagnose.py r28
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e03-r06-integrity
+          path: e03-r06-integrity.json
