@@ -1,0 +1,28 @@
+name: E03 identifiability paired stress test
+on:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths:
+      - 'tests/E03Identifiability/**'
+      - '.github/workflows/e03-identifiability.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: e03-tier-results
+          run-id: 46898613573
+          github-token: ${{ github.token }}
+          path: input
+      - run: python3 tests/E03Identifiability/diagnose.py input/e03-tier-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e03-identifiability
+          path: e03-identifiability.json
