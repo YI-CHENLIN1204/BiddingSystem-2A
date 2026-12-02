@@ -674,7 +674,9 @@ namespace 崴正.Services
                 );
             }
 
-            if (request.ObservedAmount.Value <
+            // Compare at the same two-decimal resolution as the published bounds; retain raw observation.
+            var comparisonAmount = Math.Round(request.ObservedAmount.Value, 2);
+            if (comparisonAmount <
                 result.LowerAmount.Value)
             {
                 result.AnalysisStatus =
@@ -686,7 +688,7 @@ namespace 崴正.Services
                 result.StatusMessage =
                     "工程大項金額低於歷史相似建案合理範圍。";
             }
-            else if (request.ObservedAmount.Value >
+            else if (comparisonAmount >
                 result.UpperAmount.Value)
             {
                 result.AnalysisStatus =

@@ -298,7 +298,9 @@ namespace 崴正.Services
                     continue;
                 }
 
-                if (observedQuantity <
+                // Compare at the published two-decimal quantity resolution; retain raw observation.
+                var comparisonQuantity = Math.Round(observedQuantity, 2);
+                if (comparisonQuantity <
                     range.LowerQuantity.Value)
                 {
                     item.AnalysisStatus =
@@ -310,7 +312,7 @@ namespace 崴正.Services
                     item.Message =
                         "實際用量低於歷史相似建案合理範圍。";
                 }
-                else if (observedQuantity >
+                else if (comparisonQuantity >
                     range.UpperQuantity.Value)
                 {
                     item.AnalysisStatus =

@@ -24,7 +24,7 @@ namespace 崴正.Services
             var v=formula?c.CachedValue:c.Value;
             string? f=formula?c.FormulaA1:null;
             string address=c.Address.ToString();
-            string fmt=c.Style.NumberFormat.Format;
+            string? fmt=c.Style.NumberFormat.Format;
             string text=texts[index];
             Cell Result(string kind,decimal? value)=>new(address,kind,value,f,fmt,text);
             InvalidDataException Invalid()=>new($"工作表「{ws.Name}」{address} 量價欄非有效數字或公式缺少數值結果，請核對原始標單並重新儲存。");
