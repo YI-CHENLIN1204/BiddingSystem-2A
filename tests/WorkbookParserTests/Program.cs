@@ -1,6 +1,12 @@
 using ClosedXML.Excel;
 using 崴正.Services;
 
+if (args is ["--experimental-identity-contract"])
+{
+    ExperimentalIdentityChecks.Run();
+    return;
+}
+
 if (args is ["--all-unit-postgres", var massMigration, var allUnitsMigration])
 {
     MetricUnitPostgresChecks.Run(massMigration, allUnitsMigration);

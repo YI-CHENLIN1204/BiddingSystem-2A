@@ -11,7 +11,7 @@ internal static class RealWorkbookReplay
     private sealed record Source(string Path, string Sha256, string[] SelectedSheets, TenderColumnSelection[]? ColumnSelections = null);
     private sealed record Manifest(Source[] Files);
     private sealed record RowResult(int FileIndex, string Sheet, int RowNumber, int? BeforeId, string? BeforeCode,
-        bool BeforeIdentityOnly, int? AfterId, string? AfterCode, bool AfterIdentityOnly, bool PositiveTriple, bool AmountConsistent, int? ReviewMaterialId, string? ReviewScope, string? QuantityEvidenceSheet, int? QuantityEvidenceRow);
+        bool BeforeIdentityOnly, int? AfterId, string? AfterCode, bool AfterIdentityOnly, bool PositiveTriple, bool AmountConsistent, int? ReviewMaterialId, string? ReviewScope, string? QuantityEvidenceSheet, int? QuantityEvidenceRow, int? ExperimentalId, bool ExperimentalIdentityOnly, string? ExperimentalCode);
     private sealed record FileResult(int FileIndex, string Status, int Rows);
     // Test/replay diagnostics only. Match exact item identity and quantity within
     // one workbook, never infer final scope or authorize publication.
@@ -162,12 +162,13 @@ internal static class RealWorkbookReplay
                 {
                     var a = before.Decide(row.ItemName, row.Spec, row.Unit, row.Qty, units.CanConvert);
                     var b = after.Decide(row.ItemName, row.Spec, row.Unit, row.Qty, units.CanConvert);
+                    var experimental=after.DecideExperimentalIdentity(row.ItemName,row.Spec,row.Unit,row.Qty,units.CanConvert);
                     var evidence=CheckAmount(row.Qty,row.UnitPrice,row.Amount);
                     var review=b.Match is null ? after.ReviewCoreEvidence(row.ItemName,row.Spec,row.Unit,row.Qty,units.CanConvert) : null;
                     quantityEvidence.TryGetValue((row.SheetName,row.RowNumber),out var corroboration);
                     return new RowResult(i+1, row.SheetName, row.RowNumber, a.Match?.MaterialId, a.Code,
                         SafeMaterialDictionary.IsIdentityOnly(a.Match?.Keyword), b.Match?.MaterialId, b.Code,
-                        SafeMaterialDictionary.IsIdentityOnly(b.Match?.Keyword), evidence.Positive, evidence.Consistent, review?.MaterialId, review?.Scope, corroboration?.Sheet, corroboration?.Row);
+                        SafeMaterialDictionary.IsIdentityOnly(b.Match?.Keyword), evidence.Positive, evidence.Consistent, review?.MaterialId, review?.Scope, corroboration?.Sheet, corroboration?.Row, experimental.Match?.MaterialId, SafeMaterialDictionary.IsIdentityOnly(experimental.Match?.Keyword), experimental.Code);
                 }).ToArray();
                 records.AddRange(local);
                 files.Add(new FileResult(i+1, rows.Count == 0 ? "NoParsedRows" : "Parsed", rows.Count));
@@ -203,6 +204,13 @@ internal static class RealWorkbookReplay
             PositiveTripleMaterialScopeUnconfirmed = records.Count(x=>x.PositiveTriple && x.ReviewScope=="MATERIAL_SCOPE_UNCONFIRMED"),
             CrossSheetQuantityEvidenceRows = records.Count(x=>x.QuantityEvidenceRow.HasValue),
             ServiceScopeCrossSheetQuantityEvidenceRows = records.Count(x=>x.ReviewScope=="SERVICE_SCOPE_UNCONFIRMED" && x.QuantityEvidenceRow.HasValue),
+            ExperimentalMatched = records.Count(x=>x.ExperimentalId.HasValue),
+            ExperimentalIdentityOnly = records.Count(x=>x.ExperimentalId.HasValue && x.ExperimentalIdentityOnly),
+            ExperimentalGained = records.Count(x=>!x.AfterId.HasValue && x.ExperimentalId.HasValue),
+            ExperimentalGainedNonIdentity = records.Count(x=>!x.AfterId.HasValue && x.ExperimentalId.HasValue && !x.ExperimentalIdentityOnly),
+            ExperimentalLost = records.Count(x=>x.AfterId.HasValue && !x.ExperimentalId.HasValue),
+            ExperimentalChangedMaterial = records.Count(x=>x.AfterId.HasValue && x.ExperimentalId.HasValue && x.AfterId != x.ExperimentalId),
+            ExperimentalCoverage = Rate(records.Count(x=>x.ExperimentalId.HasValue)),
             Accuracy = (decimal?)null, QuantityPublicationRate = (decimal?)null, Rows = records });
         Console.WriteLine($"Parsed rows: {count}; baseline matched: {aCount}; candidate matched: {bCount}; gained identity-only: {gainedIdentity}; failed/empty files: {files.Count(x => x.Status != "Parsed")}.");
         if (files.Any(x => x.Status != "Parsed")) Environment.ExitCode = 2;

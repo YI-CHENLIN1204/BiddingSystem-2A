@@ -1,0 +1,66 @@
+using 崴正.Services;
+
+internal static class ExperimentalIdentityChecks
+{
+    public static void Run()
+    {
+        // Invented general examples; no customer workbook strings or prices.
+        DictionaryMaterial[] catalog=[new("鋼筋",51,10,true),new("混凝土",52,11,true)];
+        var d=new SafeMaterialDictionary([],catalog);
+        bool Unit(string? unit,int id)=>(unit,id) is ("kg" or "t",10) or ("m3",11);
+        int count=0;
+        void Check(bool b,string label)
+        {
+            if(!b) throw new InvalidOperationException("FAIL "+label);
+            count++; Console.WriteLine("PASS "+label);
+        }
+        foreach(var (name,unit,id) in new[]{
+            ("3250 PSI 預拌混凝土含澆灌","m3",52),
+            ("預拌混凝土工料含澆置 32 MPA","m3",52),
+            ("4650 PSI 預拌混凝土及壓送搗實","m3",52),
+            ("預拌混凝土含澆置 3650 PSI TH=27CM","m3",52),
+            ("SD490W 竹節鋼筋及彎紮組立 D22","kg",51),
+            ("普通鋼筋含綁紮 #7以上 (SD490)","t",51),
+            ("SD-490 高拉力鋼筋與加工及組立 (D18-D22)","kg",51)
+        })
+        {
+            var baseline=d.Decide(name,null,unit,3,Unit);
+            var x=d.DecideExperimentalIdentity(name,null,unit,3,Unit);
+            Check(baseline.Match is null && x.Match?.MaterialId==id &&
+                SafeMaterialDictionary.IsIdentityOnly(x.Match?.Keyword) &&
+                x.Code=="QUANTITY_REVIEW_REQUIRED","new research-only identity "+count);
+        }
+        foreach(var (name,spec,unit,qty) in new (string,string?,string?,decimal?)[]{
+            ("3250 PSI 預拌混凝土澆灌人工",null,"m3",3),
+            ("3250 PSI 預拌混凝土含澆灌 純工資",null,"m3",3),
+            ("3250 PSI 預拌混凝土含澆灌 拆除運棄",null,"m3",3),
+            ("3250 PSI 預拌混凝土含澆灌",null,"kg",3),
+            ("3250 PSI 預拌混凝土含澆灌",null,"m3",0),
+            ("3250 PSI 預拌混凝土含澆灌",null,"m3",null),
+            ("3250 PSI 預拌混凝土含澆灌","其他規格","m3",3),
+            ("3250 PSI 4200 PSI 預拌混凝土含澆灌",null,"m3",3),
+            ("3250 PSI 輕質預拌混凝土含澆灌",null,"m3",3),
+            ("3250 PSI 預拌混凝土供料及施工",null,"m3",3),
+            ("SD490W 竹節鋼筋彎紮組立 D22",null,"kg",3),
+            ("SD490W 竹節鋼筋及彎紮組立 D22 工資",null,"kg",3),
+            ("SD490W 竹節鋼筋及彎紮組立 D22 續接器",null,"kg",3),
+            ("SD490W SD420 竹節鋼筋及彎紮組立 D22",null,"kg",3),
+            ("SD490W 竹節鋼筋及彎紮組立 D22 D25",null,"kg",3),
+            ("SD490W 竹節鋼筋及彎紮組立 D22",null,null,3),
+            ("SD490W 竹節鋼筋及彎紮組立 D22",null,"kg",-1),
+            ("SD490W 竹節鋼筋及彎紮組立 D22 混凝土",null,"kg",3)
+        })
+            Check(d.DecideExperimentalIdentity(name,spec,unit,qty,Unit).Match is null,"reject unsafe/ambiguous research candidate "+count);
+        const string sample="3250 PSI 預拌混凝土含澆灌";
+        Check(new SafeMaterialDictionary([new("預拌混凝土",51,10,true)],catalog)
+            .DecideExperimentalIdentity(sample,null,"m3",3,Unit).Code=="DICTIONARY_CONFLICT","conflicting dictionary rejected");
+        Check(new SafeMaterialDictionary([], [catalog[1],catalog[1] with {MaterialId=53}])
+            .DecideExperimentalIdentity(sample,null,"m3",3,Unit).Code=="DICTIONARY_CONFLICT","ambiguous catalog rejected");
+        Check(new SafeMaterialDictionary([], [catalog[1] with {IsActive=false}])
+            .DecideExperimentalIdentity(sample,null,"m3",3,Unit).Code=="MATERIAL_UNAVAILABLE","inactive material rejected");
+        var old=d.Decide("3250 PSI 預拌混凝土",null,"m3",3,Unit);
+        Check(old.Match is not null && old==d.DecideExperimentalIdentity("3250 PSI 預拌混凝土",null,"m3",3,Unit),"existing identity unchanged");
+        Check(d.Decide(sample,null,"m3",3,Unit).Match is null,"production matcher still abstains");
+        Console.WriteLine($"E01 EXPERIMENTAL IDENTITY CONTRACT PASS: {count} checks; synthetic fixtures, not real accuracy");
+    }
+}

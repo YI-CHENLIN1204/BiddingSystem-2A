@@ -301,6 +301,52 @@ public sealed class SafeMaterialDictionary
         return new(material, null, null);
     }
 
+    // E01 isolated research proposal: identify explicit material-plus-service
+    // descriptions, without creating aliases or authorizing a physical quantity.
+    // Production callers continue using Decide; only the private replay calls this.
+    private static readonly Regex ResearchServiceVeto = new(
+        @"人工|工資|費用|另計|試驗|敲除|打除|清運|運棄|由營造廠提供|不含|未含|低強度|輕質|或砂|或混凝土");
+    private static readonly Regex ResearchConcreteService = new(
+        @"^預拌混凝土(?:(?:含|及|與)(?:澆置|澆灌|搗築|搗實|壓送(?:搗築|搗實)?|澆置及搗實)|工料(?:含)?澆置)$");
+    private static readonly Regex ResearchRebarSize = new(
+        @"(?<![0-9A-Z])" + ExpandedSize + @"(?:\s*\(含\))?\s*(?:以上|以下)?(?![0-9A-Z])");
+    private static readonly Regex ResearchRebarService = new(
+        @"^(?:高拉力|中拉力|普通拉力|普通|竹節|高拉|中拉)?鋼筋(?:及|與|含)(?:彎紮(?:組立|及組立)?|綁紮|加工(?:及組立|組立)?)-?$");
+
+    public SafeMappingDecision DecideExperimentalIdentity(string? name, string? spec, string? unit, decimal? quantity,
+        Func<string?, int, bool> canConvert)
+    {
+        var original = Decide(name,spec,unit,quantity,canConvert);
+        if (original.Match is not null || original.Code != "MAPPING_CONTEXT_REQUIRED")
+            return original;
+        var n=Normalize(name);
+        var sp=Normalize(spec);
+        if ((sp.Length!=0 && sp!=n) || !Informative(n) || n.Contains('|') ||
+            CoreVeto.IsMatch(n) || ResearchServiceVeto.IsMatch(n) ||
+            TwoAScopePolicy.ExcludesMaterialQuantity(name,spec) ||
+            TwoAScopePolicy.ExcludesMaterialQuantity(n,sp))
+            return original;
+        string? family=null;
+        if (n.Contains("混凝土") && !Regex.IsMatch(n,"鋼筋|鋼骨"))
+        {
+            var rest=RemoveSingleToken(n,StrengthEvidence,true);
+            if (rest is not null) rest=RemoveSingleToken(rest,ThicknessEvidence);
+            if (rest is not null && ResearchConcreteService.IsMatch(CompactMaterialText(rest)))
+                family="混凝土";
+        }
+        else if (n.Contains("鋼筋") && !Regex.IsMatch(n,"混凝土|鋼骨"))
+        {
+            var rest=RemoveSingleToken(n,GradeEvidence,true);
+            if (rest is not null) rest=RemoveSingleToken(rest,ResearchRebarSize);
+            if (rest is not null && ResearchRebarService.IsMatch(CompactMaterialText(rest)))
+                family="鋼筋";
+        }
+        if (family is null) return original;
+        // Reuse the existing unique/active catalog, conflict, physical-unit,
+        // positive quantity and IDENTITY: / QUANTITY_REVIEW_REQUIRED guards.
+        return MatchCatalog(name,spec,unit,quantity,null,canConvert,family) ?? original;
+    }
+
     public int? SuggestForReview(string? name, string? spec, string? unit, decimal? quantity,
         Func<string?, int, bool> canConvert)
     {

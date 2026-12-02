@@ -1,0 +1,21 @@
+name: E01 research identity contract
+on:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths:
+      - '崴正/Services/SafeMaterialDictionary.cs'
+      - 'tests/WorkbookParserTests/**'
+      - '.github/workflows/e01-identity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  identity-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/WorkbookParserTests/WorkbookParserTests.csproj -c Release -- --experimental-identity-contract
