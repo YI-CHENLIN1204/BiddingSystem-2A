@@ -1,3 +1,8 @@
+## 2026-12-02 — E02-R19 匯入驗證及結案日估算介面（研究候選）
+
+- 研究commit eb56185988ddf48b24edfe3124577711b83249bb、1e323760529be52fc5f687bf0ed7376a07ef3ddd：估算頁/批次/新分析Run/ID相似查詢與量價readiness使用結案日及實際估算基準日；舊建案基本日期/歷史Run不改寫，舊直接DTO保留相容模式。匯入回應結案日。
+- 初次CI46835252905前端成功、後端11斷言後缺fixture設定中止；補齊後CI46835316479兩job SUCCESS，IMPORT CLOSE DATE PASS 15/15及前端build通過，2既有CS8602 warnings。真實執行合成XLSX匯入與日期資格測試；未驗證新Run/瀏覽器E2E或全回歸。D030詳見tracker。正式DB/部署不變，缺可信歷史結案日，E02 BLOCKED，#5 OPEN。
+
 ## 2026-12-02 — E02-R18 管理/匯入結案日期欄位（研究候選）
 
 - commit fa8fc3fb3be04508a2b5c28c82e1ea84a7482b53：建案管理DTO/儲存/稽核、決標匯入欄位及Vue管理/詳細/匯入頁；結案日格式/未來拒絕、未知留白、舊請求省略保留、Approved鎖定、開工選填。未切換估算畫面或readiness/ID查詢。
