@@ -34,6 +34,10 @@ var all=await db.ProjectMasters.ToListAsync();
 foreach(var x in all){x.HistoryStatus="Approved";x.HistoryApprovedAt=cutoff.AddDays(-1);}
 foreach(var x in all){db.Add(new HistoricalTransaction{ProjectMasterId=x.ProjectId,MaterialId=m.MaterialId,ActualQuantity=1000,TransactionDate=now});}
 await db.SaveChangesAsync();
+db.EstimationSettings.Add(new EstimationSetting{SettingsId=1,TopK=8,MinimumSampleCount=5,LowerQuantile=.15m,MedianQuantile=.5m,UpperQuantile=.85m,SimilarityExponent=1,TimeHalfLifeYears=3,MinimumSimilarityScore=0,StructureWeight=25,AreaWeight=30,SiteAreaWeight=10,FloorWeight=15,YearWeight=10,CityWeight=10,AreaDifferenceCutoffRatio=1,SiteAreaDifferenceCutoffRatio=1,GroundFloorPenaltyRatio=.1m,BasementFloorPenaltyRatio=.15m,YearDifferenceCutoffYears=20,UpdatedAt=now});
+await db.SaveChangesAsync();
+// Readiness fixture explicitly assumes reviewer-confirmed category; import itself remains Draft.
+await db.FinalBidItems.ExecuteUpdateAsync(x=>x.SetProperty(y=>y.MajorCategoryOverride,"結構體工程"));
 var settings=new EstimationSettingsService(db,audit);var sim=new ProjectSimilarityService(db,settings);
 var prices=new MajorCategoryPriceRangeService(db,sim,settings);
 var readiness=JsonSerializer.SerializeToElement((await prices.GetReadinessAsync()).Data);
