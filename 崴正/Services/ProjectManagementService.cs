@@ -1568,17 +1568,7 @@ namespace 崴正.Services
 
             foreach (var item in structuralItems)
             {
-                decimal? amount =
-                    item.Amount.HasValue &&
-                    item.Amount.Value > 0
-                        ? item.Amount.Value
-                        : item.Qty.HasValue &&
-                          item.Qty.Value > 0 &&
-                          item.UnitPrice.HasValue &&
-                          item.UnitPrice.Value > 0
-                            ? item.Qty.Value *
-                              item.UnitPrice.Value
-                            : null;
+                decimal? amount = BidLineAmountPolicy.Resolve(item.Amount, item.Qty, item.UnitPrice);
 
                 if (!amount.HasValue)
                 {

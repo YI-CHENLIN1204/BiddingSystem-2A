@@ -463,18 +463,7 @@ namespace 崴正.Services
                             "結構體工程",
                             StringComparison.OrdinalIgnoreCase
                         ) &&
-                        (
-                            (
-                                x.amount.HasValue &&
-                                x.amount.Value > 0
-                            ) ||
-                            (
-                                x.qty.HasValue &&
-                                x.qty.Value > 0 &&
-                                x.unitPrice.HasValue &&
-                                x.unitPrice.Value > 0
-                            )
-                        ),
+                        BidLineAmountPolicy.Resolve(x.amount, x.qty, x.unitPrice).HasValue,
 
                     explicitSupplyAndInstall = composite,
                     billingScopeAdvice = BillingScopeReview.Describe(x.itemName, x.spec),

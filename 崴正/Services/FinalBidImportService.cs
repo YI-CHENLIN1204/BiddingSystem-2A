@@ -497,30 +497,10 @@ namespace 崴正.Services
                     .ToList();
 
             int structuralPricedItemCount =
-                structuralItems.Count(x =>
-                    (
-                        x.Amount.HasValue &&
-                        x.Amount.Value > 0
-                    ) ||
-                    (
-                        x.Qty.HasValue &&
-                        x.Qty.Value > 0 &&
-                        x.UnitPrice.HasValue &&
-                        x.UnitPrice.Value > 0
-                    ));
+                structuralItems.Count(x => BidLineAmountPolicy.Resolve(x.Amount, x.Qty, x.UnitPrice).HasValue);
 
             decimal structuralAmount =
-                structuralItems.Sum(x =>
-                    x.Amount.HasValue &&
-                    x.Amount.Value > 0
-                        ? x.Amount.Value
-                        : x.Qty.HasValue &&
-                          x.Qty.Value > 0 &&
-                          x.UnitPrice.HasValue &&
-                          x.UnitPrice.Value > 0
-                            ? x.Qty.Value *
-                              x.UnitPrice.Value
-                            : 0m);
+                structuralItems.Sum(x => BidLineAmountPolicy.Resolve(x.Amount, x.Qty, x.UnitPrice) ?? 0m);
 
 
             int historyInsertCount = 0;

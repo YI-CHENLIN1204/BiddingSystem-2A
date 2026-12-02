@@ -720,28 +720,9 @@ namespace 崴正.Services
         }
 
 
-        private static decimal ResolveLineAmount(
-            decimal? amount,
-            decimal? quantity,
-            decimal? unitPrice)
+        private static decimal ResolveLineAmount(decimal? amount, decimal? quantity, decimal? unitPrice)
         {
-            if (amount.HasValue &&
-                amount.Value > 0)
-            {
-                return amount.Value;
-            }
-
-            if (quantity.HasValue &&
-                quantity.Value > 0 &&
-                unitPrice.HasValue &&
-                unitPrice.Value > 0)
-            {
-                return
-                    quantity.Value *
-                    unitPrice.Value;
-            }
-
-            return 0m;
+            return BidLineAmountPolicy.Resolve(amount, quantity, unitPrice) ?? 0m;
         }
 
 

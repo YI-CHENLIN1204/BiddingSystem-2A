@@ -1341,26 +1341,9 @@ namespace 崴正.Services
         }
 
 
-        private static decimal ResolveLineAmount(
-            AnalysisBidItem item)
+        private static decimal ResolveLineAmount(AnalysisBidItem item)
         {
-            if (item.Amount.HasValue &&
-                item.Amount.Value > 0)
-            {
-                return item.Amount.Value;
-            }
-
-            if (item.Quantity.HasValue &&
-                item.Quantity.Value > 0 &&
-                item.UnitPrice.HasValue &&
-                item.UnitPrice.Value > 0)
-            {
-                return
-                    item.Quantity.Value *
-                    item.UnitPrice.Value;
-            }
-
-            return 0m;
+            return BidLineAmountPolicy.Resolve(item.Amount, item.Quantity, item.UnitPrice) ?? 0m;
         }
 
 
