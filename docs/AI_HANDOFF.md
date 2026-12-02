@@ -1,3 +1,8 @@
+## 2026-12-02 — E02-R20 分析Run整合與結案日來源（研究候選）
+
+- 研究commit 6ab8ea0fb0c05b45d5139457eb48b1905bff0b18；CI run46836285138後端job143305425041 SUCCESS，10/10 PASS：新量價Run精確五案、量1000kg/價38000元含工資、舊Run/案件日期保留。Chromium job143305424491 查核in_progress/pending；mock API非完整HTTP端到端。
+- 原始ZIP 21 XLSX105表前100欄定向搜尋結案/完工/竣工/決標/驗收等日期文字0命中，5 XLS未掃，不能推斷全部無資料；不偽造日期。D031詳見tracker。正式DB/部署不變，缺可信結案日與真實盲測，E02 BLOCKED，#5 OPEN。
+
 ## 2026-12-02 — E02-R19 匯入驗證及結案日估算介面（研究候選）
 
 - 研究commit eb56185988ddf48b24edfe3124577711b83249bb、1e323760529be52fc5f687bf0ed7376a07ef3ddd：估算頁/批次/新分析Run/ID相似查詢與量價readiness使用結案日及實際估算基準日；舊建案基本日期/歷史Run不改寫，舊直接DTO保留相容模式。匯入回應結案日。
