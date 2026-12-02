@@ -1,3 +1,10 @@
+## 2026-12-03 — E03-R08 明示金額採計修正（研究候選回歸PASS；正式未合併）
+
+- 研究commit 2df23f7fefee8794986a5f3985ddb75fdd233305；新增BidLineAmountPolicy，Amount非null保留含0/負值、null且正量價才補算、不可補算null；套用AnalysisCaseService、MajorCategoryPriceRangeService、FinalBidImportService、ProjectManagementService、FinalBidQueryService。僅已納入明細，非核定負值合法；不改Publish gate、量資格、非正工程總額防護、前端/DB。舊聚合無法補算仍貢獻0，摘要可識別未定價。詳D054 tracker commit 4ef0d715e16f130b0bbc819c607a418e8d9e7259。
+- 本機重掃使用者ZIP內21 XLSX/105 sheets，37張唯一量價欄、7107候選列、0金額3213、負2、公式1128（ROUND253）、式1434、無金額無公式2014；零/負未見同時正Qty/Rate，另5 XLS未掃。非正式解析/核定明細，不推論實際受影響率；原檔未上傳。
+- CI run46933325301/job143648055349 SUCCESS、83/83斷言，隔離PG16；R07十二列已填1036.49，舊採計1141.49→新1066.49（僅補算30、消除非正值額外75）；實際匯入及建案摘要一致、分析Gray、另5個直接建立的隔離核定歷史各1066.49，中位同值Green，無材料交易改動。artifact15634756378已上傳。GetReadiness/明細價格貢獻僅編譯靜態，未單獨執行；未全套UI/Publish回歸。R07舊行為預期須固定舊commit。
+- 下一步R09原始數值精度與公式/計價來源證據（區別顯示與原值、空白與解析失敗、特殊計價待複核），評估新增欄位migration/相容/回滾；合併前核實舊值口徑、Qty/Rate人工修改與Amount保留、readiness/UI/發布一致性及真實影響，勿批次改原資料。現有R08無migration，回滾研究commit。E02/E03正式仍未達，Auto/LLM/部署暫緩、#5 OPEN；未改共享/展示主機/正式DB/9974。
+
 ## 2026-12-03 — E03-R07 實際解析及金額採計稽核（OPEN）
 
 - 研究commit 4e59cbe68afa96ed0073ea86a859347bb8fd3e1c；CI run46932936536/job143646616661 SUCCESS，隔離PG16，實際Excel解析、歷史Draft/待偵錯匯入、兩金額resolver反射與實際價格Run，69/69行為斷言，12明細存兩表、排除1小計、無歷史交易、無核定歷史Gray；artifact15634985566已上傳。詳D053 tracker commit a4aafe338f7f157f7409d13aefa33ba8780f1804。
