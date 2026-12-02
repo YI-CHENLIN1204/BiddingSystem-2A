@@ -1,0 +1,59 @@
+name: E02 closure run integration
+on:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths:
+      - 'tests/E02RunCloseDateChecks/**'
+      - '.github/workflows/e02-run-close-date.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  close-date-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: e02_run_close_fixture
+          POSTGRES_USER: e02_run_close_fixture
+          POSTGRES_PASSWORD: e02_run_close_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U e02_run_close_fixture -d e02_run_close_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/E02RunCloseDateChecks/E02RunCloseDateChecks.csproj -c Release
+
+  chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run preview > /tmp/2a-preview.log 2>&1 &
+          preview=$!
+          trap 'kill "$preview" 2>/dev/null || true; cat /tmp/2a-preview.log' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:5174/analysis-cases/77 >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/analysis-close-date-browser.mjs
