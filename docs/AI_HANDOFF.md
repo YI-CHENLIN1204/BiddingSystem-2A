@@ -1,3 +1,9 @@
+## 2026-12-03 — E03-R11 保守來源算術複核（受控回歸PASS；正式E03未達）
+
+- 功能commit eb076653cb20a4ba2018168a691af7bd8f0af78c、Models using修正ded436c6fbe03868f894ff28d147824a53b7d25d、CI trigger修正47a3ce74995178bc2f67c7e5a1887c5222ae4801。BidArithmeticReview/BidArithmeticReviewDto、AnalysisCaseDto/AnalysisCaseService.ToItemDto及FinalBidQueryService新增唯讀arithmeticReview。僅未改值WorkbookCells v1、數字Qty/Rate及同列乘法/ROUND 0..8、正量價非負金額非總價列舉單位；容忍max(1e-8,abs(expected)*1e-12)，>1e12及不確定近中點不判。Consistent僅算術、NeedsReview非弊端、NotEvaluated非正常。快照僅比對三數值，不代表所有人工文字/單位變更可識別。無新migration但仍需R09，未改燈號/核定/DB資料，未接UI。詳D057 tracker commit aa8d2a559d1ad78c0aa70afda174457e557095b0。
+- 首輪CI run46934860991/job143653609359 FAILURE（缺Models using CS0246，未執行）；修正後run46934923326/job143653838170 SUCCESS，隔離PG16 256/256斷言、3既有警告。240新合成列、實際雙匯入與查詢各240（不是480獨立列），60正常公式、60cache+10、60同步變動、60固定金額/折讓/式。120 Consistent/60 NeedsReview/60 NotEvaluated，適用180/240=75%設計值；局部算術TP60/FP0/TN120/FN0，若同步變動亦算注入異常則僅60/120=50%召回，不是真實工程精度。人工改Qty保留快照並不評估，legacy/invalid/converted/不同列不判，無交易/分析Run寫入；artifact15637054964已上傳。
+- 下一步R12有限收束：本機量化真實樣式可適用公式覆蓋、確認獨立量價核對證據是否可得；必要整合唯讀複核提示及統計結果但不混同語意。真實標註不足則正式E03 BLOCKED，原90/90/5不降，停止重複合成調門檻。真實C#匯入相容、XLS/XLSB、HTTP/UI、readiness、已有資料migration及完整發布回歸仍待。E02正式未達、Auto/LLM/部署暫緩、#5 OPEN，未改共享分支、正式DB、展示主機、9974。
+
 ## 2026-12-03 — E03-R10 比較精度與匯入相容性（受控回歸PASS；真實相容性PARTIAL）
 
 - 研究commit ff2e94af3f2666b5d21f7cab3f6e87c06c4bbe70；MajorCategoryPriceRangeService及TwoAQuantityAnalysisService觀測值採Math.Round(value,2)與既有兩位區間比較，ToEven，raw觀測/分位/權重/guard不變。無新migration，仍需R09遷移。詳D056 tracker commit 1642b7f9d90b468dc1f4fd0d4ef033a779c0804a。
