@@ -357,6 +357,8 @@ namespace 崴正.Services
                     amount =
                         x.Amount,
 
+                    sourceEvidence = x.SourceEvidenceJson,
+
                     materialId =
                         x.MaterialId,
 
@@ -542,6 +544,7 @@ namespace 崴正.Services
                     x.qty,
                     x.unitPrice,
                     x.amount,
+                    arithmeticReview = x.isIgnored ? new BidArithmeticReviewDto("NotEvaluated","IgnoredRow") : BidArithmeticReview.Evaluate(x.sourceEvidence,x.rowNumber,x.unit,x.qty,x.unitPrice,x.amount),
                     x.materialId,
                     x.materialName,
                     x.materialCategory,

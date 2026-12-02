@@ -70,6 +70,7 @@ namespace 崴正.Models
 
     public class AnalysisBidItemDto
     {
+        public BidArithmeticReviewDto? ArithmeticReview { get; set; }
         public long AnalysisBidItemId { get; set; }
         public int? SourceSequence { get; set; }
         public string? SheetName { get; set; }

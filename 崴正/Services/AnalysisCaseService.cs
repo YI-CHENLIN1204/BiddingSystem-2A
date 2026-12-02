@@ -1303,6 +1303,7 @@ namespace 崴正.Services
                 Quantity = item.Quantity,
                 UnitPrice = item.UnitPrice,
                 Amount = item.Amount,
+                ArithmeticReview = BidArithmeticReview.Evaluate(item.SourceEvidenceJson,item.RowNumber,item.Unit,item.Quantity,item.UnitPrice,item.Amount),
                 SourceConfidence = item.SourceConfidence,
                 Note = item.Note
             };
