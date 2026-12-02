@@ -1,0 +1,28 @@
+name: E03 existing anomaly range diagnostic
+on:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths:
+      - 'tests/E03RangeDiagnostic/**'
+      - '.github/workflows/e03-range-diagnostic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: e03-anomaly-results
+          run-id: 46896558260
+          github-token: ${{ github.token }}
+          path: input
+      - run: python3 tests/E03RangeDiagnostic/diagnose.py input/e03-anomaly-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e03-range-diagnostic
+          path: e03-range-diagnostic.json
