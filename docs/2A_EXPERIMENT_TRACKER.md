@@ -256,3 +256,9 @@
 - scripts/migrations/20261202_research_close_date.sql 新增nullable date欄，交易與型別守門；不猜工期、不補假日期。正式尚未執行；新EF model即使舊模式也可能查close_date，必須先安全遷移再部署。回滾優先回舊應用、保留已補登的欄位與資料；SQL migration本身尚未實跑（本次CI用EnsureCreated新schema，不是既有資料遷移驗證）。
 - 新tests/E02CloseDateChecks及.github/workflows/e02-close-date-checks.yml，.NET10 Release、隔離PostgreSQL16，實核CI run46832886647/job143294086456 completed/success，15/15 acceptance assertions PASS，2既有TenderExcelParser.cs 252/253 CS8602 warnings。固定2025-01-01基準日，14個合成案，5案符合日期、含1無開工日及不同開工年份；9排除情境（目標本身、未來結案、同日結案、晚核定、缺結案日、缺核定日、Draft、刪除、台灣基準日零時核定）。實測精確參考集合兩服務皆5/5；年份2024、年分9.5，開工不同不改相似度；量P15/P50/P85皆1000kg，價皆38000元（含工資），參考日期2024-01-01，時間權重與結案日期計算相符；移除一案結案日兩服務4案皆棄答。受控fixture非真實工程MAPE/異常分類精度，非R10全量C#重播。
 - 下一步收斂至研究候選的批次量/舊模式相容性、既有schema Migration隔離演練及管理API/UI最少必要改動與真實結案日期來源。未取得真實結案日與完整歷史版本，不將原336展示案改寫成真實日期，不重掃權重。E02正式真實驗收仍BLOCKED；E03-R02/E04/E05暫緩。正式DB/設定/部署/9974未修改，未合併產品分支，#5 OPEN。
+
+### E02-R17 / D028 — 2026-12-02：批次估算及既有 schema 遷移相容性驗證
+
+- 研究分支 commit ef42c549b008f35485254883ec38a027087beb97 新增 tests/E02BulkCloseDateChecks/Program.cs、E02BulkCloseDateChecks.csproj、.github/workflows/e02-bulk-close-date.yml；沒有修改產品行為。隔離PG16/.NET10，先建立完整schema、保存一筆舊案、只在隔離庫移除close_date模擬舊schema，再執行原SQL migration兩次，檢查不猜日期、既有metadata保存及重複執行不覆寫已填日期。實際批次鋼骨服務fixture五合格案（含一筆直接決標來源）、四排除案，驗證T/kg、分位、結案日、時間權重、缺日棄答及舊模式參考資格。舊模式測試非全系統回歸；schema演練非正式資料庫migration或完整舊版schema重建。
+- CI run 46833577380 / job 143296387579，查核狀態 in_progress/pending。本輪尚未取得完成日誌，不宣稱PASS。
+- 下一步以CI實際結果為準，再處理建案管理API/UI及切換；正式DB/部署/設定/9974均未修改，E02真實驗收仍BLOCKED，#5 OPEN。
