@@ -93,7 +93,7 @@ async Task<(JsonElement q,JsonElement p)> Run(long versionId){
  var pr=await analysis.RunMajorPriceAnalysisAsync(ac.AnalysisCaseId,versionId,"結構體工程",null);
  Check(pr.Success,"actual price run "+versionId+": "+pr.ErrorMessage);
  var runs=await db.AnalysisRuns.AsNoTracking().Where(x=>x.AnalysisBidVersionId==versionId).OrderByDescending(x=>x.AnalysisRunId).Take(2).ToListAsync();
- return (JsonDocument.Parse(runs.Single(x=>x.RunType=="Quantity").ResultJson).RootElement.Clone(),JsonDocument.Parse(runs.Single(x=>x.RunType=="MajorPrice"||x.RunType=="Price").ResultJson).RootElement.Clone());
+ return (JsonDocument.Parse(runs.Single(x=>x.RunType=="Quantity").ResultJson).RootElement.Clone(),JsonDocument.Parse(runs.Single(x=>x.RunType=="MajorPrice:結構體工程").ResultJson).RootElement.Clone());
 }
 var gray=await Run(v.AnalysisBidVersionId);
 Check(gray.q.GetProperty("items").EnumerateArray().Count()==2&&gray.q.GetProperty("items").EnumerateArray().All(x=>x.GetProperty("trafficLight").GetString()=="Gray")&&gray.p.GetProperty("trafficLight").GetString()=="Gray","same-day approval excluded; gray");
