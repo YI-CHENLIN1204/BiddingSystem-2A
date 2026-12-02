@@ -1,3 +1,8 @@
+## 2026-12-02 — E04-R03 展示部署相容性唯讀查核（PARTIAL）
+
+- D045 tracker commit 36b2341a5dc9e4018576d34b5776d46b05771889。即時Supabase唯讀：336非刪除Approved（住宅210、廠房126），開工/核定日皆336/336、皆早於今日核定；project_master 17欄無close_date。研究9ac4f13 EF映射及嚴格政策、nullable Migration不回填，直接部署有schema錯誤風險，僅加欄後現有日期資格0/336，可能全灰（推導非正式執行）。R17已驗隔離Migration，不重跑。
+- 9973已開啟的參數管理頁面快照可見146標準單位，非fresh HTTP或版本確認；最後已知020a40c，0db9b48既有候選未確認切換。腳本會自動cutover，暫不執行。無主機SSH；下一步唯讀取得兩映像標籤、Compose目錄、回滾映像、GET health/projects/policy，再決定展示候選及預演。暫保留現場運作版，不猜日期、不執行Migration；新日期政策需可信日期或隔離明示合成fixture。Auto/LLM暫緩、#5 OPEN；未改產品、正式DB、部署或9974。
+
 ## 2026-12-02 — E04-R02 實際HTTP/Chromium整合（受控PASS）
 
 - 研究commit 9ac4f13d90c6e0b5aab4008230cfcd2a3e4bd974；CI run46902767116/job143536596539 SUCCESS，PG16/.NET10隔離資料、dotnet publish及vue-tsc/Vite成功；五合成核定案（fixture模擬前日核定）、multipart真實HTTP上傳兩版本、實際Chromium數量/價格按鈕及歷次結果復原，無mock API。正常1000kg/100m3/348000 Green、1.5倍1500kg/150m3/522000 Red，皆精確五參考案；兩版本四Run、V1復原。三情境PASS，截圖artifact15616662149已上傳、未目視檢視。詳D044。
