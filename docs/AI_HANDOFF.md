@@ -1,3 +1,8 @@
+## 2026-12-02 — E01-R04 正式 C# 凍結真實列重播 PASS（E01整體仍OPEN）
+
+- 使用者於授權主機執行私有run.sh，提供完整日誌：build 0 errors、2項既有CS8602 warnings，E01 R04 PRIVATE REPLAY PASS。67字典/104主檔同一唯讀快照；10206列實際C#原/R01/R02身份19→94→139，226核心詞8.41→41.59→61.50%，158暫定P 12.03→59.49→87.97%，50結構體P 28→70→94%，46一般編號結構體P 23.91→69.57→93.48%。54 N/14 U均0匹配；全部身份待核定，NonIdentity=0。各分層統計與近似研究一致，非逐列一致驗證。
+- IndependentAccuracy/QuantityApprovalRate仍null；凍結開發集不是原始Excel解析或獨立未見測試。R04實際C#匹配執行阻塞解除，下一步R05獨立核對66結構體列優先、最終表/實際用量/父子列及未見樣本；不重跑已成功測試。詳細見docs/2A_EXPERIMENT_TRACKER.md E01-R04/D006，私有來源hash與結果檔不公開。#5 OPEN，研究HEAD c26e93f不變，未改正式DB、9973/9974與部署候選。
+
 ## 2026-12-02 — E01-R04 凍結真實列正式 C# 重播工具已就緒，執行仍阻塞
 
 - 研究commit c26e93f48d27ac0144f03b0d48e371b6bbe72287，新增FrozenIdentityReplay及兩個CLI入口；同一唯讀PG快照比較正式原規則/R01/R02與實際UnitConversionService，輸出全明細及分層統計、準確率和用量核定保持null。CI [46804830293](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46804830293) 新契約PASS，[46804830248](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46804830248) 58項相關回歸PASS。
