@@ -32,7 +32,7 @@ const form = ref<ProjectForm>(emptyForm())
 function emptyForm(): ProjectForm {
   return {
     projectName: '', projectType: '', structureType: '', city: '',
-    totalFloorArea: null, siteArea: null, floorCount: null, basementFloorCount: 0, projectMonth: '',
+    totalFloorArea: null, siteArea: null, floorCount: null, basementFloorCount: 0, projectMonth: '', closeDate: '',
   }
 }
 
@@ -56,6 +56,7 @@ function openEditor(project: ProjectSummary) {
     floorCount: project.floorCount ?? null,
     basementFloorCount: project.basementFloorCount ?? 0,
     projectMonth: project.startDate?.slice(0, 7) ?? '',
+    closeDate: project.closeDate?.slice(0, 10) ?? '',
   }
   error.value = ''
   showEditor.value = true
@@ -141,7 +142,7 @@ onMounted(load)
           </div>
           <div class="text-muted small">
             {{ project.projectType || '未設定' }} ・ {{ project.structureType || '未設定' }} ・
-            {{ project.city || '未設定' }} ・ {{ formatMonth(project.startDate) }}
+            {{ project.city || '未設定' }} ・ 結案：{{ project.closeDate?.slice(0, 10) || '待補登' }}
           </div>
         </div>
         <div class="dropdown project-actions">
@@ -187,6 +188,7 @@ onMounted(load)
               v-model="form"
               :options="options"
               include-name
+              historical-dates
               :validate="false"
               area-label="總樓地板面積（m²）"
               floor-label="地上樓層數"

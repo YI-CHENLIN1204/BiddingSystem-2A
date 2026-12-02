@@ -501,7 +501,7 @@ onMounted(async () => {
               {{ project.historyStatus === 'Approved' ? '已納入歷史基準' : '待歷史基準審核' }}
             </span>
           </div>
-          <div class="text-muted">{{ project.projectType }} ・ {{ project.structureType }} ・ {{ project.city }} ・ {{ formatMonth(project.startDate) }}</div>
+          <div class="text-muted">{{ project.projectType }} ・ {{ project.structureType }} ・ {{ project.city }} ・ 結案：{{ project.closeDate?.slice(0, 10) || '待補登' }}</div>
         </div>
         <div class="text-end">
           <div class="small text-muted mb-2">
@@ -551,7 +551,7 @@ onMounted(async () => {
           <div class="col-md-3"><div class="text-muted small">基地面積</div><strong>{{ formatNumber(project.siteArea) }} m²</strong></div>
           <div class="col-md-3"><div class="text-muted small">地上樓層</div><strong>{{ project.floorCount ?? '未設定' }}</strong></div>
           <div class="col-md-3"><div class="text-muted small">地下樓層</div><strong>{{ project.basementFloorCount ?? '未設定' }}</strong></div>
-          <div class="col-md-3"><div class="text-muted small">建案年月</div><strong>{{ formatMonth(project.startDate) }}</strong></div>
+          <div class="col-md-3"><div class="text-muted small">結案日期</div><strong>{{ project.closeDate?.slice(0, 10) || '待補登' }}</strong></div><div class="col-md-3"><div class="text-muted small">開工年月（原始資料）</div><strong>{{ formatMonth(project.startDate) }}</strong></div>
         </div>
       </div>
 

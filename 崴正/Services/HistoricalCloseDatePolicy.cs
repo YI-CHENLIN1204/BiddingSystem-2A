@@ -6,6 +6,17 @@ namespace 崴正.Services;
 // Calendar date is Taiwan local; same-day closure/approval is excluded conservatively.
 public static class HistoricalCloseDatePolicy
 {
+    public static bool TryParseCloseDate(string? input, out DateTime? closeDate)
+    {
+        closeDate = null;
+        if (string.IsNullOrWhiteSpace(input)) return true;
+        if (!DateTime.TryParseExact(input.Trim(), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var parsed) ||
+            parsed.Date > DateTime.UtcNow.AddHours(8).Date) return false;
+        closeDate = parsed.Date;
+        return true;
+    }
+
     public static DateTime ApprovalCutoffUtc(DateTime asOf) =>
         DateTime.SpecifyKind(asOf.Date.AddHours(-8), DateTimeKind.Utc);
 

@@ -26,6 +26,7 @@ export interface ProjectSummary {
   floorCount?: number
   basementFloorCount?: number
   startDate?: string
+  closeDate?: string | null
   hasFinalBid?: boolean
   finalBidItemCount?: number
   historicalTransactionCount?: number
@@ -44,4 +45,5 @@ export interface ProjectForm {
   floorCount: number | null
   basementFloorCount: number | null
   projectMonth: string
+  closeDate?: string
 }

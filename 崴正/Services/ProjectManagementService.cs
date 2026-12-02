@@ -55,8 +55,8 @@ namespace 崴正.Services
 
             var projects =
                 await query
-                    .OrderByDescending(x =>
-                        x.StartDate)
+                    .OrderByDescending(x => x.CloseDate.HasValue)
+                    .ThenByDescending(x => x.CloseDate)
                     .ThenByDescending(x =>
                         x.ProjectId)
                     .ToListAsync();
@@ -161,8 +161,8 @@ namespace 崴正.Services
                         BasementFloorCount =
                             project.BasementFloorCount,
 
-                        StartDate =
-                            project.StartDate,
+                        StartDate = project.StartDate,
+                        CloseDate = project.CloseDate,
 
                         HasFinalBid =
                             finalBidItemCount > 0,
@@ -352,8 +352,8 @@ namespace 崴正.Services
                     BasementFloorCount =
                         project.BasementFloorCount,
 
-                    StartDate =
-                        project.StartDate,
+                    StartDate = project.StartDate,
+                        CloseDate = project.CloseDate,
 
                     HasFinalBid =
                         finalBidItemCount > 0,
@@ -393,6 +393,9 @@ namespace 崴正.Services
             {
                 return validation;
             }
+
+            if (!HistoricalCloseDatePolicy.TryParseCloseDate(request.CloseDate, out var closeDate))
+                return ServiceResult.Validation("結案日期須為有效日期，且不得晚於今天。");
 
             var project =
                 await _context.ProjectMasters
@@ -450,6 +453,7 @@ namespace 崴正.Services
                 project.FloorCount,
                 project.BasementFloorCount,
                 project.StartDate,
+                project.CloseDate,
                 project.IsDeleted
             };
 
@@ -477,8 +481,10 @@ namespace 崴正.Services
             project.BasementFloorCount =
                 request.BasementFloorCount;
 
-            project.StartDate =
-                projectDate;
+            if (projectDate.HasValue && (project.StartDate?.Year != projectDate.Value.Year || project.StartDate?.Month != projectDate.Value.Month))
+                project.StartDate = projectDate;
+            if (request.CloseDate != null)
+                project.CloseDate = closeDate;
 
             _auditLogService.AddLog(
                 module:
@@ -517,6 +523,7 @@ namespace 崴正.Services
                         project.FloorCount,
                         project.BasementFloorCount,
                         project.StartDate,
+                        project.CloseDate,
                         project.IsDeleted
                     }
             );
@@ -1857,7 +1864,7 @@ namespace 崴正.Services
         private static ServiceResult?
             ValidateRequest(
                 ProjectSaveRequest request,
-                out DateTime projectDate)
+                out DateTime? projectDate)
         {
             projectDate =
                 default;
@@ -1931,12 +1938,13 @@ namespace 崴正.Services
                 );
             }
 
+            if (string.IsNullOrWhiteSpace(request.ProjectMonth)) return null;
             if (!DateTime.TryParseExact(
                     request.ProjectMonth,
                     "yyyy-MM",
                     CultureInfo.InvariantCulture,
                     DateTimeStyles.None,
-                    out projectDate))
+                    out var parsedMonth))
             {
                 return ServiceResult.Validation(
                     "建案年月格式錯誤"
@@ -1945,8 +1953,8 @@ namespace 崴正.Services
 
             projectDate =
                 new DateTime(
-                    projectDate.Year,
-                    projectDate.Month,
+                    parsedMonth.Year,
+                    parsedMonth.Month,
                     1
                 );
 

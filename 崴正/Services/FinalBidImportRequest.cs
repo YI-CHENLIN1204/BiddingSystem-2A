@@ -31,6 +31,8 @@ namespace 崴正.Services
 
         public int? BasementFloorCount { get; set; }
 
+        public string? CloseDate { get; set; }
+
         public string ProjectMonth { get; set; } =
             string.Empty;
     }

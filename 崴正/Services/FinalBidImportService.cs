@@ -85,6 +85,9 @@ namespace 崴正.Services
                 );
             }
 
+            DateTime? startDate = null;
+            if (!string.IsNullOrWhiteSpace(request.ProjectMonth))
+            {
             if (!DateTime.TryParseExact(
                     request.ProjectMonth,
                     "yyyy-MM",
@@ -96,6 +99,11 @@ namespace 崴正.Services
                     "請選擇正確的建案年月"
                 );
             }
+
+            startDate = new DateTime(parsedProjectMonth.Year, parsedProjectMonth.Month, 1);
+            }
+            if (!HistoricalCloseDatePolicy.TryParseCloseDate(request.CloseDate, out var closeDate))
+                return ServiceResult.Validation("結案日期須為有效日期，且不得晚於今天。");
 
             if (!IsAllowedValue(
                     projectType,
@@ -253,12 +261,8 @@ namespace 崴正.Services
                         BasementFloorCount =
                             request.BasementFloorCount.Value,
 
-                        StartDate =
-                            new DateTime(
-                                parsedProjectMonth.Year,
-                                parsedProjectMonth.Month,
-                                1
-                            ),
+                        StartDate = startDate,
+                        CloseDate = closeDate,
 
                         SourceFileName =
                             request.FileName,
@@ -584,8 +588,8 @@ namespace 崴正.Services
                             projectName =
                                 project.ProjectName,
 
-                            sourceFileName =
-                                project.SourceFileName,
+                            sourceFileName = project.SourceFileName,
+                            project.CloseDate,
 
                             includedSheetNames = request.IncludedSheetNames ??
                                 rows.Select(x => x.SheetName).Distinct().ToArray(),

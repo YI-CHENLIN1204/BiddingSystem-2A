@@ -59,7 +59,7 @@ const router = useRouter()
 const { options, error: optionsError } = useSystemOptions()
 const project = ref<ProjectForm>({
   projectName: '', projectType: '', structureType: '', city: '', totalFloorArea: null, siteArea: null,
-  floorCount: null, basementFloorCount: 0, projectMonth: '',
+  floorCount: null, basementFloorCount: 0, projectMonth: '', closeDate: '',
 })
 const file = ref<File | null>(null)
 const includedSheets = ref<string[]>([])
@@ -466,7 +466,7 @@ watch([status, majorCategoryFilter, issueCode, category, unit], resetAndLoad)
     <form class="admin-main-card" @submit.prevent="upload">
       <div class="form-section">
         <div class="form-section-header"><div class="form-section-title">1. 建案基本資料</div><div class="form-section-description">建立本次決標資料所屬的歷史建案條件。</div></div>
-        <div class="form-section-body"><ProjectFields v-model="project" :options="options" include-name name-label="工程專案名稱" name-placeholder="例如：住宅新建工程" /></div>
+        <div class="form-section-body"><ProjectFields v-model="project" :options="options" include-name historical-dates name-label="工程專案名稱" name-placeholder="例如：住宅新建工程" /></div>
       </div>
       <div class="form-section">
         <div class="form-section-header"><div class="form-section-title">2. 上傳最終決標標單</div><div class="form-section-description">支援 .xlsx、.xls、.xlsm、.xlsb、.csv 格式；解析後先建立審核草稿與材料對應，不會立即影響模型。</div></div>

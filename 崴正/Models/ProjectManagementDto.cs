@@ -22,6 +22,7 @@ namespace 崴正.Models
         public int? BasementFloorCount { get; set; }
 
         public DateTime? StartDate { get; set; }
+        public DateTime? CloseDate { get; set; }
 
         public bool HasFinalBid { get; set; }
 
@@ -131,6 +132,9 @@ namespace 崴正.Models
         public int? FloorCount { get; set; }
 
         public int? BasementFloorCount { get; set; }
+
+        // null = omitted by older clients; empty string = explicitly clear.
+        public string? CloseDate { get; set; }
 
         public string ProjectMonth { get; set; } =
             string.Empty;

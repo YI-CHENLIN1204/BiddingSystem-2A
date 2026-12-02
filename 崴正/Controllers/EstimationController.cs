@@ -38,9 +38,10 @@ namespace 崴正.Controllers
             [FromForm] decimal? siteArea,
             [FromForm] int? floorCount,
             [FromForm] int? basementFloorCount,
-            [FromForm] string projectMonth,
+            [FromForm] string? projectMonth = null,
             [FromForm] string? includedSheetNames = null,
-            [FromForm] string? columnSelections = null)
+            [FromForm] string? columnSelections = null,
+            [FromForm] string? closeDate = null)
         {
             if (excelFile == null ||
                 excelFile.Length == 0)
@@ -113,8 +114,8 @@ namespace 崴正.Controllers
                     BasementFloorCount =
                         basementFloorCount,
 
-                    ProjectMonth =
-                        projectMonth
+                    ProjectMonth = projectMonth ?? string.Empty,
+                    CloseDate = closeDate
                 };
 
             string actionUser =
