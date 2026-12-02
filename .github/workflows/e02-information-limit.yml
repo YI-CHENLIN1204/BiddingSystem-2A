@@ -1,0 +1,27 @@
+name: E02 R27 visible information limit
+on:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths:
+      - 'tests/E02InformationLimit/**'
+      - '.github/workflows/e02-information-limit.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  information-limit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: e02-r26-accuracy
+          run-id: 46919526651
+          github-token: ${{ github.token }}
+          path: r26
+      - run: python3 tests/E02InformationLimit/analyze.py r26
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e02-r27-oracle
+          path: e02-r27-oracle.json
