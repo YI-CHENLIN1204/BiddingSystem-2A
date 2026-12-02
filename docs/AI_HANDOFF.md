@@ -1,3 +1,9 @@
+## 2026-12-02 — E02-R16 結案日期模式候選（研究分支，OPEN）
+
+- 研究commit 5f44ef00ceb7e8d1fcbdef6ab1fa040d33017677：nullable close_date、UseCloseDate opt-in/ExcludeProjectId、HistoricalCloseDatePolicy、相似度/量/價/批次估算接線；台灣日界嚴格較早結案及核定、缺日/同日/未來/同案ID排除，開工不再影響新模式。原模式預設保留，非正式切換。
+- 實核CI run46832886647/job143294086456 completed/success、隔離PG16/.NET10，15/15 PASS（2既有CS8602 warnings）。14案中精確5案參考，年份/衰減取結案日，量1000kg/價38000元各分位相符；缺一案日期後4案棄答。批次接線僅編譯、未獨立驗證；SQL Migration未實跑（CI EnsureCreated）、前端/管理API/readiness/ID版尚未切換，未重建歷史版本或同案異ID防洩漏。
+- 詳見docs/2A_EXPERIMENT_TRACKER.md D027；下一步隔離Migration相容性及批次/舊模式缺口，再規劃日期補登與產品切換。E02真實驗收仍BLOCKED，E03-R02/E04/E05暫緩，正式DB/設定/部署/9974未改，#5 OPEN。
+
 ## 2026-12-02 — D026 歷史標單統一結案日期原則（待實作）
 
 - 依使用者決策，以最終標單正式確認且可作參考的結案日作歷史時間基準，年份相似度及時間衰減不再以開工日為目標設計；新案以估算基準日比較。嚴格歷史回測仍需確保當時可取得、排除同案，不以結案日當市場成交日期。
