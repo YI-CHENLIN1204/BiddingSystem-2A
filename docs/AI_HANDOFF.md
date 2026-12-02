@@ -1,3 +1,8 @@
+## 2026-12-02 — E02-R18 管理/匯入結案日期欄位（研究候選）
+
+- commit fa8fc3fb3be04508a2b5c28c82e1ea84a7482b53：建案管理DTO/儲存/稽核、決標匯入欄位及Vue管理/詳細/匯入頁；結案日格式/未來拒絕、未知留白、舊請求省略保留、Approved鎖定、開工選填。未切換估算畫面或readiness/ID查詢。
+- CI run46834522531 兩job SUCCESS，管理服務11/11 PASS、vue-tsc/Vite build PASS；兩項既有CS8602。新匯入欄位僅編譯未做實際匯入，無HTTP/瀏覽器端到端測試；正式DB/部署不變，無可信歷史結案日期可自動回填。下一步匯入回歸與估算UI切換、readiness一致性；D029詳見tracker，E02 BLOCKED，#5 OPEN。
+
 ## 2026-12-02 — E02-R17 批次估算與Migration隔離演練（OPEN）
 
 - 研究commit ef42c549b008f35485254883ec38a027087beb97，新測試tests/E02BulkCloseDateChecks及專用CI，驗證原SQL migration保留舊案/重複執行、批次結案日/權重/缺日棄答/舊模式。Run46833577380/job143296387579 completed/success，11/11 PASS，2既有CS8602 warnings；Migration保留舊資料及重跑安全、批次結案/舊模式均通過隔離驗證。
