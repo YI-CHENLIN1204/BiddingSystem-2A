@@ -49,3 +49,12 @@
 - 研究分支commit 2742c54623f25a5eb5c918163180995d43169e69：崴正/Services/SafeMaterialDictionary.cs新增DecideExperimentalIdentity，正式Decide不變；tests/WorkbookParserTests/RealWorkbookReplay.cs新增獨立研究欄位；Program.cs、ExperimentalIdentityChecks.cs及.github/workflows/e01-identity.yml。實際 .NET 10 CI [46782040898](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46782040898) job143122439899 completed/success，30/30受控安全契約PASS（7新身份、18拒絕、3衝突/停用、2既有行為）；非真實C#重播。未重跑不受影響的既有驗收。
 - 本機無dotnet/mono/docker，SDK來源DNS不可用；公司原始資料不送公開CI。私有證據ZIP 2A_E01_R01_private_evidence.zip（聊天附件，掃描/近似重播程式、來源hash、逐列及暫定標註，禁止公開），公開repo只保存上述匿名統計與通用程式。
 - 判斷：有進展但未滿意，身份59.49%低於80%目標且不是正式適用材料自動對應率；完整核定對應及獨立正確率未達證據要求。E01維持OPEN，不切E02。下一步固定現有研究結果，優先查核剩64列的語意與工程範圍及同案重複，再設計未見名稱/工程群組的驗證；找授權.NET環境執行既有真實workbook replay；用量核定標註仍需要獨立證據。正式DB/9973/9974/部署分支未變更。
+
+### E01-R02 / D003 — 2026-12-02：工程位置與名義規格標記分離
+
+- 固定R01私有證據與原始archive一致性，沿用10206列、226核心詞、153組及暫定158 P/90組、54 N/53組、14 U/10組，不重新挑分母、不把開發集當盲測。檢查R01未辨識64 P列分布10檔12表；同檔精確名稱/規格/單位/數量重複0，仍不能排除跨表版本/同案或重複計量。13列相同名義FY描述分布同檔兩表，不當13種獨立名稱。
+- 方案：僅允許有界工程位置前綴/樓層區間後綴、明確混凝土澆置搗實描述、鋼筋等級/尺寸/一致名義FY標記；不把FY對應視為物理等值或換算因子，不推斷工程範圍或用量資格。未知用途、多強度、多等級、多尺寸、不一致FY、純工資、錯單位、非正值、供料施工、衝突/停用仍拒絕；所有新增身份維持IDENTITY:/QUANTITY_REVIEW_REQUIRED。保留R01原函式及正式Decide，R02另加DecideExperimentalIdentityV2，僅研究replay呼叫。
+- 本地Python近似重播：19→94→139筆（混凝土12→62→86、鋼筋7→32→53）；R02較R01新增45筆/32組（8檔9表），暫定身份分母19/158=12.03%→94/158=59.49%→139/158=87.97%（R02 +28.48百分點）。獨特P組15/90=16.67%→41/90=45.56%→73/90=81.11%。核心詞19/226=8.41%→94/226=41.59%→139/226=61.50%；全候選139/10206=1.36%。54 N、14 U均仍無匹配；剩19 P列/17組未辨識。139筆均非可直接核定用量；完整核定匹配仍0，不能聲稱正式Auto達80%或獨立precision達95%。此次僅同開發集近似規則，不驗證完整字典、單位因子、實際最終表/工程範圍/真值。
+- 研究commit 724b3d5e942e61eed65558cbdafd625333cfd796：崴正/Services/SafeMaterialDictionary.cs、tests/WorkbookParserTests/RealWorkbookReplay.cs、ExperimentalIdentityChecks.cs。CI [46789967909](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46789967909) job143149589945 completed/success，受影響R01 30項回歸及R02新增28項全部PASS（8身份、16拒絕、4保留/衝突/停用）；是實際.NET10合成契約，非真實C#全量重播。
+- 私有證據 2A_E01_R02_private_evidence.zip（聊天附件，包含原凍結資料、R01/R02近似程式及逐列標註），ZIP完整性檢查通過。不得上公開repo。
+- 判斷：身份辨識開發集門檻已超過80%，正式E01驗收仍未達標。停止為此開發集反覆加地點或碎片regex；下一步優先獨立的真實C#重播與核定用量資格/最終工作表、工程大項、跨案去重，固定未見樣本。現有容器無.NET、真實資料不能上公開CI；如無授權執行環境則記為阻塞並準備私有重播操作，不能捏造實測或正式發布。正式DB/網站/部署分支/9974未改；#5維持OPEN。
