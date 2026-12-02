@@ -1,7 +1,7 @@
 ## 2026-12-02 — E02-R17 批次估算與Migration隔離演練（OPEN）
 
-- 研究commit ef42c549b008f35485254883ec38a027087beb97，新測試tests/E02BulkCloseDateChecks及專用CI，驗證原SQL migration保留舊案/重複執行、批次結案日/權重/缺日棄答/舊模式。Run46833577380/job143296387579 查核 in_progress/pending。尚無完成日誌，不宣稱PASS。
-- 詳見docs/2A_EXPERIMENT_TRACKER.md D028。先確認CI再處理管理API/UI；正式DB/設定/部署/9974未改，E02真實驗收仍BLOCKED，#5 OPEN。
+- 研究commit ef42c549b008f35485254883ec38a027087beb97，新測試tests/E02BulkCloseDateChecks及專用CI，驗證原SQL migration保留舊案/重複執行、批次結案日/權重/缺日棄答/舊模式。Run46833577380/job143296387579 completed/success，11/11 PASS，2既有CS8602 warnings；Migration保留舊資料及重跑安全、批次結案/舊模式均通過隔離驗證。
+- 詳見docs/2A_EXPERIMENT_TRACKER.md D028。下一步管理API/UI及結案日期補登；正式DB/設定/部署/9974未改，E02真實驗收仍BLOCKED，#5 OPEN。
 
 ## 2026-12-02 — E02-R16 結案日期模式候選（研究分支，OPEN）
 
