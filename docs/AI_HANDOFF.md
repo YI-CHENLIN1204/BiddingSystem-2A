@@ -1,3 +1,8 @@
+## 2026-12-02 — E02-R07 完整價格整案旗標篩選（展示資料，OPEN）
+
+- 唯讀336正值價格目標、53住宅帶flag；固定R02同結構較早日期/Top8/min5/加權中位，A原參考→B排除帶flag整案、不扣明細金額。可估306→302，MAPE17.26→16.87%，共同302案17.07→16.87%、RMSE1870.58→1996.09萬元，4失估案原MAPE31.42%。住宅未標共同142案19.48→18.91%，住宅SC共同50案24.91→25.99%，2019年起住宅144案17.97→17.83%但RMSE增加；不採用正式修改。
+- 詳見docs/2A_EXPERIMENT_TRACKER.md E02-R07/D016。JS展示資料診斷非C#或獨立真實驗收，未取得CSV/真實核定真值/首次可用日，未計獨立CI或保存重播檔。E02仍BLOCKED，不再重調同展示集；缺新真值時可進入獨立E03受控異常研究，不結案。正式DB/設定/產品/部署/9974未改，#5 OPEN。
+
 ## 2026-12-02 — E02-R06 住宅代理標籤及價格參考污染（展示資料，OPEN）
 
 - Project/Library/Drive未找到原CSV/manifest，實讀prepare_training_seed.py及GraduationSeed/Program.cs證實synthetic_label→is_outlier及manifest hash/FK匯入；唯讀210住宅hash全與既有seed紀錄相符，101166交易5564旗標（5.50%），原CSV未逐列查核，廠房756交易0旗標不代表真實正常。
