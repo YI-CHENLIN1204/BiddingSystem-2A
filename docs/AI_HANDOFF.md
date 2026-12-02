@@ -1,3 +1,10 @@
+## 2026-12-03 — E03-R10 比較精度與匯入相容性（受控回歸PASS；真實相容性PARTIAL）
+
+- 研究commit ff2e94af3f2666b5d21f7cab3f6e87c06c4bbe70；MajorCategoryPriceRangeService及TwoAQuantityAnalysisService觀測值採Math.Round(value,2)與既有兩位區間比較，ToEven，raw觀測/分位/權重/guard不變。無新migration，仍需R09遷移。詳D056 tracker commit 1642b7f9d90b468dc1f4fd0d4ef033a779c0804a。
+- 重新本機讀使用者ZIP 21 XLSX/105 sheets，37唯一欄位表、7107候選列，R09嚴格規則OOXML代理檢查57列（0.802%）/5 sheets/3 files可能拒，64格（amount缺數字cache55、rate缺數字cache7、amount/rate非數字各1）。非實際C#真實匯入成功率，不含5 XLS、未核定最終工作表。維持嚴格拒絕，未上傳原檔。
+- CI run46934434641/job143652059062 SUCCESS，123/123斷言、隔離PG16，3警告仍存在。實際5歷史Draft/人工對應/工資排除/Publish、同日Gray前日Green、1.5倍Red、版本及歷史不變；新增6版本三scope原值和燈號18/18，偶數尾位點區間±.004/.005 Green、±.006 Red，非通用±.005規則。CSV實際保留1.234/10.123/12.491782且ConvertedValuesOnly；多欄唯一ROUND及人工指定值一致、來源I2，非選定欄可非數字、選定F2非數字拒。artifact15636406671已上傳。
+- 下一步R11保守算術複核候選：來源同列乘法或明確ROUND、快照與現值一致；未知/固定總價/折讓/舊格式/人工變更不直接判錯，分開統計可適用、檢出、誤報及不適用。真實標單相容性PARTIAL、XLS/XLSB未測、UI/HTTP/readiness/人工修改/有資料migration待驗證，缺cache需確認流程及私有環境真實C#重播。E02/E03正式未達、原門檻不變、Auto/LLM/部署暫緩、#5 OPEN；未改共享分支、正式DB、展示主機、9974。
+
 ## 2026-12-03 — E03-R09 原始數值與公式證據（研究候選回歸PASS；正式未合併）
 
 - 功能commit 19f204b3759d6e5c5ac15ea0f72bffd3c436e32d；測試編譯修正 c213d637296c216548e41254ed245d8147d3e7c5。TenderExcelParser/TenderNumericEvidence讀選定欄typed numeric或合法數字文字、公式只採儲存數字cache，不重算；非空無法解析/無cache拒絕並指出儲存格。來源JSON保存地址/種類/讀值/公式/格式/觀察文字，舊格式ConvertedValuesOnly，非cache正確性保證。DTO、FinalBidItem、AnalysisBidItem、DbContext、兩匯入服務保存快照。scripts/migrations/20261203_research_source_evidence.sql新增兩表nullable text、可重試；舊資料null不回填，先migration後app，回滾app先保留證據。詳D055 tracker commit e302d669e252573d729a5427ccf39dbddcb50ff0。
