@@ -1,0 +1,20 @@
+name: E01 frozen private replay contract
+on:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths:
+      - 'tests/WorkbookParserTests/FrozenIdentityReplay.cs'
+      - '.github/workflows/e01-frozen-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  frozen-replay-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/WorkbookParserTests/WorkbookParserTests.csproj -c Release -- --frozen-identity-contract

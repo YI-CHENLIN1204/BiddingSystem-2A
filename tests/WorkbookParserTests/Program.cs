@@ -1,6 +1,17 @@
 using ClosedXML.Excel;
 using 崴正.Services;
 
+if (args is ["--frozen-identity-replay", var frozenInput, var frozenOutput])
+{
+    FrozenIdentityReplay.Run(frozenInput, frozenOutput);
+    return;
+}
+if (args is ["--frozen-identity-contract"])
+{
+    FrozenIdentityReplay.Check();
+    return;
+}
+
 if (args is ["--experimental-identity-contract"])
 {
     ExperimentalIdentityChecks.Run();
