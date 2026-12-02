@@ -1,3 +1,8 @@
+## 2026-12-02 — E04-R02 實際HTTP/Chromium整合（受控PASS）
+
+- 研究commit 9ac4f13d90c6e0b5aab4008230cfcd2a3e4bd974；CI run46902767116/job143536596539 SUCCESS，PG16/.NET10隔離資料、dotnet publish及vue-tsc/Vite成功；五合成核定案（fixture模擬前日核定）、multipart真實HTTP上傳兩版本、實際Chromium數量/價格按鈕及歷次結果復原，無mock API。正常1000kg/100m3/348000 Green、1.5倍1500kg/150m3/522000 Red，皆精確五參考案；兩版本四Run、V1復原。三情境PASS，截圖artifact15616662149已上傳、未目視檢視。詳D044。
+- 下一步確認9973實際版本、可信歷史結案日及展示相容性；研究版不能直接部署（缺日期可能全灰）。未驗證全部管理UI或正式主機，未改產品/正式DB/部署/9974；Auto/LLM暫緩，#5 OPEN。
+
 ## 2026-12-02 — E04-R01 Excel至量價異常後端整合（PASS，受控）
 
 - 研究commit bad2f5ca791d03f83fb3701ed08b720c8d122d1e；CI run46901688330/job143532718645 SUCCESS，80/80 PASS。首次run46901646718因測試讀錯MajorPrice RunType失敗，修正後通過。隔離PG16，5合成歷史XLSX/20列，10材料人工對應/10純工資排除數量，實際發布5案、10有效交易。待偵錯Excel同日核定Gray；隔離fixture模擬前日核定後1000kg/100m3/348000均Green，1.5倍新版本1500kg/150m3/522000均Red，精確5參考案，6 Run及舊版本保留、歷史不污染。詳D043。
