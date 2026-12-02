@@ -46,4 +46,5 @@ export interface ProjectForm {
   basementFloorCount: number | null
   projectMonth: string
   closeDate?: string
+  estimationDate?: string
 }

@@ -13,6 +13,7 @@ withDefaults(defineProps<{
   basementFloorLabel?: string
   validate?: boolean
   historicalDates?: boolean
+  estimationDates?: boolean
 }>(), {
   validate: true,
 })
@@ -106,14 +107,20 @@ defineEmits<{ 'update:modelValue': [value: ProjectForm] }>()
         @input="$emit('update:modelValue', { ...modelValue, basementFloorCount: ($event.target as HTMLInputElement).value === '' ? null : Number(($event.target as HTMLInputElement).value) })"
       />
     </label>
-    <label class="field">
-      <span>{{ historicalDates ? '開工年月（選填）' : '建案年月' }}</span>
+    <label v-if="!estimationDates" class="field">
+      <span>{{ historicalDates ? '開工年月（選填）' : '建案年月（基本資料）' }}</span>
       <input
         type="month"
         :value="modelValue.projectMonth"
         :required="validate && !historicalDates"
         @input="$emit('update:modelValue', { ...modelValue, projectMonth: ($event.target as HTMLInputElement).value })"
       />
+    </label>
+    <label v-if="estimationDates" class="field">
+      <span>估算基準日</span>
+      <input type="date" :value="modelValue.estimationDate ?? ''" :required="validate"
+        @input="$emit('update:modelValue', { ...modelValue, estimationDate: ($event.target as HTMLInputElement).value })" />
+      <small class="text-muted">僅參考基準日前已結案且已核定的歷史標單。</small>
     </label>
     <label v-if="historicalDates" class="field">
       <span>結案日期（依最終標單確認）</span>

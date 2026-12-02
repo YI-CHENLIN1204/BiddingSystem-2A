@@ -290,8 +290,7 @@ namespace 崴正.Services
                 !targetProject.TotalFloorArea.HasValue ||
                 !targetProject.SiteArea.HasValue ||
                 !targetProject.FloorCount.HasValue ||
-                !targetProject.BasementFloorCount.HasValue ||
-                !targetProject.StartDate.HasValue
+                !targetProject.BasementFloorCount.HasValue
             )
             {
                 return new List<ProjectSimilarityDto>();
@@ -321,8 +320,9 @@ namespace 崴正.Services
                     BasementFloorCount =
                         targetProject.BasementFloorCount.Value,
 
-                    ProjectDate =
-                        targetProject.StartDate.Value
+                    ProjectDate = HistoricalCloseDatePolicy.TodayTaiwan,
+                    UseCloseDate = true,
+                    ExcludeProjectId = targetProjectId
                 };
 
             var candidates =

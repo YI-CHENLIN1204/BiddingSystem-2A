@@ -245,7 +245,7 @@ onMounted(load)
       <div class="card-header"><h3>案件清單</h3><span class="text-muted small">共 {{ filteredCases.length }} 案</span></div>
       <div class="table-wrap">
         <table class="case-table">
-          <thead><tr><th>案件名稱</th><th>建案類型／結構</th><th>縣市</th><th>樓地板面積（m²）</th><th>基地面積（m²）</th><th>樓層</th><th>建案日期</th><th>來源</th><th>目前版本</th><th>操作</th></tr></thead>
+          <thead><tr><th>案件名稱</th><th>建案類型／結構</th><th>縣市</th><th>樓地板面積（m²）</th><th>基地面積（m²）</th><th>樓層</th><th>建案日期（基本資料）</th><th>來源</th><th>目前版本</th><th>操作</th></tr></thead>
           <tbody><tr v-for="item in filteredCases" :key="item.analysisCaseId">
             <td class="case-name"><RouterLink :to="`/analysis-cases/${item.analysisCaseId}`">{{ item.caseName }}</RouterLink></td>
             <td>{{ item.projectType }}／{{ item.structureType }}</td><td>{{ item.city }}</td>

@@ -666,8 +666,8 @@ namespace 崴正.Services
                     basementFloorCount =
                         project.BasementFloorCount,
 
-                    projectDate =
-                        project.StartDate,
+                    projectDate = project.StartDate,
+                    closeDate = project.CloseDate,
 
                     sourceFileName =
                         project.SourceFileName,

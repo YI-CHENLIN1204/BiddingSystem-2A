@@ -685,6 +685,7 @@ namespace 崴正.Services
                 analysisBidVersionId = versionId,
                 versionNo = version.VersionNo,
                 sourceType = version.SourceType,
+                asOfDate = target.ProjectDate,
                 result = analysis.Data
             });
         }
@@ -1321,7 +1322,8 @@ namespace 崴正.Services
                 FloorCount = analysisCase.FloorCount,
                 BasementFloorCount =
                     analysisCase.BasementFloorCount,
-                ProjectDate = analysisCase.ProjectDate
+                ProjectDate = HistoricalCloseDatePolicy.TodayTaiwan,
+                UseCloseDate = true
             };
         }
 

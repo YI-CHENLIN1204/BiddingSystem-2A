@@ -162,6 +162,7 @@ interface QuantityRunResponse {
   versionNo: number
   sourceType: string
   result: QuantityAnalysis
+  asOfDate?: string
 }
 
 interface PriceAnalysis {
@@ -470,7 +471,7 @@ async function addVersion() {
   }
 }
 
-async function estimateAdditionalQuantities(version: VersionDetail) {
+async function estimateAdditionalQuantities(version: VersionDetail, asOfDate: string) {
   let profiles: BulkOption[]
   let mapped: MappedBulkQuantity[]
   try {
@@ -502,7 +503,7 @@ async function estimateAdditionalQuantities(version: VersionDetail) {
       try {
         const response = await api<BulkRange>('/bulk-material-estimates/range', {
           method: 'POST',
-          body: JSON.stringify({ profileKey: key, materialId: material.materialId, target: version.case, observedQuantity: observed.quantity }),
+          body: JSON.stringify({ profileKey: key, materialId: material.materialId, target: { ...version.case, projectDate: asOfDate, useCloseDate: true }, observedQuantity: observed.quantity }),
         })
         if (response.lowerQuantity != null && response.medianQuantity != null && response.upperQuantity != null) {
           results.push({ name: material.materialName, majorCategory, summary: response.message, estimate: response, observed })
@@ -532,7 +533,7 @@ async function runQuantity() {
         body: JSON.stringify({}),
       },
     )
-    extraResults.value = await estimateAdditionalQuantities(version)
+    if (quantityResult.value.asOfDate) extraResults.value = await estimateAdditionalQuantities(version, quantityResult.value.asOfDate)
     tab.value = 'analysis'
     message.value = `數量異常分析完成，已保存本次偵錯。`
     runs.value = await api<RunSummary[]>(`/analysis-cases/${caseId}/runs`)

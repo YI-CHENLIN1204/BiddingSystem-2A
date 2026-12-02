@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { taiwanToday } from '../services/estimationDate'
 import ProjectFields from '../components/ProjectFields.vue'
 import BulkMaterialEstimatePanel from '../components/BulkMaterialEstimatePanel.vue'
 import { useSystemOptions } from '../composables/useSystemOptions'
@@ -43,7 +44,8 @@ const bulkTarget = computed(() => ({
   projectType: form.value.projectType, structureType: form.value.structureType, city: form.value.city,
   totalFloorArea: form.value.totalFloorArea, siteArea: form.value.siteArea, floorCount: form.value.floorCount,
   basementFloorCount: form.value.basementFloorCount,
-  projectDate: form.value.projectMonth ? `${form.value.projectMonth}-01` : '',
+  projectDate: form.value.estimationDate ?? '',
+  useCloseDate: true,
 }))
 const result = ref<StructuralEstimationResult | null>(null)
 const loading = ref(false)
@@ -59,7 +61,7 @@ function emptyForm(): ProjectForm {
     siteArea: null,
     floorCount: null,
     basementFloorCount: 0,
-    projectMonth: '',
+    projectMonth: '', estimationDate: taiwanToday(),
   }
 }
 
@@ -71,7 +73,7 @@ function validate() {
   if (!form.value.siteArea || form.value.siteArea <= 0) throw new Error('請輸入有效的基地面積')
   if (!form.value.floorCount || form.value.floorCount <= 0) throw new Error('請輸入有效的地上樓層')
   if (form.value.basementFloorCount == null || form.value.basementFloorCount < 0) throw new Error('請輸入有效的地下樓層')
-  if (!form.value.projectMonth) throw new Error('請選擇建案年月')
+  if (!form.value.estimationDate || form.value.estimationDate > taiwanToday()) throw new Error('請選擇有效的估算基準日（不得晚於今天）')
 }
 
 async function estimate() {
@@ -93,7 +95,8 @@ async function estimate() {
           siteArea: form.value.siteArea,
           floorCount: form.value.floorCount,
           basementFloorCount: form.value.basementFloorCount,
-          projectDate: `${form.value.projectMonth}-01`,
+          projectDate: form.value.estimationDate,
+          useCloseDate: true,
         },
         majorCategory: '結構體工程',
         observedAmount: null,
@@ -178,6 +181,7 @@ async function estimateCore() {
       <div class="card-body">
         <ProjectFields
           v-model="form"
+          estimation-dates
           :options="options"
           area-label="總樓地板面積（m²）"
           site-area-label="基地面積（m²）"
@@ -305,7 +309,7 @@ async function estimateCore() {
             <thead>
               <tr>
                 <th>建案</th>
-                <th>年月</th>
+                <th>結案日期</th>
                 <th>樓地板面積</th>
                 <th>結構體總價</th>
                 <th>每坪單價</th>
@@ -316,7 +320,7 @@ async function estimateCore() {
             <tbody>
               <tr v-for="item in result.references" :key="item.projectId">
                 <td><strong>{{ item.projectName }}</strong></td>
-                <td>{{ formatMonth(item.projectDate) }}</td>
+                <td>{{ item.projectDate?.slice(0, 10) }}</td>
                 <td class="number">{{ formatNumber(item.floorAreaM2) }} m²</td>
                 <td class="number">{{ formatNumber(item.totalAmount) }}</td>
                 <td class="number">{{ formatNumber(item.pricePerPing) }}</td>

@@ -82,6 +82,8 @@ namespace 崴正.Services
                     .Distinct()
                     .ToList();
 
+            var asOf = HistoricalCloseDatePolicy.TodayTaiwan;
+            var cutoff = HistoricalCloseDatePolicy.ApprovalCutoffUtc(asOf);
             var history =
                 _context.HistoricalTransactions
                     .AsNoTracking()
@@ -93,7 +95,10 @@ namespace 崴正.Services
                         !x.IsOutlier &&
                         x.ProjectMasterId.HasValue &&
                         x.ProjectMaster != null &&
-                        !x.ProjectMaster.IsDeleted
+                        !x.ProjectMaster.IsDeleted &&
+                        x.ProjectMaster.HistoryStatus == "Approved" &&
+                        x.ProjectMaster.CloseDate.HasValue && x.ProjectMaster.CloseDate.Value < asOf &&
+                        x.ProjectMaster.HistoryApprovedAt.HasValue && x.ProjectMaster.HistoryApprovedAt.Value < cutoff
                     )
                     .Select(x => new
                     {

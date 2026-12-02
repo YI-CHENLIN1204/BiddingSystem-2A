@@ -6,6 +6,8 @@ namespace 崴正.Services;
 // Calendar date is Taiwan local; same-day closure/approval is excluded conservatively.
 public static class HistoricalCloseDatePolicy
 {
+    public static DateTime TodayTaiwan => DateTime.UtcNow.AddHours(8).Date;
+
     public static bool TryParseCloseDate(string? input, out DateTime? closeDate)
     {
         closeDate = null;
