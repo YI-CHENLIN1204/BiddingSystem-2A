@@ -347,6 +347,62 @@ public sealed class SafeMaterialDictionary
         return MatchCatalog(name,spec,unit,quantity,null,canConvert,family) ?? original;
     }
 
+    // E01-R02: retain the R01 comparison and recognize bounded work-location
+    // annotations and agreeing nominal grade labels. Location is NOT scope
+    // approval; no inferred unit conversion, grade equivalence, or quantity.
+    private static readonly Regex ResearchLocationPrefix = new(
+        @"^(?:擋土柱(?:工程)?|繫[樑梁]|中間樁基礎|二次防溢座|防溢座(?:基腳)?|開工PC|臨時鋪面|景觀結構|汙水處理設施|污水處理設施|回填)[- ]*");
+    private const string ResearchFloor = @"(?:FS|RF|PF|B\d{1,2}F?|[-]?\d{1,2}F)L?(?:柱牆|[樑梁]版|版)?(?:\((?:含|不含)\))?(?:以上|以下)?";
+    private static readonly Regex ResearchFloorSuffix = new(@"[,，-]" + ResearchFloor + @"(?:~" + ResearchFloor + @")?$");
+    private static readonly Regex ResearchFy = new(@"\(\s*FY\s*=\s*(2800|4200|4900)\s*KGF?/CM2\s*\)");
+    private static readonly Regex ResearchGradeNumber = new(@"280|420|490");
+    private static readonly Regex ResearchLocationConcrete = new(
+        @"^(?:預拌)?混凝土(?:(?:含|及|與)(?:澆置|澆灌|搗築|搗實|壓送(?:搗築|搗實)?|澆置及搗實)|工料(?:含)?澆置|澆置及搗實)?$");
+    private static readonly Regex ResearchLocationRebar = new(
+        @"^(?:高拉力|中拉力|普通拉力|普通|竹節|高拉|中拉)?鋼筋(?:材料(?:費)?|(?:及|與|含)(?:彎紮(?:組立|及組立)?|綁紮|加工(?:及組立|組立)?))?-?$");
+
+    public SafeMappingDecision DecideExperimentalIdentityV2(string? name, string? spec, string? unit, decimal? quantity,
+        Func<string?, int, bool> canConvert)
+    {
+        var prior = DecideExperimentalIdentity(name,spec,unit,quantity,canConvert);
+        if (prior.Match is not null || prior.Code != "MAPPING_CONTEXT_REQUIRED") return prior;
+        var n = Normalize(name);
+        var sp = Normalize(spec);
+        if ((sp.Length!=0 && sp!=n) || !Informative(n) || n.Contains('|') ||
+            CoreVeto.IsMatch(n) || TwoAScopePolicy.ExcludesMaterialQuantity(name,spec) ||
+            TwoAScopePolicy.ExcludesMaterialQuantity(n,sp)) return prior;
+        var a = ResearchFloorSuffix.Replace(n,"",1);
+        // Negation is allowed solely inside a syntactically bounded floor locator.
+        if (ResearchServiceVeto.IsMatch(a)) return prior;
+        a = ResearchLocationPrefix.Replace(a,"",1);
+        string? family = null;
+        if (a.Contains("混凝土") && !Regex.IsMatch(a,"鋼筋|鋼骨"))
+        {
+            var rest = RemoveSingleToken(a,StrengthEvidence,true);
+            if (rest is not null) rest = RemoveSingleToken(rest,ThicknessEvidence);
+            if (rest is not null && ResearchLocationConcrete.IsMatch(CompactMaterialText(rest)))
+                family = "混凝土";
+        }
+        else if (a.Contains("鋼筋") && !Regex.IsMatch(a,"混凝土|鋼骨"))
+        {
+            var fy = ResearchFy.Matches(a);
+            if (fy.Count > 0)
+            {
+                var grades = GradeEvidence.Matches(a);
+                if (fy.Count!=1 || grades.Count!=1) return prior;
+                var grade = ResearchGradeNumber.Match(grades[0].Value);
+                // Compare conventional nominal labels, NOT physical equality or a conversion factor.
+                if (!grade.Success || fy[0].Groups[1].Value != grade.Value+"0") return prior;
+                a = RemoveSingleToken(a,ResearchFy)!;
+            }
+            var rest = RemoveSingleToken(a,GradeEvidence,true);
+            if (rest is not null) rest = RemoveSingleToken(rest,ResearchRebarSize);
+            if (rest is not null && ResearchLocationRebar.IsMatch(CompactMaterialText(rest)))
+                family = "鋼筋";
+        }
+        return family is null ? prior : MatchCatalog(name,spec,unit,quantity,null,canConvert,family) ?? prior;
+    }
+
     public int? SuggestForReview(string? name, string? spec, string? unit, decimal? quantity,
         Func<string?, int, bool> canConvert)
     {

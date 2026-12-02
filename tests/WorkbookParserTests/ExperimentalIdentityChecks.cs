@@ -61,6 +61,59 @@ internal static class ExperimentalIdentityChecks
         var old=d.Decide("3250 PSI 預拌混凝土",null,"m3",3,Unit);
         Check(old.Match is not null && old==d.DecideExperimentalIdentity("3250 PSI 預拌混凝土",null,"m3",3,Unit),"existing identity unchanged");
         Check(d.Decide(sample,null,"m3",3,Unit).Match is null,"production matcher still abstains");
-        Console.WriteLine($"E01 EXPERIMENTAL IDENTITY CONTRACT PASS: {count} checks; synthetic fixtures, not real accuracy");
+        Console.WriteLine($"E01-R01 EXPERIMENTAL IDENTITY CONTRACT PASS: {count} checks; synthetic fixtures, not real accuracy");
+        var previousCount=count;
+        // Invented work-location and nominal label examples; no company rows.
+        foreach(var (name,unit,id) in new[]{
+            ("擋土柱 3450 PSI 預拌混凝土含澆置","m3",52),
+            ("4650 PSI 預拌混凝土及壓送搗築,3F柱牆(含)以上~RF","m3",52),
+            ("3850 PSI 預拌混凝土及壓送搗築,-2F版(不含)以上","m3",52),
+            ("SD490W 竹節鋼筋及彎紮組立(FY=4900KG/CM2)","kg",51),
+            ("景觀結構-SD490 鋼筋及綁紮 D17","t",51),
+            ("3250 PSI 預拌混凝土澆置及搗實","m3",52),
+            ("SD490 高拉力鋼筋 #7以上","kg",51),
+            ("回填 3750 PSI 混凝土","m3",52)
+        })
+        {
+            var prior=d.DecideExperimentalIdentity(name,null,unit,3,Unit);
+            var next=d.DecideExperimentalIdentityV2(name,null,unit,3,Unit);
+            Check(prior.Match is null && next.Match?.MaterialId==id &&
+                SafeMaterialDictionary.IsIdentityOnly(next.Match?.Keyword) &&
+                next.Code=="QUANTITY_REVIEW_REQUIRED" && d.Decide(name,null,unit,3,Unit).Match is null,
+                "R02 new identity only "+count);
+        }
+        foreach(var (name,spec,unit,qty) in new (string,string?,string?,decimal?)[]{
+            ("SD490W 竹節鋼筋及彎紮組立(FY=4200KG/CM2)",null,"kg",3),
+            ("SD490W 竹節鋼筋及彎紮組立(FY=4900KG/CM2)(FY=4900KG/CM2)",null,"kg",3),
+            ("SD490W SD420 竹節鋼筋及彎紮組立(FY=4900KG/CM2)",null,"kg",3),
+            ("SD490W 竹節鋼筋彎紮組立(FY=4900KG/CM2)",null,"kg",3),
+            ("景觀結構-SD490 鋼筋及綁紮 D17 工資",null,"kg",3),
+            ("回填 3750 PSI 混凝土 拆除",null,"m3",3),
+            ("回填 3750 PSI 混凝土或砂",null,"m3",3),
+            ("回填 3750 PSI 混凝土 4500 PSI",null,"m3",3),
+            ("回填 3750 PSI 混凝土",null,"kg",3),
+            ("回填 3750 PSI 混凝土",null,"m3",0),
+            ("回填 3750 PSI 混凝土","不同規格","m3",3),
+            ("未知用途 3750 PSI 混凝土",null,"m3",3),
+            ("3850 PSI 預拌混凝土及壓送搗築,3F版(不含材料)",null,"m3",3),
+            ("3850 PSI 預拌混凝土及壓送搗築,3F版(含)以上 工資",null,"m3",3),
+            ("景觀結構-SD490 鋼筋及綁紮 D17 D20",null,"kg",3),
+            ("景觀結構-SD490 鋼筋供料及施工 D17",null,"kg",3)
+        })
+            Check(d.DecideExperimentalIdentityV2(name,spec,unit,qty,Unit).Match is null,"R02 abstain "+count);
+        var priorExample=d.DecideExperimentalIdentity(sample,null,"m3",3,Unit);
+        Check(priorExample.Match is not null && priorExample==d.DecideExperimentalIdentityV2(sample,null,"m3",3,Unit),
+            "R01 decision preserved");
+        const string locationExample="擋土柱 3450 PSI 預拌混凝土含澆置";
+        Check(new SafeMaterialDictionary([new("預拌混凝土",51,10,true)],catalog)
+            .DecideExperimentalIdentityV2(locationExample,null,"m3",3,Unit).Code=="DICTIONARY_CONFLICT",
+            "R02 dictionary conflict");
+        Check(new SafeMaterialDictionary([], [catalog[1],catalog[1] with {MaterialId=53}])
+            .DecideExperimentalIdentityV2(locationExample,null,"m3",3,Unit).Code=="DICTIONARY_CONFLICT",
+            "R02 catalog conflict");
+        Check(new SafeMaterialDictionary([], [catalog[1] with {IsActive=false}])
+            .DecideExperimentalIdentityV2(locationExample,null,"m3",3,Unit).Code=="MATERIAL_UNAVAILABLE",
+            "R02 inactive material");
+        Console.WriteLine($"E01-R02 EXPERIMENTAL IDENTITY CONTRACT PASS: {count-previousCount} new checks; synthetic fixtures, not real accuracy");
     }
 }
