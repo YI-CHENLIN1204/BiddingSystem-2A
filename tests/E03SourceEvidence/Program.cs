@@ -160,7 +160,7 @@ byte[] Mutate(string kind){
   System.Xml.Linq.XDocument xml;using(var sr=entry.Open())xml=System.Xml.Linq.XDocument.Load(sr);
   var ns=xml.Root!.Name.Namespace;
   var cell=xml.Descendants(ns+"c").Single(c=>(string?)c.Attribute("r")=="G4");
-  cell.Elements(ns+"v").Remove();
+  foreach(var value in cell.Elements(ns+"v").ToList())value.Remove();
   if(kind=="stale")cell.Add(new System.Xml.Linq.XElement(ns+"v","25"));
   entry.Delete();var e=zip.CreateEntry("xl/worksheets/sheet1.xml");using var dest=e.Open();xml.Save(dest);
  }
