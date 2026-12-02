@@ -265,3 +265,8 @@
 
 
 - D028 最終結果：CI run46833577380/job143296387579 completed/success，實讀日誌 BULK CLOSE MIGRATION PASS 11/11；Migration 舊資料保留、無假回填、重跑不覆寫結案日期；批次鋼骨精確5案、1000kg三分位、T/kg及一案直接決標來源、結案日及衰減、舊模式參考與缺日期4案棄答均PASS。兩項既有CS8602 warnings。僅隔離schema演練，未執行正式遷移或全面回歸。下一步管理API/UI及結案日期來源補登；E02仍BLOCKED。
+
+### E02-R18 / D029 — 2026-12-02：建案管理與決標匯入結案日期欄位（研究候選）
+- 研究commit fa8fc3fb3be04508a2b5c28c82e1ea84a7482b53：ProjectManagementDto/ProjectSaveRequest/ProjectManagementService 回傳與儲存closeDate、結案日排序、稽核前後值；HistoricalCloseDatePolicy.TryParseCloseDate 嚴格yyyy-MM-dd、台灣當日上限；未知留空、舊客戶省略null保留原結案日、明確空字串清除、Approved仍鎖定需原流程重開。開工年月選填、空白不覆寫既有開工日，同年月不截斷既有日。FinalBidImportRequest/FinalBidImportService/EstimationController加入closeDate及可選開工年月，新匯入Draft仍沿既有核定流程。Vue types/ProjectFields/ProjectsView/ProjectDetailView/FinalBidView加入歷史日期欄位與待補登顯示；其他估算表單未切換。未變更模型權重或個別規格範疇。
+- CI run46834522531，job143299565048 .NET10/隔離PG16管理服務11/11 PASS，job143299564779 npm ci/vue-tsc/Vite build SUCCESS（2.00s）；兩項既有CS8602 warnings。管理服務直接測試存取完整日期、未知開工、清單/詳細DTO、舊客戶省略保留、非法/未來日期拒絕、清除、Approved鎖定。非HTTP端到端或瀏覽器驗收；新匯入欄位已編譯但尚未實際匯入回歸，未切換估算UI或readiness/ID查詢。正式資料庫/部署未變更，無可信歷史結案日可自動回填，不偽造336案日期。
+- 下一步實際決標匯入及前端估算請求切換（UseCloseDate/估算基準日）、readiness一致性、必要回歸與日期來源補登；尚未部署、E02真實驗收BLOCKED，#5 OPEN。
