@@ -1,0 +1,27 @@
+name: E02 R25 fixed factor diagnostic
+on:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths:
+      - 'tests/E02FactorDiagnostic/**'
+      - '.github/workflows/e02-factor-diagnostic.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: e02-r24-accuracy
+          run-id: 46913064663
+          github-token: ${{ github.token }}
+          path: r24
+      - run: python3 tests/E02FactorDiagnostic/diagnose.py r24
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e02-r25-diagnostic
+          path: e02-r25-diagnostic.json
