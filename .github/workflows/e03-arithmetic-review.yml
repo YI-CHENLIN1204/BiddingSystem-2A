@@ -4,6 +4,11 @@ on:
     branches: [research/2a-showcase-acceptance-20261202]
     paths:
       - 'tests/E03ArithmeticReview/**'
+      - '崴正/Services/BidArithmeticReview.cs'
+      - '崴正/Services/FinalBidQueryService.cs'
+      - '崴正/Services/AnalysisCaseService.cs'
+      - '崴正/Models/BidArithmeticReviewDto.cs'
+      - '崴正/Models/AnalysisCaseDto.cs'
       - '.github/workflows/e03-arithmetic-review.yml'
   workflow_dispatch:
 permissions:
