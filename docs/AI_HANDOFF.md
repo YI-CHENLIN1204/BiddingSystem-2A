@@ -1,3 +1,9 @@
+## 2026-12-02 — 臨時實驗改善專案已啟動（OPEN，不得提前結案）
+
+- 使用者要求持久保存每一步決策與結果，所有數值達到可接受程度前不得關閉。已建立獨立研究分支 `research/2a-showcase-acceptance-20261202`（基準 0db9b489b6617923c379d11bbd36ae41505e49b5），GitHub [#5](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/issues/5) 為 OPEN，main [docs/2A_EXPERIMENT_TRACKER.md](./2A_EXPERIMENT_TRACKER.md) 為唯一跨對話研究索引，含暫定門檻、E01–E05、D001 與紀錄規則。
+- 下一輪「繼續」先讀研究索引與本文件、README，再查實驗分支最新commit及實際測試；先E01真實字典重播，不重做已驗證的功能、不把量價估算混為一談。全部指標有足夠證據達標且使用者明確核准才結案。缺真值則blocked，不能以合成結果冒充真實。每次決策/測試追加可追溯記錄並提交GitHub；私有工作頁同步，原始合作方資料不上公開repo。
+- 本輪只建立研究管理與交接，尚未執行新實驗；正式部署候選、DB、9973/9974不變。
+
 ## 2026-12-02 — 真實字典實驗擴至數量可判定明細，校正 Auto 口徑
 
 - 使用者要求繼續三項真實實驗且最後評估滿意度；暫不再修改UI/部署/單位。核對main與部署候選0db9b489b6617923c379d11bbd36ae41505e49b5之TenderExcelParser、SafeMaterialDictionary、FinalBidImportService、ProjectManagementService。重要更正：FinalBidImportService.cs約329–338行以MaterialId是否存在決定mappingStatus=Auto或Pending，identity-only也會標Auto並計入autoMappedCount；QUANTITY_REVIEW_REQUIRED及IDENTITY:仍禁止直接核定用量。因此前輪所稱「非Auto」應精確理解為「非可直接核定的Auto」；正式Auto狀態率、核定對應率、身份候選與review evidence必須分開。不要把本輪0直接核定報成所有Auto為0。
