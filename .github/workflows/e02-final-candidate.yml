@@ -1,0 +1,44 @@
+name: E02 R28 final candidate validation
+on:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths:
+      - 'tests/E02FinalCandidate/**'
+      - '.github/workflows/e02-final-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  close-date-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: e02_accuracy_fixture
+          POSTGRES_USER: e02_accuracy_fixture
+          POSTGRES_PASSWORD: e02_accuracy_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U e02_accuracy_fixture -d e02_accuracy_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: python3 tests/E02FinalCandidate/generate_fixture.py /tmp/e02-r28
+      - run: dotnet run --project tests/E02FinalCandidate/E02FinalCandidate.csproj -c Release -- /tmp/e02-r28
+      - run: python3 tests/E02FinalCandidate/compare.py /tmp/e02-r28 e02-r28-current.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e02-r28-accuracy
+          path: |
+            e02-r28-current.json
+            e02-r28-summary.json
+            /tmp/e02-r28/*.csv
+
