@@ -1,0 +1,44 @@
+name: E02 R24 fresh baseline comparison
+on:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths:
+      - 'tests/E02FreshBaseline/**'
+      - '.github/workflows/e02-fresh-baseline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  close-date-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: e02_accuracy_fixture
+          POSTGRES_USER: e02_accuracy_fixture
+          POSTGRES_PASSWORD: e02_accuracy_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U e02_accuracy_fixture -d e02_accuracy_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: python3 tests/E02FreshBaseline/generate_fixture.py /tmp/e02-r24
+      - run: dotnet run --project tests/E02FreshBaseline/E02FreshBaseline.csproj -c Release -- /tmp/e02-r24
+      - run: python3 tests/E02FreshBaseline/compare.py /tmp/e02-r24 e02-r24-current.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e02-r24-accuracy
+          path: |
+            e02-r24-current.json
+            e02-r24-summary.json
+            /tmp/e02-r24/*.csv
+

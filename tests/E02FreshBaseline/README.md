@@ -1,0 +1,3 @@
+# E02-R24 fixed fresh-seed comparison
+
+Before evaluating: freeze seed 2026120205, 240 geometry groups/480 A/B scenarios; 160 historical cases selected by original alternating A/B rule (2018–21), 160 held-out scenarios/80 independent geometry groups (2022–23). Same generator family and fixed rates, not independent engineering evidence. Current C# services unchanged, Top8/min5. Baseline all date-eligible same-use same-structure historical area densities, ordinary median, linear P15/P85, min5. Report full denominators, common-sample MAPE/MAE/RMSE/MdAPE/interval coverage, group bootstrap current minus baseline MAPE (5000, fixed seed 2026120206). No parameter fitting, no model replacement, no real-world accuracy claim. Isolated PostgreSQL only.
