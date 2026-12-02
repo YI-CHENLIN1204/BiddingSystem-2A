@@ -1,0 +1,40 @@
+name: E03 controlled CSharp anomaly detection
+on:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths:
+      - 'tests/E03AnomalyChecks/**'
+      - '.github/workflows/e03-anomaly-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  close-date-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: e03_anomaly_fixture
+          POSTGRES_USER: e03_anomaly_fixture
+          POSTGRES_PASSWORD: e03_anomaly_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U e03_anomaly_fixture -d e03_anomaly_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: python3 tests/E02FrozenAccuracy/generate_fixture.py /tmp/e02-frozen
+      - run: dotnet run --project tests/E03AnomalyChecks/E03AnomalyChecks.csproj -c Release -- /tmp/e02-frozen
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e03-anomaly-results
+          path: e03-anomaly-results.json
+
