@@ -46,6 +46,7 @@ namespace 崴正.Services
                     {
                         row.SourceFileName =
                             fileName;
+                        row.SourceEvidenceJson = TenderNumericEvidence.MarkConverted(row.SourceEvidenceJson, extension);
                     }
 
                     return rows;
@@ -124,7 +125,9 @@ namespace 崴正.Services
 
                     for (int col = 1; col <= lastCol; col++)
                     {
-                        string text = ws.Cell(row, col).GetFormattedString().Trim();
+                        var cell = ws.Cell(row, col);
+                        // Never evaluate source formulas during header/row discovery.
+                        string text = (cell.HasFormula ? cell.CachedValue.ToString() : cell.GetFormattedString()).Trim();
                         values.Add(text);
                     }
 
@@ -217,9 +220,9 @@ namespace 崴正.Services
 
                     // 細分類：1.1、2.3...
                     if (Regex.IsMatch(col1, @"^[0-9]+\.[0-9]+$") && !string.IsNullOrWhiteSpace(col2) &&
-                        !TryGetDecimal(values, qtyCol).HasValue &&
-                        !TryGetDecimal(values, priceCol).HasValue &&
-                        !TryGetDecimal(values, amountCol).HasValue)
+                        !TenderNumericEvidence.HasInput(ws, row, qtyCol) &&
+                        !TenderNumericEvidence.HasInput(ws, row, priceCol) &&
+                        !TenderNumericEvidence.HasInput(ws, row, amountCol))
                     {
                        
 
@@ -264,12 +267,10 @@ namespace 崴正.Services
                         }
                         if (matches.Count == 1)
                             (rowQtyCol, rowPriceCol, rowAmountCol) = matches[0];
-                        else if (quantityColumns.Concat(priceColumns).Concat(amountColumns).Any(i => TryGetDecimal(values, i).HasValue))
+                        else if (quantityColumns.Concat(priceColumns).Concat(amountColumns).Any(i => TenderNumericEvidence.HasInput(ws, row, i)))
                             throw new InvalidDataException($"工作表「{ws.Name}」第 {row} 列有多個量價欄且無唯一複價公式，請確認最終量價欄後另存單一量價版本。");
                     }
-                    qty = TryGetDecimal(values, rowQtyCol);
-                    price = TryGetDecimal(values, rowPriceCol);
-                    amount = TryGetDecimal(values, rowAmountCol);
+                    // Read numeric evidence only after detail/summary filters below.
 
                     // 不再猜測「最後三個數字」。右側欄位可能是其他廠商報價。
                     if (!headerDetected || (qtyCol < 0 && priceCol < 0 && amountCol < 0))
@@ -285,9 +286,7 @@ namespace 崴正.Services
                         continue;
                     }
 
-                    // 無工程量或價格的說明／分類列不寫入明細。
-                    if (!qty.HasValue && !price.HasValue && !amount.HasValue)
-                        continue;
+                    // Numeric parsing is deferred until after summary filters.
 
                     // Known summary headings with a lump-sum unit are not detail rows.
                     if (NormalizeText(unit) == "式" && IsSummaryOrCategoryRow(itemName, spec, unit, values))
@@ -300,6 +299,12 @@ namespace 崴正.Services
                     {
                         continue;
                     }
+
+                    var qe = TenderNumericEvidence.Read(ws, row, rowQtyCol, values);
+                    var pe = TenderNumericEvidence.Read(ws, row, rowPriceCol, values);
+                    var ae = TenderNumericEvidence.Read(ws, row, rowAmountCol, values);
+                    qty = qe.Value; price = pe.Value; amount = ae.Value;
+                    if (!qty.HasValue && !price.HasValue && !amount.HasValue) continue;
 
                     result.Add(new TenderImportRowDto
                     {
@@ -318,6 +323,7 @@ namespace 崴正.Services
                         Qty = qty,
                         UnitPrice = price,
                         Amount = amount,
+                        SourceEvidenceJson = TenderNumericEvidence.Serialize(qe, pe, ae),
                         ExplicitNote = GetCell(values, noteCol),
                         Note = string.Join(" | ", values) + (manual == null ? "" : $" | 人工欄位：表頭{manual.HeaderRow}、數量{manual.QuantityColumn}、單價{manual.PriceColumn}、複價{manual.AmountColumn}")
                     });

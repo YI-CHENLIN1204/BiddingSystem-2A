@@ -1045,6 +1045,7 @@ namespace 崴正.Services
                         Quantity = row.Qty,
                         UnitPrice = row.UnitPrice,
                         Amount = row.Amount,
+                        SourceEvidenceJson = row.SourceEvidenceJson,
                         Note = NormalizeOptional(row.Note)
                     });
             }

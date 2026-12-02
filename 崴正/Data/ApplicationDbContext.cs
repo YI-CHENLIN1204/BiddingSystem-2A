@@ -459,6 +459,7 @@ namespace 崴正.Data
                 entity.Property(e => e.Qty).HasColumnName("qty");
                 entity.Property(e => e.UnitPrice).HasColumnName("unit_price");
                 entity.Property(e => e.Amount).HasColumnName("amount");
+                entity.Property(e => e.SourceEvidenceJson).HasColumnName("source_evidence_json");
                 entity.Property(e => e.Note).HasColumnName("note");
                 entity.Property(e => e.MaterialId).HasColumnName("material_id");
                 entity.Property(e => e.MappingStatus).HasColumnName("mapping_status");

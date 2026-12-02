@@ -411,6 +411,8 @@ namespace 崴正.Services
                             Amount =
                                 row.Amount,
 
+                            SourceEvidenceJson = row.SourceEvidenceJson,
+
                             Note =
                                 row.Note,
 

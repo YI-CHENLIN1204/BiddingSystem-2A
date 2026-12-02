@@ -55,6 +55,9 @@ namespace 崴正.Models
         [Column("amount")]
         public decimal? Amount { get; set; }
 
+        [Column("source_evidence_json")]
+        public string? SourceEvidenceJson { get; set; }
+
         [Column("source_confidence")]
         public decimal? SourceConfidence { get; set; }
 

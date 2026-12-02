@@ -1,0 +1,38 @@
+name: E03 R09 source precision evidence
+on:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths:
+      - 'tests/E03SourceEvidence/**'
+      - '.github/workflows/e03-source-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  close-date-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: e04_showcase_fixture
+          POSTGRES_USER: e04_showcase_fixture
+          POSTGRES_PASSWORD: e04_showcase_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U e04_showcase_fixture -d e04_showcase_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/E03SourceEvidence/E03SourceEvidence.csproj -c Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e03-r09-source-evidence
+          path: e03-r09-source-evidence.json

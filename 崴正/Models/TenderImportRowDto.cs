@@ -30,6 +30,7 @@ namespace 崴正.Models
         public decimal? UnitPrice { get; set; }
 
         public decimal? Amount { get; set; }
+        public string? SourceEvidenceJson { get; set; }
 
 
         public string ExplicitNote { get; set; } = "";
