@@ -1,3 +1,9 @@
+## 2026-12-02 — E01-R01 字典身份辨識改善（研究分支，未達標）
+
+- 已讀取臨時專案與實際基準。重新掃描真實21 XLSX/105 sheets：10206候選、226核心詞、153獨特組合。初步語意審閱158 P（單一材料身份、非用量資格）、54 N、14 U。近似重播同分母19→94身份（新增75；核心詞8.41%→41.59%；暫定P 12.03%→59.49%），完整核定仍0，並非正式C#重播或獨立正確率。
+- 研究commit 2742c54623f25a5eb5c918163180995d43169e69，新DecideExperimentalIdentity只供研究replay，正式Decide不變，新增身份必須待核定。CI [46782040898](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/46782040898) 30/30 PASS。詳細決策、分母、限制、檔案及下一步見main docs/2A_EXPERIMENT_TRACKER.md E01-R01/D002；私有證據ZIP留於聊天附件，不放公開repo。
+- E01未達標仍OPEN；下一步檢查未辨識64個暫定P、範圍/重複/核定及獨立驗證，解決授權.NET真實重播。正式DB、網站、部署候選、9974未改。
+
 ## 2026-12-02 — 臨時實驗改善專案已啟動（OPEN，不得提前結案）
 
 - 使用者要求持久保存每一步決策與結果，所有數值達到可接受程度前不得關閉。已建立獨立研究分支 `research/2a-showcase-acceptance-20261202`（基準 0db9b489b6617923c379d11bbd36ae41505e49b5），GitHub [#5](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/issues/5) 為 OPEN，main [docs/2A_EXPERIMENT_TRACKER.md](./2A_EXPERIMENT_TRACKER.md) 為唯一跨對話研究索引，含暫定門檻、E01–E05、D001 與紀錄規則。
