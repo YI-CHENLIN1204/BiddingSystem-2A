@@ -1,3 +1,4 @@
+using 崴正.Models;
 using Microsoft.EntityFrameworkCore;
 using 崴正.Data;
 using 崴正.Services.Research;
