@@ -139,7 +139,7 @@ public static class BulkMaterialRangeCalculator
                 !expectedIds.SetEquals(sourceIds)))
                 reason = "所選材料決標來源涵蓋不完整，不能用部分工項量代替整案。";
             if (reason != null) { result.ExcludedProjects.Add(new(project.ProjectId, reason)); continue; }
-            double age = Math.Abs((t.ProjectDate-project.ProjectDate).TotalDays)/365.2425;
+            double age = Math.Abs((HistoricalCloseDatePolicy.TargetDate(t)-project.ProjectDate).TotalDays)/365.2425;
             decimal weight = (decimal)(Math.Pow(project.SimilarityScore/100d, (double)settings.SimilarityExponent) *
                 Math.Pow(0.5, age/(double)settings.TimeHalfLifeYears));
             if (weight <= 0) continue;

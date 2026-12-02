@@ -119,11 +119,11 @@ public class BulkMaterialEstimateService(ApplicationDbContext context, ProjectSi
             .Select(x => x.ProjectId).ToArray();
         var projects = await context.ProjectMasters.AsNoTracking().Where(x => ids.Contains(x.ProjectId))
             .Select(x => new { x.ProjectId, x.ProjectName, x.ProjectType, x.StructureType, x.City, x.TotalFloorArea, x.SiteArea,
-                x.FloorCount, x.BasementFloorCount, x.StartDate, x.HistoryStatus, x.IsDeleted }).ToListAsync(ct);
+                x.FloorCount, x.BasementFloorCount, x.StartDate, x.CloseDate, x.HistoryStatus, x.IsDeleted }).ToListAsync(ct);
         var byId = scores.ToDictionary(x => x.ProjectId);
         var candidates = projects.Select(x => new BulkMaterialCandidate(x.ProjectId, x.ProjectName,
             x.ProjectType ?? "", x.StructureType ?? "", x.TotalFloorArea ?? 0, x.SiteArea ?? 0, x.FloorCount ?? 0,
-            x.BasementFloorCount ?? -1, x.StartDate ?? default, x.HistoryStatus, x.IsDeleted,
+            x.BasementFloorCount ?? -1, HistoricalCloseDatePolicy.ReferenceDate(request.Target, x.StartDate, x.CloseDate) ?? default, x.HistoryStatus, x.IsDeleted,
             byId[x.ProjectId].SimilarityScore, x.City ?? "")).ToArray();
         var rows = await BuildHistoryQuery(selected.MaterialId, ids).ToListAsync(ct);
         var finalRows = await BuildSourceQuery(selected.MaterialId, ids).ToListAsync(ct);

@@ -81,6 +81,7 @@ namespace 崴正.Data
                 entity.Property(e => e.BasementFloorCount).HasColumnName("basement_floor_count");
 
                 entity.Property(e => e.StartDate).HasColumnName("start_date").HasColumnType("date");
+                entity.Property(e => e.CloseDate).HasColumnName("close_date").HasColumnType("date");
 
                 entity.Property(e => e.IsDeleted).HasColumnName("is_deleted");
 

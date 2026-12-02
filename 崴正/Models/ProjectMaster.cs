@@ -15,6 +15,8 @@ namespace 崴正.Models
         
         public int? BasementFloorCount { get; set; }
         public DateTime? StartDate { get; set; }
+        // Verified date of final tender closure; never inferred from StartDate.
+        public DateTime? CloseDate { get; set; }
 
         public bool IsDeleted { get; set; }
 

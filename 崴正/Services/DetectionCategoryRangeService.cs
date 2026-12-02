@@ -254,7 +254,8 @@ namespace 崴正.Services
                         x.ProjectId,
                         x.ProjectName,
                         x.TotalFloorArea,
-                        x.StartDate
+                        x.StartDate,
+                        x.CloseDate
                     })
                     .ToListAsync();
 
@@ -295,10 +296,11 @@ namespace 崴正.Services
                     continue;
                 }
 
+                var referenceDate = HistoricalCloseDatePolicy.ReferenceDate(request.Target, project.StartDate, project.CloseDate);
                 if (!project.TotalFloorArea
                         .HasValue ||
                     project.TotalFloorArea.Value <= 0 ||
-                    !project.StartDate.HasValue ||
+                    !referenceDate.HasValue ||
                     entry.Value <= 0 ||
                     similarity.SimilarityScore <= 0)
                 {
@@ -320,8 +322,8 @@ namespace 崴正.Services
                 double ageYears =
                     Math.Abs(
                         (
-                            request.Target.ProjectDate -
-                            project.StartDate.Value
+                            HistoricalCloseDatePolicy.TargetDate(request.Target) -
+                            referenceDate.Value
                         )
                         .TotalDays
                     )
@@ -356,7 +358,7 @@ namespace 崴正.Services
                             project.ProjectName,
 
                         ProjectDate =
-                            project.StartDate.Value,
+                            referenceDate.Value,
 
                         FloorArea =
                             project.TotalFloorArea.Value,

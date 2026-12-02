@@ -19,6 +19,9 @@ namespace 崴正.Models
 
         public int BasementFloorCount { get; set; }
 
+        // In closure-date mode ProjectDate is the estimation as-of calendar date.
         public DateTime ProjectDate { get; set; }
+        public bool UseCloseDate { get; set; }
+        public int? ExcludeProjectId { get; set; }
     }
 }

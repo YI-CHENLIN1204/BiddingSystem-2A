@@ -106,6 +106,7 @@ namespace 崴正.Services
 
             foreach (var candidate in candidates)
             {
+                if (!HistoricalCloseDatePolicy.IsEligible(target, candidate)) continue;
                 decimal structureScore =
                     CalculateStructureScore(
                         target,
@@ -200,12 +201,7 @@ namespace 崴正.Services
                             candidate.BasementFloorCount,
 
                         ProjectYear =
-                            candidate.StartDate.HasValue
-                                ? candidate
-                                    .StartDate
-                                    .Value
-                                    .Year
-                                : null,
+                            HistoricalCloseDatePolicy.ReferenceDate(target, candidate.StartDate, candidate.CloseDate)?.Year,
 
                         TypeScore =
                             0,
@@ -590,15 +586,16 @@ namespace 崴正.Services
             ProjectMaster candidate,
             EstimationSetting settings)
         {
-            if (!candidate.StartDate.HasValue)
+            var referenceDate = HistoricalCloseDatePolicy.ReferenceDate(target, candidate.StartDate, candidate.CloseDate);
+            if (!referenceDate.HasValue)
             {
                 return 0m;
             }
 
             int yearDifference =
                 Math.Abs(
-                    candidate.StartDate.Value.Year -
-                    target.ProjectDate.Year
+                    referenceDate.Value.Year -
+                    HistoricalCloseDatePolicy.TargetDate(target).Year
                 );
 
             if (
