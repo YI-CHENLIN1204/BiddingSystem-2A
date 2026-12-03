@@ -1,3 +1,9 @@
+## 2026-12-03 — D068 / E04-R06 有資料 migration 與舊版回滾（執行中，非 PASS）
+
+- 研究commit ec457b1f43e505729649c781fc656441cf2c1318，tests/E04MigrationRollback 與專用 workflow；實際凍結舊版EF schema、6建案/5核定/6標單/5交易/2版本/2runs，兩支原SQL、全表雜湊、實際新舊API readiness、舊EF更新、保留新欄回滾及獨立備份還原。詳D068 tracker commit 95cca727b9aa3a9de521d5870d00887fdc636339。
+- CI run47075978597/job144147200073 已啟動，查核時in_progress；容器及環境已成功，build中，尚無正式測試結果。固定合成日期/JSON sentinel，非真實資料或完整舊寫入保證；預期缺可信結案日即無新版估算資格，禁止捏造回填。
+- 下一步核實CI結果/必要修正後再E05；E02/E03正式BLOCKED、#5 OPEN，不降門檻，Auto/LLM/部署暫緩，未改共享分支、正式DB、9974。未變更產品、SQL或演算法。
+
 ## 2026-12-03 — D067 凍結可追溯RC資料受控估算／異常評估（執行PASS；正式準確率仍BLOCKED）
 
 - 研究commit e834756e99cb4df92ec565116f2cdc73d036ff5b，tests/D067TraceableAccuracy及workflow；D062公開價三CSV SHA核對，未調生成器/模型。96案固定分割24 train（24 geometry group各1變體）、24 test（12 group A/B）、24鏡像與24 train兄弟不使用，住宅/廠房各12 train/test；無群組交集。隔離PG16直接seed 672價列/288材料交易；2026-01-22/23/25 eligibility日期僅測試假設非歷史。D063基地幾何，固定同月份公開預算價；不使用私有價、未計價及地下工項。詳D067 tracker commit e69528b5a102a4fee7df460fd185acd3d4e37e13。
