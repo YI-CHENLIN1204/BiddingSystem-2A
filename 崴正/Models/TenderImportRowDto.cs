@@ -33,6 +33,8 @@ namespace 崴正.Models
         public string? SourceEvidenceJson { get; set; }
 
 
+        public string? ConfirmedMajorCategory { get; set; }
+
         public string ExplicitNote { get; set; } = "";
 
         public string Note { get; set; } = "";
