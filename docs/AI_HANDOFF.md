@@ -1,3 +1,9 @@
+## 2026-12-04 — D101 標單回歸剩警示數量舊契約
+
+- CI47171763014 smoke144486717339、metric-unit-postgres144486717379 SUCCESS；E01 CI47171762963 identity144486716719 SUCCESS；workbook144486716913 FAILURE，已執行通過公式解析與缺快取拒絕等前段，停Program.cs416舊15列fixture要求所有WarningRows=4。
+- 實讀TenderImportInspectionService及StandardWorkCandidate：新版另有工程大項範圍歧義警示，原四筆量排除仍須獨立計數。研究commit a73d6fffdce993fb15e085b4cc528b479e7dab96只改測試，要求四筆排除警示、兩個額外指定工項歧義及總六列（依規則推導，待CI驗證），保留原鋼筋/混凝土量與價格精確斷言。無產品行為修改。
+- 最新CI未驗收，正式Migration及切換仍未執行，原9973 020a40c、9974/9977不動；E02/E03 BLOCKED、#5 OPEN。下一步核對實際回歸、必要入口與正式升級腳本。
+
 ## 2026-12-04 — D100 測試fixture編譯修正（待CI）
 
 - CI47170625725 smoke144482680716 SUCCESS；workbook-contract144482680174、metric-unit-postgres144482680838與E01 CI47170625679/job144482680001均FAIL，實際日誌同三編譯錯誤：Program.cs128/134 CS0136 input/output與top-level變數衝突，131 CS7036未匯入LINQ XML Remove extension。非三個產品執行失敗。
