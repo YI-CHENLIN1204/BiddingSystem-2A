@@ -1,7 +1,7 @@
 name: Docker split deployment smoke
 on:
   push:
-    branches: [deploy/docker-split-20261201]
+    branches: [deploy/docker-split-20261201, research/2a-showcase-acceptance-20261202]
   workflow_dispatch:
 permissions:
   contents: read
