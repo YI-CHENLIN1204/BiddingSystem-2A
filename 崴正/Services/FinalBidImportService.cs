@@ -219,6 +219,9 @@ namespace 崴正.Services
 
 
 
+            if (rows.Any(x=>x.ConfirmedQuantityDecision != null))
+                return ServiceResult.Validation("歷史材料量請於決標草稿的材料審核區確認，不能使用待偵錯材料量確認選項。");
+
             if (rows.Count == 0)
             {
                 return ServiceResult.Validation(
