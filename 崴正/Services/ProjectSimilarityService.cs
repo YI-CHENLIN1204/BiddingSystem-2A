@@ -321,7 +321,7 @@ namespace 崴正.Services
                         targetProject.BasementFloorCount.Value,
 
                     ProjectDate = HistoricalCloseDatePolicy.TodayTaiwan,
-                    UseCloseDate = true,
+                    UseCloseDate = false,
                     ExcludeProjectId = targetProjectId
                 };
 
