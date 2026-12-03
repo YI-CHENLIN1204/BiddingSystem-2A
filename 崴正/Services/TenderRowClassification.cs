@@ -11,6 +11,7 @@ public sealed class TenderRowClassification
     public int RowNumber { get; set; }
     public string RowToken { get; set; } = "";
     public string MajorCategory { get; set; } = "";
+    public string? QuantityDecision { get; set; }
 
     public static string Token(TenderImportRowDto r) =>
         Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new {
@@ -35,10 +36,20 @@ public sealed class TenderRowClassification
                 if(choice==null || !seen.Add(choice.RowNumber) ||
                     !lookup.TryGetValue((sheet.SheetName.ToUpperInvariant(),choice.RowNumber),out var row) ||
                     !string.Equals(choice.RowToken,Token(row),StringComparison.Ordinal) ||
-                    !TwoAScopePolicy.IsKnownMajorCategory(choice.MajorCategory))
+                    (!string.IsNullOrWhiteSpace(choice.MajorCategory) && !TwoAScopePolicy.IsKnownMajorCategory(choice.MajorCategory)) ||
+                    (string.IsNullOrWhiteSpace(choice.MajorCategory) && string.IsNullOrWhiteSpace(choice.QuantityDecision)))
                     throw new InvalidDataException("人工工程大項確認與目前明細不符，請重新檢查工作表後確認。");
-                row.ConfirmedMajorCategory=choice.MajorCategory.Trim();
-                row.Note += $" | 人工確認標準工程大項：{row.ConfirmedMajorCategory}";
+                if (!string.IsNullOrWhiteSpace(choice.MajorCategory))
+                {
+                    row.ConfirmedMajorCategory=choice.MajorCategory.Trim();
+                    row.Note += $" | 人工確認標準工程大項：{row.ConfirmedMajorCategory}";
+                }
+                if (!string.IsNullOrWhiteSpace(choice.QuantityDecision))
+                {
+                    if (!TargetQuantityReview.IsAllowed(row,choice.QuantityDecision))
+                        throw new InvalidDataException("人工材料量確認不符合結構體工程範圍、材料資格或單位，請核對原始明細。");
+                    row.ConfirmedQuantityDecision=choice.QuantityDecision;
+                }
             }
         }
     }
