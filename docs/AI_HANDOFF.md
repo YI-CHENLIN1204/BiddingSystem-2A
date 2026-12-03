@@ -1,3 +1,10 @@
+## 2026-12-04 — D097 日常核定歷史與嚴格回測分離（CI待完整結論）
+
+- 使用者終端確認正式Supabase public schema pg_dump成功，6,899,724 bytes，/home/grpe/2a-split/backups/2a-before-upgrade-20261204-014854.dump；登入、TOC及SHA產生PASS，未做完整還原。使用者確認業務上僅最終標單入歷史，結案日期可選填；不再推算或回填336案日期。
+- 研究HEAD54e7111232f9675d9a968edbc69aa9de2e9aacc0；HistoricalCloseDatePolicy、ProjectSimilarityService、AnalysisCaseService、MajorCategoryPriceRangeService、EstimationView、ProjectFields、BulkMaterialEstimatePanel。日常使用現有Approved、排除刪除/自身、已知未來核定排除；已知結案日期優先，未知使用開工日期作時間權重（非結案補值）；兩日期皆缺仍可能無法估算。前端今日走日常，過往日期走原嚴格回測；大宗面板傳遞模式而非強制true。保留原公式/參數與嚴格UseCloseDate，無新增schema。
+- CI47168839364（中間commit ff736d3）SUCCESS；最新規則調整後E02 Run CI47168987188及D089瀏覽器CI47169025110仍in_progress。D089隔離fixture五案清除結案日期、保留開工日期，驗日常量價及舊日期不足；正式資料無DML。尚未完成新版全部回歸（含大宗、歷史估算、Docker），未宣稱新候選可部署。
+- 下一步查CI實際日誌、必要回歸、備份後兩nullable migration、固定正式分離部署腳本與主機唯讀staging，再切換9973。正式020a40c/DB/共享分支/9974/9977均不變。E02/E03正式BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D096 備份認證診斷（原站讀取PASS）
 
 - 使用者主機fresh GET /api/projects實際PROJECT COUNT:336；既有連線字串Password欄存在且QUOTED PASSWORD:True。上次簡單split解析未解除外層引號，為高度可能認證失敗原因，尚待修正版pg_dump實證。
