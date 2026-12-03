@@ -34,6 +34,7 @@ namespace 崴正.Models
 
 
         public string? ConfirmedMajorCategory { get; set; }
+        public string? ConfirmedQuantityDecision { get; set; }
 
         public string ExplicitNote { get; set; } = "";
 
