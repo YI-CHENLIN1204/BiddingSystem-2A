@@ -12,7 +12,7 @@ try{
  await page.getByRole('heading',{name:'工程與材料估算',exact:true}).waitFor()
  assert.equal(await page.locator('input[type=file]').count(),0)
  for(const [label,value] of [['建案類型','住宅'],['結構類型','RC'],['縣市','臺中市']])await page.locator('label.field').filter({has:page.getByText(label,{exact:true})}).locator('select').selectOption(value)
- for(const [label,value] of [['總樓地板面積（m²）','1000'],['基地面積','500'],['地上樓層','4'],['地下樓層','0']])await page.locator('label.field').filter({has:page.getByText(label,{exact:true})}).locator('input').fill(value)
+ for(const [label,value] of [['總樓地板面積（m²）','1000'],['基地面積（m²）','500'],['地上樓層','4'],['地下樓層','0']])await page.locator('label.field').filter({has:page.getByText(label,{exact:true})}).locator('input').fill(value)
  const today=await page.locator('input[type=date]').inputValue()
  let [p]=await posts(/\/major-category-price\/range$/,()=>page.getByRole('button',{name:'開始估算',exact:true}).click())
  assert.equal(p.request.target.useCloseDate,true);assert.equal(p.request.target.projectDate,today);assert.equal(p.request.observedAmount,null)
