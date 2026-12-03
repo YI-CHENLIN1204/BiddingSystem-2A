@@ -1080,7 +1080,7 @@ onMounted(loadCase)
               <span>新版待偵錯標單</span>
               <input ref="versionFileInput" type="file" accept=".xlsx,.xls,.xlsm,.xlsb,.csv" required @change="selectVersionFile" />
             </label>
-            <WorkbookSheetPicker v-if="versionSource === 'Upload'" :file="versionFile" v-model="includedSheets" v-model:column-selections="columnSelections" @update:ready="workbookReady = $event" />
+            <WorkbookSheetPicker quantity-review v-if="versionSource === 'Upload'" :file="versionFile" v-model="includedSheets" v-model:column-selections="columnSelections" @update:ready="workbookReady = $event" />
             <label v-else class="field">
               <span>1D ProjectId</span>
               <input v-model.number="oneDProjectId" type="number" min="1" required placeholder="輸入 1D ProjectId" />
