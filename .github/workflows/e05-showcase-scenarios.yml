@@ -1,0 +1,92 @@
+name: E05 R02 independent red green gray showcase
+on:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths:
+      - 'tests/E05ShowcaseScenarios/**'
+      - 'frontend/tests/e05-showcase-scenarios.mjs'
+      - '.github/workflows/e05-showcase-scenarios.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  traceable-showcase:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: e05_traceable_fixture
+          POSTGRES_USER: e05_traceable_fixture
+          POSTGRES_PASSWORD: e05_traceable_fixture
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U e05_traceable_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      ConnectionStrings__DefaultConnection: Host=127.0.0.1;Port=5432;Database=e05_traceable_fixture;Username=e05_traceable_fixture;Password=e05_traceable_fixture
+      Standalone__Enabled: 'true'
+      Standalone__InteractiveDemo: 'true'
+      Standalone__Port: '19973'
+      OneD__BaseUrl: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 47039677218
+          github-token: ${{ github.token }}
+          name: traceable-rc-boq
+          path: /tmp/d062
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 47058382548
+          github-token: ${{ github.token }}
+          name: d067-controlled-accuracy
+          path: /tmp/d067
+      - name: Verify frozen data and construct Excel through actual C# import
+        run: |
+          python3 tests/D066BoqContract/prepare.py /tmp/d062 /tmp/all.json
+          python3 tests/D067TraceableAccuracy/prepare.py /tmp/d062 /tmp/split.json
+          mapfile -t observations < <(find /tmp/d067 -type f -name d067-observations.json)
+          test "${#observations[@]}" = 1
+          if [[ "${observations[0]}" != /tmp/d067/d067-observations.json ]]; then cp "${observations[0]}" /tmp/d067/d067-observations.json; fi
+          dotnet run --project tests/E05TraceableShowcase/E05TraceableShowcase.csproj -c Release -- /tmp/split.json /tmp/all.json /tmp/e05-showcase
+          python3 tests/E05ShowcaseScenarios/variants.py /tmp/e05-showcase /tmp/all.json
+      - run: dotnet publish 崴正/崴正.csproj -c Release -o /tmp/e05-app
+      - working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Real browser and HTTP comparison
+        run: |
+          mkdir -p /tmp/e05-app/wwwroot
+          cp -a frontend/dist/. /tmp/e05-app/wwwroot/
+          (cd /tmp/e05-app; exec dotnet 崴正.dll) > /tmp/e05-showcase/app.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; tail -100 /tmp/e05-showcase/app.log' EXIT
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:19973/health/live >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:19973/health/live
+          cd frontend
+          node tests/e05-showcase-scenarios.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e05-showcase-scenarios-evidence
+          path: |
+            /tmp/e05-showcase/*.png
+            /tmp/e05-showcase/*.json
+            /tmp/e05-showcase/*.log
+            /tmp/e05-showcase/*.xlsx
