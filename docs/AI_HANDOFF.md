@@ -1,3 +1,9 @@
+## 2026-12-03 — D068 / E04-R06 有資料 migration、readiness、回滾（受控PASS）
+
+- 研究commit ec457b1f43e505729649c781fc656441cf2c1318，tests/E04MigrationRollback及workflow，凍結舊版0db9b489實際EF建schema，隔離PG16/.NET10，6案/5核定/6標單180000元/5交易/2版本2明細2runs。CI run47075978597/job144147200073 SUCCESS，32/32斷言，全部public表舊欄SHA/筆數、重試/舊版唯讀完整SHA、獨立備份還原diff通過；舊版EF改一案城市，重新升級仍保留5測試日期與兩JSON sentinel。舊2/新3既有nullable warnings，0 errors；artifact15703389285已上傳未另下載。詳D068 tracker commit 9971a28e387140e7a904e20d7640a5bb207784f2。
+- 實際五階段HTTP projects及量價readiness：before 1 ready category/5價案、unknown 0/0 HistoricalDataRequired、enriched 1/5、rolledback 1/5、restored 1/5；其餘ReadyForEstimation。缺可信結案日保留原資料但不具新版歷史資格，非資料遺失；合成日期/JSON非真值，未驗全部舊寫入、正式336可用數或正式DB備份。回滾保留欄位，舊版不保證新版防洩漏。
+- 下一步E05固定展示候選、揭露限制及必要驗收；E02/E03正式BLOCKED、#5 OPEN，不降門檻，Auto/LLM/部署暫緩。無產品/SQL/演算法修改，未改共享分支、正式DB、9974。
+
 ## 2026-12-03 — D068 / E04-R06 有資料 migration 與舊版回滾（執行中，非 PASS）
 
 - 研究commit ec457b1f43e505729649c781fc656441cf2c1318，tests/E04MigrationRollback 與專用 workflow；實際凍結舊版EF schema、6建案/5核定/6標單/5交易/2版本/2runs，兩支原SQL、全表雜湊、實際新舊API readiness、舊EF更新、保留新欄回滾及獨立備份還原。詳D068 tracker commit 95cca727b9aa3a9de521d5870d00887fdc636339。
