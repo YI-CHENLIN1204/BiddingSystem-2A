@@ -1,3 +1,9 @@
+## 2026-12-04 — D099 Docker及單位PASS；舊標單fixture缺公式快取修正
+
+- CI47169312564：smoke144477962645 SUCCESS（routing guards、無後端host binding、無前端bundle、restart後路由）；metric-unit-postgres144477963297 SUCCESS；workbook-contract144477963365 FAILURE，Program.cs:115 自訂總表明細G2，TenderNumericEvidence.cs:45拒絕缺數值快取。實讀舊測試generic/formula workbook SaveAs未要求evaluate；新版明確使用CachedValue，不應解除防護。
+- 研究commit8268535ac4a1e894b09e9227ae64cf0b94873e42僅改tests/WorkbookParserTests/Program.cs：三處正向formula fixture明確EvaluateFormulasBeforeSaving=true；額外從隔離fixture XML移除G2 v，要求來源格缺快取明確拒絕。產品不變，待重新CI，不宣稱修正已驗證。
+- 已核對兩原migration SQL只增nullable欄、無回填。正式DB未寫，舊9973仍020a40c，9974/9977不動。待全套回歸成功及剩餘入口確認再切換；E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D098 日常量價整合與缺結案日瀏覽器PASS；分離Docker回歸啟動
 
 - E02 Run CI47168987188兩job completed/success：144476814905實際10/10（現有核定六案、量排工資/價含工資、舊Run保留、新Run存檔、原建案日期不變）；144476813882四個前端情境PASS（混合有效與灰燈、無歷史不編估、PascalCase舊Run、追加Run採今日）。D089 CI47169025110/job144476948697 SUCCESS，隔離PG UPDATE 5清除結案日，實際免上傳價348000元/鋼筋1000kg/混凝土100m3各5參考，過往日期排除、不寫入case/project、無browser errors。
