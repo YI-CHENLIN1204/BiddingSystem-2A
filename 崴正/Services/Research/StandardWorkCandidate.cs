@@ -38,7 +38,9 @@ public static class StandardWorkCandidate
         if (families == 0)
             return new(null, null, null, "Review", "NoStandardWorkRule");
         // Non-structural / temporary / demolition terms must not be silently forced into RC scope.
-        if (Has(text, "拆除", "打除", "道路", "路面", "人行道", "排水溝", "景觀", "臨時", "假設", "墊層", "植筋", "鋼筋組立用室內架"))
+        bool normalFormRemoval = form && Has(name, "模板拆除", "模版拆除", "模板拆卸") && !Has(name, "既有", "舊有");
+        if ((!normalFormRemoval && Has(text, "拆除")) ||
+            Has(text, "打除", "道路", "路面", "人行道", "排水溝", "景觀", "臨時", "假設", "墊層", "植筋", "鋼筋組立用室內架"))
             return new(code, work, null, "Review", "DifferentWorkPurpose");
         bool foundation = Has(text, "基礎", "基腳", "承台", "樁帽", "地梁", "筏基");
         bool above = Has(text, "地上", "上部結構", "樓板", "梁柱", "柱梁");
