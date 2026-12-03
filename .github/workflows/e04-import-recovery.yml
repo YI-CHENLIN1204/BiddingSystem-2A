@@ -1,0 +1,80 @@
+name: E04 R05 import recovery and private replay contract
+on:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths:
+      - 'tests/E04RecoveryFixture/**'
+      - 'frontend/tests/import-recovery-browser.mjs'
+      - 'frontend/src/components/TenderImportError.vue'
+      - 'frontend/src/components/WorkbookSheetPicker.vue'
+      - 'frontend/src/views/AnalysisCasesView.vue'
+      - 'tests/E04PrivateReplay/**'
+      - 'frontend/src/types/arithmeticReview.ts'
+      - 'frontend/src/views/AnalysisCaseDetailView.vue'
+      - 'frontend/src/views/FinalBidView.vue'
+      - '.github/workflows/e04-import-recovery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: e04_http_fixture
+          POSTGRES_USER: e04_http_fixture
+          POSTGRES_PASSWORD: e04_http_fixture
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U e04_http_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      ConnectionStrings__DefaultConnection: Host=127.0.0.1;Port=5432;Database=e04_http_fixture;Username=e04_http_fixture;Password=e04_http_fixture
+      Standalone__Enabled: 'true'
+      Standalone__InteractiveDemo: 'true'
+      Standalone__Port: '19973'
+      OneD__BaseUrl: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: dotnet run --project tests/E04RecoveryFixture/E04RecoveryFixture.csproj -c Release -- /tmp/e04-workbooks
+      - run: |
+          dotnet run --project tests/E04PrivateReplay/E04PrivateReplay.csproj -c Release -- /tmp/e04-workbooks/replay-fixture.zip > /tmp/e04-replay.log
+          tail -1 /tmp/e04-replay.log
+          python -c 'import json; x=json.loads(open("/tmp/e04-replay.log").read().splitlines()[-1]); assert (x["files"],x["opened"],x["sheets"],x["nonempty"],x["empty"],x["failedSheets"],x["rows"])==(2,2,4,1,2,1,4),x; assert x["errors"]=={"InvalidNumericOrFormulaCache":1},x'
+      - run: dotnet publish 崴正/崴正.csproj -c Release -o /tmp/e04-app
+      - working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - run: |
+          mkdir -p /tmp/e04-app/wwwroot
+          cp -a frontend/dist/. /tmp/e04-app/wwwroot/
+          (cd /tmp/e04-app; exec dotnet 崴正.dll) > /tmp/e04-app.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; tail -100 /tmp/e04-app.log' EXIT
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:19973/health/live >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:19973/health/live
+          cd frontend
+          node tests/import-recovery-browser.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e04-import-recovery
+          path: |
+            /tmp/e04-recovery-error.png
+            /tmp/e04-recovery-success.png
+            /tmp/e04-replay.log

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import ProjectFields from '../components/ProjectFields.vue'
 import type { TenderColumnSelection } from '../types/tenderColumns'
 import WorkbookSheetPicker from '../components/WorkbookSheetPicker.vue'
+import TenderImportError from '../components/TenderImportError.vue'
 import ArithmeticReviewCell from '../components/ArithmeticReviewCell.vue'
 import type { ArithmeticReview } from '../types/arithmeticReview'
 import { useSystemOptions } from '../composables/useSystemOptions'
@@ -464,7 +465,7 @@ watch([status, majorCategoryFilter, issueCode, category, unit], resetAndLoad)
     <h2 class="page-title">決標單歷史回寫</h2>
     <div class="page-description">將已完成決標的最終標單匯入審核區；完成工程大項、材料與單位檢查並人工發布後，才會進入 2A 歷史模型。</div>
 
-    <div v-if="optionsError || error" class="alert alert-danger">{{ optionsError || error }}</div>
+    <TenderImportError :message="optionsError || error" />
     <div v-if="message" class="alert alert-success alert-dismissible">{{ message }}<button type="button" class="btn-close" @click="message = ''"></button></div>
 
     <form class="admin-main-card" @submit.prevent="upload">

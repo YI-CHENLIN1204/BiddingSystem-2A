@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { api, apiForm } from '../services/api'
 import type { TenderColumnSelection } from '../types/tenderColumns'
 import WorkbookSheetPicker from '../components/WorkbookSheetPicker.vue'
+import TenderImportError from '../components/TenderImportError.vue'
 import ArithmeticReviewCell from '../components/ArithmeticReviewCell.vue'
 import { arithmeticStatus, type ArithmeticReview } from '../types/arithmeticReview'
 
@@ -417,6 +418,7 @@ async function selectVersion(versionId: number) {
 }
 
 function openAddVersion() {
+  error.value = ''
   versionSource.value = 'Upload'
   oneDProjectId.value = null
   versionFile.value = null
@@ -428,6 +430,7 @@ function openAddVersion() {
 }
 
 function selectVersionFile(event: Event) {
+  error.value = ''
   includedSheets.value = []
   workbookReady.value = false
   versionFile.value = (event.target as HTMLInputElement).files?.[0] ?? null
@@ -684,7 +687,7 @@ onMounted(loadCase)
       </button>
     </div>
 
-    <div v-if="error" class="notice error">{{ error }}</div>
+    <div v-if="error && !showAddVersion" class="notice error">{{ error }}</div>
     <div v-if="message" class="notice success">{{ message }}</div>
 
     <div v-if="loading" class="card p-4 text-muted">載入案件中...</div>
@@ -1054,6 +1057,7 @@ onMounted(loadCase)
             <button type="button" class="btn-close" @click="showAddVersion = false"></button>
           </div>
           <div class="modal-body">
+            <TenderImportError :message="error" />
             <div class="source-choice mb-4">
               <button type="button" class="source-option" :class="{ active: versionSource === 'Upload' }" @click="versionSource = 'Upload'">
                 <strong>上傳新版標單</strong>

@@ -6,6 +6,7 @@ import { emptyProjectSearch, matchesProject, type SearchableProject } from '../s
 import ProjectFields from '../components/ProjectFields.vue'
 import type { TenderColumnSelection } from '../types/tenderColumns'
 import WorkbookSheetPicker from '../components/WorkbookSheetPicker.vue'
+import TenderImportError from '../components/TenderImportError.vue'
 import { api, apiForm } from '../services/api'
 import { useSystemOptions } from '../composables/useSystemOptions'
 import type { ProjectForm } from '../types'
@@ -97,6 +98,7 @@ function openCreate() {
 }
 
 function selectFile(event: Event) {
+  error.value = ''
   includedSheets.value = []
   workbookReady.value = false
   uploadFile.value = (event.target as HTMLInputElement).files?.[0] ?? null
@@ -234,7 +236,7 @@ onMounted(load)
       <button class="btn btn-primary" type="button" @click="openCreate">新增待偵錯案件</button>
     </div>
 
-    <div v-if="optionsError || error" class="notice error">{{ optionsError || error }}</div>
+    <div v-if="optionsError || (error && !showCreate)" class="notice error">{{ optionsError || error }}</div>
     <div v-if="message" class="notice success">{{ message }}</div>
 
     <ProjectSearch v-model="filters" :projects="searchableCases" stage-label="資料來源" :stages="sources" />
@@ -270,6 +272,7 @@ onMounted(load)
           </div>
 
           <div class="modal-body">
+            <TenderImportError :message="error" />
             <div class="source-choice mb-4">
               <button
                 type="button"

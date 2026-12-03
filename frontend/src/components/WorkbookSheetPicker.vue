@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import type { TenderColumnSelection } from '../types/tenderColumns'
 import { apiForm } from '../services/api'
+import TenderImportError from './TenderImportError.vue'
 
 interface SheetPreview {
   name: string
@@ -99,6 +100,8 @@ watch(() => props.file, async (file) => {
   inspection.value = null
   inspectionError.value = ''
   error.value = ''
+  loading.value = false
+  inspecting.value = false
   emit('update:modelValue', [])
   emit('update:ready', false)
   if (!file) return
@@ -182,7 +185,7 @@ function typeName(type: CandidateType) {
       工作表候選筆數不代表數量、價格都正確；可先檢查每筆明細與鋼筋／混凝土候選用量，不必先建立建案。
     </p>
     <div v-if="loading" class="text-muted small">正在預覽工作表，請稍候...</div>
-    <div v-if="error" class="alert alert-danger py-2">{{ error }}</div>
+    <TenderImportError :message="error" />
     <div v-if="!loading && !error && sheets.length" class="d-grid gap-2">
       <div class="d-flex align-items-center gap-2 flex-wrap">
         <button type="button" class="btn btn-sm btn-outline-primary"
@@ -205,6 +208,7 @@ function typeName(type: CandidateType) {
           <span class="small text-muted ms-2">候選明細 {{ sheet.itemCount }} 筆</span>
           <span v-if="sheet.itemCount === 0" class="badge bg-warning text-dark ms-2">未辨識，可人工選取</span>
           <span class="small d-block text-muted">{{ sheet.reason }}</span>
+          <span v-if="sheet.reason.includes('量價欄非有效數字或公式缺少數值結果')" class="small d-block text-warning-emphasis">請核對公式結果並另存副本後重新選檔；不要略過必要的正式明細。</span>
           <span v-if="sheet.sampleItems.length" class="small d-block text-muted">
             範例：{{ sheet.sampleItems.join('、') }}
           </span>
@@ -238,7 +242,7 @@ function typeName(type: CandidateType) {
         </button>
         <span class="small text-muted">唯讀檢查，不建立案件、不回寫歷史，也不需填寫建案基本資料。</span>
       </div>
-      <div v-if="inspectionError" class="alert alert-danger py-2 mt-1">{{ inspectionError }}</div>
+      <TenderImportError :message="inspectionError" />
       <div v-if="inspection" class="mt-2 bg-white rounded border p-3">
         <h6 class="fw-bold mb-2">候選量價明細與數量預檢</h6>
         <p class="small text-warning-emphasis mb-3">{{ inspection.notice }}</p>
