@@ -1,3 +1,8 @@
+## 2026-12-03 — D070 / E05-R02 獨立量價紅綠灰展示（執行中）
+
+- 研究測試HEAD ffbbe82e456c0d7ade4542e2e3f8e4ea135b96bc，產品候選ec457b1不變；tests/E05ShowcaseScenarios/variants.py、frontend/tests/e05-showcase-scenarios.mjs及workflow。RC-001 V1原值、V2核心量×1.5保價、V3單價×1.5逐列重算保量、另2026-01-21估算日期早於歷史；預期GGG/RRG/GGR/三灰，8保存Run及V1復原。隔離歷史必要重建，不重跑D067。CI run47090391423/job144197477658 歷史/變體及後端publish SUCCESS，前端in_progress，尚未取得真實瀏覽器結果。詳D070 tracker commit 6cf46256bcfdc14a7c182eab8bca1fb3392c9987。
+- 新增 docs/2A_SHOWCASE_EVIDENCE_2026-12-03.md（3f90c81）完整揭露D067混淆矩陣、基準、FPR/Recall未達、模擬與量價範疇。下一步核實CI最終日誌與清冊，不把展示燈號作真實精度；E02/E03正式BLOCKED、#5 OPEN，Auto/LLM/部署暫緩，未改共享分支、正式DB、9974。
+
 ## 2026-12-03 — D069 / E05-R01 凍結可追溯Excel完整量價展示（受控PASS）
 
 - 產品候選ec457b1，研究測試HEAD ccb256ed5f735baced31f11a8f8f68cf8e08edd9；tests/E05TraceableShowcase、frontend/tests/e05-traceable-showcase.mjs及workflow。首輪run47077605265附件多根路徑失敗，修正後run47077660980/job144153008683 SUCCESS，1467/1467 C#斷言，24實際Excel Draft/人工審核/Publish、672價列/288有效材料交易、384排除量仍保價；3既有nullable warnings，後端及Vue build成功。詳D069 tracker commit 9a104a95bf97cce748b4180db43bc2511e146d6e。
