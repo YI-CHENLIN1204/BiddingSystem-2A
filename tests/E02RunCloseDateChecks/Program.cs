@@ -37,7 +37,7 @@ async Task<int> Add(string label,DateTime? start,DateTime? close,DateTime? appro
 
 var prior=new List<int>();
 for(int i=0;i<5;i++) prior.Add(await Add("prior-"+i,null,now.AddYears(-1),now.AddMonths(-6),1000));
-await Add("unknown-close",now.AddYears(-4),null,now.AddMonths(-6),9000);
+prior.Add(await Add("unknown-close",now.AddYears(-4),null,now.AddMonths(-6),1000));
 await Add("late",now.AddYears(-4),now.AddYears(-1),now.AddDays(1),9000);
 var ac=new AnalysisCase{CaseName="fixture",ProjectType="住宅",StructureType="RC",City="臺中市",TotalFloorArea=1000,SiteArea=500,FloorCount=4,BasementFloorCount=0,ProjectDate=new DateTime(2000,1,1),CreatedAt=now,UpdatedAt=now};
 var version=new AnalysisBidVersion{AnalysisCase=ac,VersionNo=1,SourceType="Upload",IsCurrent=true,CreatedAt=now};
@@ -61,10 +61,10 @@ Check(runs.Count==3&&System.Text.Json.JsonDocument.Parse(runs[0].ResultJson).Roo
 var qdoc=System.Text.Json.JsonDocument.Parse(runs[1].ResultJson);
 var item=qdoc.RootElement.GetProperty("items").EnumerateArray().Single(x=>x.GetProperty("detectionCategoryName").GetString()=="鋼筋");
 var range=item.GetProperty("range");
-Check(item.GetProperty("observedQuantity").GetDecimal()==1000m && range.GetProperty("medianQuantity").GetDecimal()==1000m,"quantity run excludes labor and uses closure history");
-Check(range.GetProperty("references").EnumerateArray().Select(x=>x.GetProperty("projectId").GetInt32()).ToHashSet().SetEquals(prior),"quantity saved references exact five");
+Check(item.GetProperty("observedQuantity").GetDecimal()==1000m && range.GetProperty("medianQuantity").GetDecimal()==1000m,"quantity run excludes labor and uses current approved history");
+Check(range.GetProperty("references").EnumerateArray().Select(x=>x.GetProperty("projectId").GetInt32()).ToHashSet().SetEquals(prior),"quantity saved references exact six");
 var pdoc=System.Text.Json.JsonDocument.Parse(runs[2].ResultJson);
-Check(pdoc.RootElement.GetProperty("observedAmount").GetDecimal()==38000m&&pdoc.RootElement.GetProperty("medianAmount").GetDecimal()==38000m,"price run includes labor and uses closure history");
-Check(pdoc.RootElement.GetProperty("references").EnumerateArray().Select(x=>x.GetProperty("projectId").GetInt32()).ToHashSet().SetEquals(prior),"price saved references exact five");
+Check(pdoc.RootElement.GetProperty("observedAmount").GetDecimal()==38000m&&pdoc.RootElement.GetProperty("medianAmount").GetDecimal()==38000m,"price run includes labor and uses current approved history");
+Check(pdoc.RootElement.GetProperty("references").EnumerateArray().Select(x=>x.GetProperty("projectId").GetInt32()).ToHashSet().SetEquals(prior),"price saved references exact six");
 Check((await db.AnalysisCases.AsNoTracking().SingleAsync()).ProjectDate==new DateTime(2000,1,1),"original case date not rewritten");
 Console.WriteLine($"ANALYSIS RUN CLOSE DATE PASS {checks}");
