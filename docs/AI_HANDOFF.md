@@ -1,3 +1,9 @@
+## 2026-12-04 — D091 展示候選固定（D090雙CI PASS；主機預演未驗）
+
+- 修正eb3d8c4 CI47151843670/job144415122796 SUCCESS，含操作說明的829777e4b475985efafe8a8cda4eca11eb38083c CI47152397222/job144417106777 SUCCESS。固定後者為展示候選，不合併共享分支。實讀最新job日誌：24合成核定歷史/672明細/288有效交易；四情境正常全Green、僅量Red、僅價Red、資料不足全Gray；前三各8參考、灰0。D090 PASS restored public table counts and fingerprints identical；D090 PASS package SHA256 verification and archive listing。
+- 最終artifact15750235571 d090-isolated-showcase-release，10657186 bytes，GitHub報告ZIP digest sha256:d0fad7391469679642c0dd63f308aa4f1abeba4e11d79eda5b88c63c406929fa；證據artifact15751205227。未另下載解包或獨立驗算；CI內驗證已通過。D089免上傳已PASS（90116b1）。展示包只含合成資料，非真實驗收或正式Supabase遷移。
+- 下一步操作員於隔離PG16及.NET10主機依docs/D090_SHOWCASE_PACKAGE.md實際解包驗SHA、還原及localhost:19973預演，確認舊服務不受影響。未有主機操作結果，不宣稱部署完成。正式DB/共享2d574e8/9974/圖面不變；E02/E03 BLOCKED、異常90/90/5未達、#5 OPEN。不再新增研究或調參，無新技術淘汰。
+
 ## 2026-12-04 — D090 重驗啟動、操作文件一致化（尚未完成）
 
 - 修正commit eb3d8c4f598c23c4903decae26b98f5e9d74d125 已觸發 CI47151843670/job144415122796；隔離PG、固定資料與實際C#匯入、Release publish成功；截至查核npm ci仍執行中，瀏覽器/restore/package尚待結論。
