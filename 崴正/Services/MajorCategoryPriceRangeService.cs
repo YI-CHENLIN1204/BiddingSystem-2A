@@ -36,8 +36,6 @@ namespace 崴正.Services
                 await _settingsService
                     .GetCurrentAsync();
 
-            var asOf = HistoricalCloseDatePolicy.TodayTaiwan;
-            var cutoff = HistoricalCloseDatePolicy.ApprovalCutoffUtc(asOf);
             var projects =
                 await _context.ProjectMasters
                     .AsNoTracking()
@@ -58,8 +56,7 @@ namespace 崴正.Services
                         x.FloorCount.Value > 0 &&
                         x.BasementFloorCount.HasValue &&
                         x.BasementFloorCount.Value >= 0 &&
-                        x.CloseDate.HasValue && x.CloseDate.Value < asOf &&
-                        x.HistoryApprovedAt.HasValue && x.HistoryApprovedAt.Value < cutoff)
+                        x.StartDate.HasValue)
                     .Select(x => new
                     {
                         x.ProjectId,
