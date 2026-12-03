@@ -611,3 +611,9 @@
 - 使用者明確要求工程大項價格不能只看大項或總表工作表；總表未列明模板價格時應從實際明細工作表取得。使用者選擇正式明細，可多表；按各表實際欄位解析，歸入工程大項，避免總表與明細重複計價，再判斷是否缺額。D080是對已匯入明細的金額可採計性檢查，不能證明工作表範圍完整，也不能替代跨表解析。暫不將D080合併，先驗證選表、多表分類及總明細不重複。
 - 實讀main交接/README，共享HEAD2d574e866aa27d18ec58a0196d5fbda9a7fe600a、研究HEAD7552d9cf2ac0a3716dcb2efc8ef69c13e1f58bea的WorkbookSheetPicker.vue、TenderExcelParser.cs、FinalBidView.vue、AnalysisCasesView.vue、AnalysisCaseDetailView.vue；均可列出工作表、使用者多選、0筆可選、inspect預檢、三入口傳includedSheetNames。parser遍歷全部已選表，不按sheet名稱排除；研究版另有逐表人工欄位設定與錯誤恢復。各表分類context重新初始化，依表內分類標題或明示大項欄取得category，不能假設僅有明細表名或跨sheet總表指向的工項均能自動歸類；總表/小計過濾不等於完整跨表關聯或防重。D060受控瀏覽器選檔/選表/失敗恢復run47034708792/job144007895395已再次確認SUCCESS；不等於26真實標單或多表總明細關聯全面通過，主機版本未核實。
 - 下一步優先受控多表真實C#與瀏覽器驗證：總表無模板明細、另表有明細、同大項分表合計、合法未選舊版、總表/父子列不重複、未辨識或未歸類提示，三匯入入口一致；若缺陷存在再最小修正。既有原始標單仍須私有.NET重播，不公開檔案。此次無新測試執行、無產品修改、無DB/部署變更，#5 OPEN、E02/E03正式BLOCKED，Auto/LLM暫緩。
+
+### D082 — 2026-12-03：使用者澄清標準工項/大項由系統定義，不依來源標單分類（技術決策；未實作）
+
+- 使用者明確指出模板應依系統標準工項及工程分類歸納，不由原標單的工作表名稱或來源大項決定。來源標題/工項/規格/施工位置為證據與追溯資料，不是最終分類權威。標準分類應跨建案一致、量價兩軌：價格含材料/工資/加工施工等屬該標準大項的明細，不以材料字典命中作價格資格；材料數量仍按供料及規格/單位等獨立安全規則。模板等跨範圍工項不得只靠名稱強制歸入結構體，基礎等施工範圍需有證據或待確認。
+- 實讀研究HEAD7552d9c的MaterialMaster/MaterialCategory/ItemDictionary、TwoAScopePolicy、MaterialMappingService、FinalBidImportService、AnalysisCaseService及MajorCategoryPriceRangeService。現有材料字典關鍵字→MaterialId→MaterialCategory，非完整標準工項→工程大項分類；TwoAScopePolicy.NormalizeMajorCategory含已知類別及有限別名，ResolveMajorCategory依來源Category1/2/3首個已知值，待偵錯版本MajorCategory由此取得；歷史價格採MajorCategoryOverride優先、否則來源分類。故有標準大項名稱，但未實現所有明細統一依標準工項歸類，不能宣稱已完成。工作表選擇仍由使用者，多表解析保留來源，不以工作表名稱決定正式大項。
+- 下一步優先稽核現有工項分類主檔/人工大項修正及歷史和待偵錯兩路的統一標準分類入口，設計最小共用分類規則/歧義人工核對，不重建字典、不要求Auto命中才計價、不引入LLM、不直接改DB。再以同義工項跨表、來源分類不同、基礎/結構範圍衝突、純工價格、總表防重等受控測試驗證；D080暫不合併。此輪僅技術決策及靜態程式核對，未新增功能/測試或正式資料寫入。#5 OPEN，E02/E03正式BLOCKED，研究HEAD7552d9c、共享2d574e8、9974不變。
