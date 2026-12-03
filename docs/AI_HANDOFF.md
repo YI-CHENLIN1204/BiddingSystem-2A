@@ -1,3 +1,9 @@
+## 2026-12-03 — D072 現有336案來源唯讀稽核完成；真實驗證BLOCKED
+
+- 實際Supabase查詢及已提交SQL聚合SELECT重播成功：210住宅SYNTHETIC_V2/126廠房FACTORY_20261122、other0；101166/16786列均同來源，101166/756交易同案FK有效且唯一、0缺交易日，5564/0有效outlier。全117952列缺完整sheet/row locator；住宅210缺imported_at、廠房2026-11-22匯入，核定11/21與11/22；台灣日期匯入/核定≤start_date皆0。來源標記與既有D014/015/D061生成紀錄一致，不是逐列原始檔比對，336不屬真實獨立工程。
+- 研究HEAD6cf7add42da4a67af044516ea62ed67c9e39b953，scripts/research/d072_provenance_readonly.sql（5e17bbf）及docs/REAL_DATA_ACCEPTANCE_PROTOCOL_D072.md。私有來源/真值/日期/群組/異常標註規格及樣本數示例，不降門檻。詳tracker f755845721a0debbc8276b028a0460c0dec0dfd1。
+- Library已定位原標單ZIP/D065證據ZIP及個別xlsx，raw materialization兩ZIP及一xlsx被拒，日期索引無結果不證明無日期；本輪無原始bytes或.NET環境，不能私有C#重播/核定日期。D065 26檔129sheet、10檔價格候選/9群僅歷史證據。需重新提供原ZIP當前附件或授權可讀路徑；不傳公開CI。E02/E03正式BLOCKED、E05未結案、#5 OPEN，Auto/LLM/部署暫緩，未改產品/正式DB/共享分支/9974。
+
 ## 2026-12-03 — D071 / E05-R03 固定展示包（受控PASS）及現有資料資格唯讀稽核
 
 - 產品ec457b1不變，D070 d9d5099後只增封裝測試，研究HEAD52cd4e524011789d8f46f24a61262bed1d195d32。CI run47093707830/job144209006953 SUCCESS，814/814 C#離線檢查、24重建歷史+4原D070目標xlsx共784列、288核心歷史材料列、45 payload加manifest，全SHA與ZIP CRC通過；artifact15712267441（4028832 bytes，2027-03-03到期）已上傳未另下載/截圖未人工視覺審閱。3既有nullable warnings；無DB、未重跑模型/瀏覽器。SYNTHETIC/history_eligible=false，非部署包或真實精度。詳tracker f98918e36eae5e9a45b678707c7f453b61b9b2a3、展示清冊 4faa66ab215960bb0890a3a6e94f7169f8826a20。
