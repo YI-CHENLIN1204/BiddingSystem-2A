@@ -111,13 +111,36 @@ using (var generic = new XLWorkbook())
         ws.Cell(row, 7).FormulaA1 = row == 2 ? "E2*F2" : "D3*F3";
     }
     using var stream = new MemoryStream();
-    generic.SaveAs(stream);
+    generic.SaveAs(stream, new SaveOptions { EvaluateFormulasBeforeSaving = true });
     var parsed = new TenderExcelParser().Parse(new MemoryStream(stream.ToArray()), "generic.xlsx", new[] { ws.Name });
     Check(parsed.Count == 2 && parsed[0].Qty == 12m && parsed[1].Qty == 10m,
         "選定工作表不受名稱限制，逐列唯一複價公式決定數量欄");
+    // Missing formula cache remains a hard rejection, even with an otherwise unambiguous formula.
+    using var missingCache = new MemoryStream();
+    generic.SaveAs(missingCache, new SaveOptions { EvaluateFormulasBeforeSaving = false });
+    using var cacheBytes = new MemoryStream();
+    cacheBytes.Write(missingCache.ToArray());
+    cacheBytes.Position = 0;
+    using (var zip = new System.IO.Compression.ZipArchive(cacheBytes, System.IO.Compression.ZipArchiveMode.Update, true))
+    {
+        var entry = zip.GetEntry("xl/worksheets/sheet1.xml")!;
+        System.Xml.Linq.XDocument xml;
+        using (var input = entry.Open()) xml = System.Xml.Linq.XDocument.Load(input);
+        var ns = xml.Root!.Name.Namespace;
+        var cell = xml.Descendants(ns + "c").Single(x => (string?)x.Attribute("r") == "G2");
+        cell.Elements(ns + "v").Remove();
+        entry.Delete();
+        var replacement = zip.CreateEntry("xl/worksheets/sheet1.xml");
+        using var output = replacement.Open();
+        xml.Save(output);
+    }
+    bool missingRejected = false;
+    try { new TenderExcelParser().Parse(new MemoryStream(cacheBytes.ToArray()), "missing-cache.xlsx", new[] { ws.Name }); }
+    catch (InvalidDataException ex) { missingRejected = ex.Message.Contains("G2") && ex.Message.Contains("公式缺少數值結果"); }
+    Check(missingRejected, "missing formula cache remains rejected at source cell");
     ws.Cell(2, 7).Value = 240;
     using var ambiguous = new MemoryStream();
-    generic.SaveAs(ambiguous);
+    generic.SaveAs(ambiguous, new SaveOptions { EvaluateFormulasBeforeSaving = true });
     bool refused = false;
     try { new TenderExcelParser().Parse(new MemoryStream(ambiguous.ToArray()), "generic.xlsx", new[] { ws.Name }); }
     catch (InvalidDataException) { refused = true; }
@@ -177,7 +200,7 @@ using (var generic = new XLWorkbook())
             ws.Cell(2,8).FormulaA1="SUM(D2*F2)";
         }
         using var stream = new MemoryStream();
-        formulaWorkbook.SaveAs(stream);
+        formulaWorkbook.SaveAs(stream, new SaveOptions { EvaluateFormulasBeforeSaving = true });
         var parsed = new TenderExcelParser().Parse(new MemoryStream(stream.ToArray()),"formula.xlsx",new[]{ws.Name});
         return (parsed.Count,parsed.FirstOrDefault()?.Qty,parsed.Skip(1).FirstOrDefault()?.Qty);
     }
