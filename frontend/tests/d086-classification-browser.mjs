@@ -6,11 +6,11 @@ const page=await browser.newPage({viewport:{width:1440,height:1000}})
 const errors=[];page.on('pageerror',e=>errors.push(String(e)))
 const wait=async l=>l.waitFor({state:'visible',timeout:20000})
 const api=async(path)=>{let r=await page.request.get(base+'/api'+path,{headers:{'X-2A-Request':'1'}});assert.ok(r.ok(),path+' '+await r.text());return r.json()}
-const response=async(path,action,status=200)=>{let [r]=await Promise.all([page.waitForResponse(r=>r.url().endsWith(path)&&r.request().method()==='POST'),action()]);assert.equal(r.status(),status,path+' '+await r.text());return r.json()}
+const response=async(path,action,status=200)=>{let [r]=await Promise.all([page.waitForResponse(r=>r.url().endsWith(path)&&r.request().method()==='POST'&&(!path.endsWith('/major-price-analysis')||r.request().postDataJSON()?.majorCategory==='結構體工程')),action()]);assert.equal(r.status(),status,path+' '+await r.text());return r.json()}
 async function fields(root,name,historical){
  await root.getByLabel(historical?'工程專案名稱':'案件名稱',{exact:true}).fill(name)
- for(const [label,value] of [['建案類型','住宅'],['結構類型','RC'],['縣市','臺中市']])await root.getByLabel(label,{exact:true}).selectOption(value)
- for(const [label,value] of [[historical?'總樓地板面積':'總樓地板面積（m²）','1000'],['基地面積','500'],['地上樓層','4'],['地下樓層','0']])await root.getByLabel(label,{exact:true}).fill(value)
+ for(const [label,value] of [['建案類型','住宅'],['結構類型','RC'],['縣市','臺中市']])await root.locator('label.field').filter({has:root.getByText(label,{exact:true})}).locator('select').selectOption(value)
+ for(const [label,value] of [[historical?'總樓地板面積':'總樓地板面積（m²）','1000'],['基地面積','500'],['地上樓層','4'],['地下樓層','0']])await root.locator('label.field').filter({has:root.getByText(label,{exact:true})}).locator('input').fill(value)
  if(historical)await root.locator('input[type=date]').fill('2025-01-01')
  else await root.locator('input[type=month]').fill('2025-01')
 }
@@ -47,6 +47,7 @@ async function observe(id,vid,expected){
  const q=await response('/quantity-analysis',()=>page.getByRole('button',{name:'數量估算',exact:true}).click())
  assert.equal(q.analysisBidVersionId,vid)
  for(const [n,qty] of [['鋼筋',100],['混凝土',10]]){let x=q.result.items.find(x=>x.detectionCategoryName===n);assert.ok(x);assert.equal(x.observedQuantity,qty)}
+ await wait(page.getByRole('button',{name:'價格異常',exact:true}));
  const p=await response('/major-price-analysis',()=>page.getByRole('button',{name:'價格異常',exact:true}).click())
  assert.equal(p.analysisBidVersionId,vid);assert.equal(p.result.observedAmount,expected)
  console.log('D086 observed',JSON.stringify({vid,price:expected,quantities:[100,10],priceLight:p.result.trafficLight,quantityLights:q.result.items.map(x=>x.trafficLight)}))
