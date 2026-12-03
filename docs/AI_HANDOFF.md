@@ -1,3 +1,10 @@
+## 2026-12-03 — D061 模擬標單逐明細可信度稽核（來源及算術可重現；未通過工程校準）
+
+- 使用者要求包含所有明細的生成可參考性，暫緩E04-R06 migration；研究commit 37042a695a0192aeae4a32a1373e2b22a5b69bf8、稽核trace修正 fc4a08d60cb56f3cf9b994e732465dc3fb77bc5d，tests/SyntheticBoqAudit及workflow。首輪run47036678783 FAILURE（trace KeyError），最終run47036796086/job144014913504 SUCCESS，artifact15686227530（summary/item-audit/component-audit，未另下載）。詳D061 tracker commit 1bccf9a5bf68153a979b61713fd1024ae7d77100。原生成器/模型/DB不變，無C#估算重跑，無私有資料上傳。
+- 住宅300案143700列/100工項碼、train210案101166列、5564 train注入，manifest與既有hash CRLFEquivalent。58089計件單位候選列中58026非整數（train40780），359列Decimal金額差0.01；全量lineage/單位/分割核對。住宅核心密度及其他通用單位係數、模板位置、隨機分配與共用單價區間非工程量價依據。廠房180案23980列/67碼，train126案16786列，9來源hash 8 exact/1 CRLFEquivalent；10000計件全整數、適用性及量價核對；仍為假設代理及共用單價，核心料價未明列相應工資，不是完整結構價。現有DB未逐列對照，不得稱真實工程。
+- R28 480情境1920列、4320構件獨立Decimal算量核對、4 CSV exact hash；簡化RC板梁柱/縱筋及板筋，排除基礎/牆/樓梯/箍筋/搭接/錨定/模板等；價格為假設。原鋼筋.995/1.580/2.230 kg/m，若視為D13/16/19，台北工務局2021.10參考圖為.994/1.560/2.250，需新批次明列規格及標稱質量，不覆寫舊結果。已查水利署03210/03110、南投預算書編列規則、主計總處CCI（詳D061來源），未取得實際逐工項行情/完整圖量，不能宣稱校準。
+- 下一步優先可追溯BOQ生成規格：每項適用條件、實物量公式/設計來源、規格單位、工料口徑/可核對價源日期地區、整數計件、分攤與重複控制、未配置/缺資料區分。先核心RC指定範圍含模板/料工，未有證據項workflow-only/OutOfScope；新批次獨立驗算，保留舊資料/成績，不以改善MAPE為生成目標。E02/E03正式BLOCKED，E04-R06暫緩、E05未驗收、#5 OPEN；Auto/LLM/部署暫緩，未改共享分支、正式DB、9974。
+
 ## 2026-12-03 — E04-R05 匯入錯誤恢復及私有重播工具（受控PASS；真實C#相容性PARTIAL）
 
 - 研究功能commit 951eb0288ed8519a16173001676a3727828328c6；TenderImportError.vue、WorkbookSheetPicker.vue、AnalysisCasesView.vue、AnalysisCaseDetailView.vue、FinalBidView.vue修正提示與重選流程，不擅改未知值、不跳過明細；tests/E04PrivateReplay唯讀真實parser逐sheet（250000格/張、100MiB/檔），匿名彙總無DB/API。原私有ZIP CRC PASS 26檔（21 XLSX/5 XLS），本機無.NET且下載DNS失敗，未實際C#重播真實資料，勿上傳公開CI。詳D060 tracker commit 4e32492e59275657ca01ec84e5d46453e0e37373。
