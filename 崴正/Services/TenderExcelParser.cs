@@ -10,7 +10,7 @@ namespace 崴正.Services
 {
     public class TenderExcelParser
     {
-        public List<TenderImportRowDto> Parse(Stream excelStream, string fileName, IReadOnlyCollection<string>? includedSheetNames = null, long? maxScanCells = null, IReadOnlyCollection<TenderColumnSelection>? columnSelections = null)
+        public List<TenderImportRowDto> Parse(Stream excelStream, string fileName, IReadOnlyCollection<string>? includedSheetNames = null, long? maxScanCells = null, IReadOnlyCollection<TenderColumnSelection>? columnSelections = null, bool applyRowClassifications = true)
         {
             string extension =
                     Path.GetExtension(fileName)
@@ -38,7 +38,7 @@ namespace 崴正.Services
                         Parse(
                             convertedStream,
                             convertedFileName,
-                            includedSheetNames, maxScanCells, columnSelections
+                            includedSheetNames, maxScanCells, columnSelections, false
                         );
 
                     // 保留使用者真正上傳的原始檔名
@@ -49,6 +49,7 @@ namespace 崴正.Services
                         row.SourceEvidenceJson = TenderNumericEvidence.MarkConverted(row.SourceEvidenceJson, extension);
                     }
 
+                    if (applyRowClassifications) TenderRowClassification.Apply(rows, columnSelections);
                     return rows;
                 }
 
@@ -112,8 +113,9 @@ namespace 崴正.Services
                 int amountCol = -1;    // 複價 / 金額
                 int explicitMajorCategoryCol = -1; // 來源表中的逐列工程大項/工種分類
                 int noteCol = -1;
-                var manual = columnSelections?.SingleOrDefault(x => string.Equals(x.SheetName, ws.Name, StringComparison.OrdinalIgnoreCase));
-                manual?.Validate(lastRow, lastCol);
+                var selection = columnSelections?.SingleOrDefault(x => string.Equals(x.SheetName, ws.Name, StringComparison.OrdinalIgnoreCase));
+                selection?.Validate(lastRow, lastCol);
+                var manual = selection?.HeaderRow > 0 ? selection : null;
                 bool headerDetected = false;
                 var quantityColumns = new List<int>();
                 var priceColumns = new List<int>();
@@ -330,6 +332,7 @@ namespace 崴正.Services
                 }
             }
 
+            if (applyRowClassifications) TenderRowClassification.Apply(result, columnSelections);
             return result;
         }
 
