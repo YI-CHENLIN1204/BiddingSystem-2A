@@ -43,3 +43,10 @@ D062 採固定地上 RC 板梁柱、鋼筋與模板等指定範圍，價格為�
 ## 正式結案閘門
 
 E01 暫緩；E02/E03 真實獨立驗證 BLOCKED；E04 受控測試已通過，真實標單重播仍 PARTIAL；E05 僅受控展示功能逐步驗證，部署/使用者正式審查未完成。所有原門檻不變，不關閉 #5。
+
+## D071 固定展示資料包與現有資料資格（2026-12-03）
+
+- 產品候選維持 ec457b1，D070測試固定 d9d5099；離線封裝測試 commit 52cd4e524011789d8f46f24a61262bed1d195d32。與共享2d574e8相比產品 ahead138/244異動檔；產品至D070僅7測試/CI檔。
+- [D071 CI run47093707830](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/47093707830) job144209006953 SUCCESS：814 C# checks、24重新生成歷史xlsx/4 D070原始目標xlsx，共784明細、288核心歷史材料列；45 payload files加manifest，全部SHA-256及ZIP CRC PASS。內部ZIP 4033945 bytes，artifact [2A-SYNTHETIC-showcase-package](https://github.com/YI-CHENLIN1204/BiddingSystem-2A/actions/runs/47093707830/artifacts/15712267441) 15712267441（4028832 bytes，2027-03-03到期）；未另下載，截圖未人工視覺審查。離線無DB，不重跑模型或瀏覽器。資料全部SYNTHETIC/history_eligible=false，禁回填正式歷史。
+- 現有連接Supabase唯讀統計：336 active全Approved、117952標單列、96358未刪除非outlier交易；住宅RC78/SC55/SRC77、廠房RC/SC/SRC各42，336基本欄位完整、有start_date、核定早於台灣今日。三表存在但close_date及兩source_evidence_json缺；僅新增nullable欄預期0案符合新版歷史資格，非已遷移實測。未取得可信結案日期，現有核定不證明實際決標；未核實展示主機與此DB實際連線指向。未修改DB或部署。
+- E05-R03封裝及唯讀稽核完成；正式原始標單重播、獨立真值/標註、現有歷史結案日期可信來源、使用者審查及部署驗收尚缺。E02/E03正式BLOCKED，#5 OPEN，不降標準，不開啟Auto/LLM或部署。
