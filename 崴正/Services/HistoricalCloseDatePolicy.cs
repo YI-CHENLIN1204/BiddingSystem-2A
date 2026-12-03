@@ -24,11 +24,13 @@ public static class HistoricalCloseDatePolicy
 
     public static bool IsEligible(ProjectSimilarityTargetDto target, ProjectMaster candidate)
     {
-        if (!target.UseCloseDate) return true;
         if (target.ProjectDate == default || candidate.IsDeleted ||
             candidate.HistoryStatus != "Approved" ||
-            target.ExcludeProjectId == candidate.ProjectId ||
-            !candidate.CloseDate.HasValue || !candidate.HistoryApprovedAt.HasValue)
+            target.ExcludeProjectId == candidate.ProjectId)
+            return false;
+        // Current approved history does not require a recorded closure date.
+        if (!target.UseCloseDate) return true;
+        if (!candidate.CloseDate.HasValue || !candidate.HistoryApprovedAt.HasValue)
             return false;
         return candidate.CloseDate.Value.Date < target.ProjectDate.Date &&
             candidate.HistoryApprovedAt.Value < ApprovalCutoffUtc(target.ProjectDate);
