@@ -1,3 +1,9 @@
+## 2026-12-03 — D085 標準工項建議及人工分類確認整合（後端28/28 PASS；新UI操作待驗）
+
+- 研究HEAD aa515ad063d24dd993eef77ef3513a9d125291da（0e677cd後16 commits/12檔）。TenderRowClassification、TenderColumnSelection、TenderImportRowDto、TenderExcelParser、TenderImportInspectionService、AnalysisCaseService、FinalBidImportService及共用WorkbookSheetPicker/types：D083分類候選預檢、人工逐列/批次確認、sheet/row+原始內容token核對、跨表完全相同量價警示。自動欄位仍可用；保留來源、歷史真正人工確認寫既有MajorCategoryOverride，待偵錯分類保存版本。未確認的已知來源沿舊行為；未知來源仍需確認。無schema、材料字典、既有核定資料或演算法修改，非完整主檔/自動分類/全面防重。
+- CI47141500936/job144377948243 SUCCESS，PG16/.NET10 28/28、3既有nullable警告。7表選6/8列總1170；7列人工確認，6結構體1000、1基礎80、1衝突90保留來源分類。歷史Draft與待偵錯同價1000、模板未映射仍計價、1 Auto/7 Pending與原字典一致；拒過期/非法/重複確認、CSV、未知來源拒絕/確認後成功、V2與V1/舊Run保留、無歷史Gray、0材料交易。前四失敗均保留：47140683982 console encoding、47140941129測試錯假定全MaterialId null、47141220211/47141303202測試內部方法編譯；修正測試後全通過，未放鬆分類。詳tracker 653e9e729724bee04039145e4b0e06175ee2f9c5。
+- 必要舊選表/匯入/缺cache/重選V2回歸CI47140476416/job144374252036 SUCCESS（Vue build/Chromium/HTTP），新確認UI點擊及核定後完整歷史估算、真實標單重播仍待驗。下一步只做必要新UI及量價完整性/防重整合，然後核心異常與展示資料可用性；不再優化MAPE。D080暫不合併正式、E02/E03正式BLOCKED、#5 OPEN、Auto/LLM/部署暫緩；共享2d574e8、正式DB/9974與圖面不變。未同步另行私有工作頁。
+
 ## 2026-12-03 — D084 使用者時間限制：凍結估算優化，核心使用優先
 
 - D067受控C# MAPE混凝土12.07%、鋼筋13.21%、指定範圍價10.26%，各24留出/100%覆蓋，三scope等權平均11.85%；接受作展示階段成果、不降20%/15%正式門檻、不宣稱真實驗收或基準優勢。停止再優化估算、同族新增模擬及小幅調參。異常D067 FPR50/54.17/50%、Recall85.42/86.46/84.90%，原90/90/5未達；D078/079不採額外設計清單前提。
