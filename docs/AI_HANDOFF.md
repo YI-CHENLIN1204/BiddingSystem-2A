@@ -1,3 +1,9 @@
+## 2026-12-04 — D090 重驗啟動、操作文件一致化（尚未完成）
+
+- 修正commit eb3d8c4f598c23c4903decae26b98f5e9d74d125 已觸發 CI47151843670/job144415122796；隔離PG、固定資料與實際C#匯入、Release publish成功；截至查核npm ci仍執行中，瀏覽器/restore/package尚待結論。
+- 研究commit 829777e4b475985efafe8a8cda4eca11eb38083c 更新 docs/D090_SHOWCASE_PACKAGE.md 第3步：僅專用新建空白PG16庫先確認public無使用者物件，再DROP SCHEMA public（不加CASCADE，失敗停止），同一明確連線目的地restore，禁止覆寫正式庫或Supabase。文件已提交，會依既有path trigger再驗，首次查尚無新run。無新產品功能、無新測試PASS宣稱。
+- 下一步確認兩CI結論，以包含文件修正的commit產出包為候選，核對還原指紋及SHA，必要時實際主機隔離預演；正式DB/共享2d574e8/9974/圖面不變。E02/E03 BLOCKED、#5 OPEN；不降門檻、不新增研究或淘汰方案。
+
 ## 2026-12-04 — D090 還原修正（D089 PASS；D090重驗待結論）
 
 - D089 CI47149522908/job144406777403 SUCCESS，實際日誌：免上傳價格348000、鋼筋1000、混凝土100，各5參考；舊日期排除、不寫入case/project、無瀏覽器錯誤；artifact15748284642已上傳，未下載目視。
