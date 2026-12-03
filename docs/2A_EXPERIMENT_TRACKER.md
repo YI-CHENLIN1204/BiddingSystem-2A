@@ -537,3 +537,10 @@
 - D062、D067、D070 artifacts查核未過期，2027-03-03到期，展示包需自行保管。E02/E03正式BLOCKED、#5 OPEN，Auto/LLM/部署暫緩，未改產品/共享分支/正式DB/9974。下一步核實離線package CI、展示使用者審查及真實資料日期/標註缺口。
 
 - D071最終結果：run47093707830/job144209006953 completed/success，實讀日誌：814/814 C#離線斷言；24歷史+4目標xlsx、784列（672+112）、288核心歷史列；45 payload files加manifest，ZIP CRC及全SHA-256 PASS，內部ZIP 4033945 bytes、artifact15712267441（4028832 bytes；2027-03-03到期）上傳成功，未另下載，9截圖未人工視覺審閱。3既有nullable warnings。此包是可重現合成展示資料與已驗證證據，不是一鍵部署包或新真實精度證據；24歷史xlsx此次重建並parser驗證，不冒稱前次bytes。展示清冊commit 4faa66ab215960bb0890a3a6e94f7169f8826a20。E05-R03受控封裝PASS及現有資料資格唯讀稽核完成；E05整體仍未結案。下一步優先取得可核定的真實結案/首次可用日期與標單真值、釐清哪些336案例是可用真實資料及合成來源（不回填、不覆寫、不假設全部真實），獨立異常標註及必要私人環境C#重播；展示使用者審查/部署另列，E02/E03正式BLOCKED、#5 OPEN、Auto/LLM/部署暫緩，未改產品/共享分支/正式DB/9974。
+
+### D072 — 2026-12-03：現有歷史來源、日期與真實資料入場規則（唯讀稽核完成；真實驗證BLOCKED）
+
+- 實讀D014/D015/D061及D065、D060，不重跑既有估算或合成生成。Supabase現況單一聚合SELECT確認336案全部對應兩模擬來源：住宅SYNTHETIC_V2 210、廠房FACTORY_20261122 126、other 0；101166/16786標單列全部同cohort標記；住宅1不同hash、廠房126不同hash（不公開hash值）；住宅210缺imported_at，廠房126有2026-11-22匯入日；核定日分別2026-11-21/22（原查詢date cast），兩群按台灣日期匯入/核定早於或等於start_date均0。101166/756交易、5564/0未刪除outlier、101922交易連回同案明細且各FK唯一、0缺交易日。117952列全缺完整sheet/row locator。來源標記與既有生成記錄一致，非逐列原始生成檔或真實工程核定。無真實已驗證建案，336仍可作受控展示，不能作真實訓練/盲測。
+- 新增 scripts/research/d072_provenance_readonly.sql（5e17bbfc20ee2e0f8d0268bccdf4584728a00ed2），從GitHub取回其聚合SELECT於實際Supabase成功重播，外層READ ONLY transaction供psql使用未在connector重播；僅回傳彙總、不讀出個別價格/工程名稱/hash，不修改DB。新增 docs/REAL_DATA_ACCEPTANCE_PROTOCOL_D072.md（6cf7add42da4a67af044516ea62ed67c9e39b953），定義SYNTHETIC/REAL_UNVERIFIED/REAL_VERIFIED/UNKNOWN、私有建案/真值欄位、結案/首次可用日來源、群組隔離、量價分開、獨立異常標註、原門檻維持。規劃示例0誤報至少59獨立正常案才使單側95% exact FPR上界≤5%；全檢出至少29真異常才使Recall下界≥90%，非新硬閘門，非已測成績。
+- Library已定位先前46MB原標單ZIP、D065校準證據ZIP與個別最終標單xlsx，但兩ZIP及一xlsx raw_file materialization皆被拒（無授權raw-byte path）；指定5個xlsx日期索引搜尋無結果，不代表無日期。現runtime無附件、無dotnet/docker/psql；本輪不能重讀原始Excel或實際私有C#重播。沿用D065已驗證26檔129sheet、10檔有價格候選/9來源群的歷史紀錄，不升格真實獨立工程。原始ZIP需重新提供當前附件或授權可讀路徑，後續查可信日期/最終sheet/獨立真值，不上傳公開CI，不重跑無關實驗。
+- E02/E03正式BLOCKED、E05整體未結案、#5 OPEN，不降門檻，Auto/LLM/部署暫緩；無產品或正式DB/共享分支/9974修改。下一步取得原標單raw及獨立核定條件；未取得前不繼續同族調參或假造日期。研究HEAD6cf7add。
