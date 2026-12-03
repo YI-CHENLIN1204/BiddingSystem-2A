@@ -1,3 +1,9 @@
+## 2026-12-04 — D095 正式備份首次失敗（待修正連線解析）
+
+- 使用者主機備份腳本確認Supabase project ref與連接器一致、session pooler 5432；postgres:18 pg_dump回傳FATAL password authentication failed。BACKUP PASS未出現，可能留下空或不完整dump，不得視為備份；未執行Migration或切換。
+- 原Python以分號split及strip解析Npgsql連線字串，可能未解除密碼引號/特殊字元，但尚無證據確認根因。下一步先fresh GET /api/projects（health僅process live），再以正確處理引用的解析、同一既有帳密私下驗psql及pg_dump；失敗即停，不重設密碼、不輸出秘密。成功才保留dump及TOC/SHA證據，未做完整還原不得宣稱。
+- 正式9973仍020a40c，舊映像與Compose已確認；未修改產品、正式DB或圖面9974/9977。E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D094 正式主機回滾前置確認（使用者終端輸出）
 
 - 實際Compose working_dir /home/grpe/2a-split/docker.TB9gyL/deploy/docker，config_files同目錄compose.yaml；舊映像2a-api:020a40c ID23ea47e14f8b、2a-web:020a40c ID5f5dafa78e1d均存在。9973 /health/live回傳live；容器連線字串遮蔽分類Supabase，尚未核對具體project ref。
