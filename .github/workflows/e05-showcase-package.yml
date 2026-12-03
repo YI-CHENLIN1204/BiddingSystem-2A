@@ -1,0 +1,46 @@
+name: D071 offline frozen showcase package
+on:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths:
+      - 'tests/E05ShowcasePackage/**'
+      - '.github/workflows/e05-showcase-package.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  offline-package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 47039677218
+          github-token: ${{ github.token }}
+          name: traceable-rc-boq
+          path: /tmp/d062
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 47090947690
+          github-token: ${{ github.token }}
+          name: e05-showcase-scenarios-evidence
+          path: /tmp/d070
+      - name: Reconstruct and verify offline workbook package
+        run: |
+          python3 tests/D066BoqContract/prepare.py /tmp/d062 /tmp/all.json
+          python3 tests/D067TraceableAccuracy/prepare.py /tmp/d062 /tmp/split.json
+          mkdir -p /tmp/showcase-package
+          dotnet run --project tests/E05ShowcasePackage/E05ShowcasePackage.csproj -c Release -- /tmp/split.json /tmp/all.json /tmp/showcase-package /tmp/d070
+          cp tests/E05ShowcasePackage/README.md /tmp/showcase-package/README.md
+          python3 tests/E05ShowcasePackage/pack.py /tmp/showcase-package /tmp/d062 /tmp/d070 /tmp/2A-SYNTHETIC-showcase.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 2A-SYNTHETIC-showcase-package
+          path: /tmp/2A-SYNTHETIC-showcase.zip
+          retention-days: 90
+          if-no-files-found: error
