@@ -420,8 +420,13 @@ var smokeInspection = TenderImportInspectionService.Build(
         Spec = line.Spec, Unit = line.Unit, Qty = line.Qty, UnitPrice = line.Price,
         Amount = line.Qty * line.Price
     }).ToArray());
-Check(smokeInspection.TotalRows == 15 && smokeInspection.WarningRows == 4,
+Check(smokeInspection.TotalRows == 15 &&
+    smokeInspection.Rows.Count(x => x.Warnings.Contains("疑似輔助工項，未納入鋼筋／混凝土候選用量")) == 4,
     "15 筆 UI 測試明細須正確保留四條複合工項排除提示");
+Check(smokeInspection.Rows.Where(x => x.ItemName == "基礎底版預拌混凝土" || x.ItemName == "普通模板組立與拆除")
+    .All(x => x.Warnings.Contains("標準工項施工範圍有歧義，請確認工程大項。")) &&
+    smokeInspection.WarningRows == 6,
+    "工程大項歧義警示與數量排除警示分開計數，共六列警示");
 Check(smokeInspection.Rows.Count(x => x.CandidateType == "Excluded") == 4,
     "四筆鋼筋/混凝土複合工項不得混入材料候選數量");
 Check(smokeInspection.QuantitySummaries.Single(x => x.CandidateType == "Rebar")
