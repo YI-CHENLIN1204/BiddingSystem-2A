@@ -1,3 +1,9 @@
+## 2026-12-03 — D065 真實標單條件式價格參考（本機驗算PASS；正式校準PARTIAL）
+
+- 按使用者要求重讀私有ZIP，CRC PASS，21 XLSX/105 sheets及5 XLS/24 sheets（FreeXL），9641候選、2339正量價額、2335乘積差<=1元，10檔；一對229/230去重明細重疊99.57%，保守合9來源群。1752同名/規格/單位分組、102組>=2群、56組>=3群；群內不同單價中位及跨群等權，非獨立建案/正式盲測。未確認最終sheet、日期/地區/完整口徑；無C#實測。本機私有資料與價格/明細不公開。詳D065 tracker commit ab4aa7663109c828190b5abff969372281e513e2。
+- 96個D062相同幾何重建，SD280 D13指定範圍以3群實際候選連工料價取低中高敏感度，只取代D13料+輔成本不重加工資；其他鋼筋、混凝土/模板/四種D063項不硬套。RC001總重核對既有例、獨立逐根96量與288成本PASS；未逐檔核對全部D062 CSV。私有ZIP含1752清冊、96案情境、摘要/實際掃描校準腳本/SHA，CRC/hash PASS，透過對話下載、未上傳GitHub，禁止公開分享。原D062–064資料不變、history_eligible=false/full_contract_total空白。研究HEAD仍5a0ffbb162cf04639ab36f3bf22d5a790e424827。
+- 下一步有限延伸可匹配實際價格並檢查日期/工料/規格，無匹配保持未計價，校準不當獨立測試；D065 Excel/C#口徑整合尚未執行，再接E04-R06/E05。E02/E03正式BLOCKED，#5 OPEN，未替換336、正式DB/共享分支/9974，Auto/LLM/部署暫緩。
+
 ## 2026-12-03 — D064 基礎/土方/外牆指定範圍算量（受控PASS；價格校準PARTIAL）
 
 - 研究commit 5a0ffbb162cf04639ab36f3bf22d5a790e424827，tests/FoundationEvidence/{sources.json,generate.py,verify.py,README.md}及workflow。下載凍結D062/D063 artifacts核對三SHA，不重跑舊研究。D063 336列價格仍空白：查臺南重劃計畫乙種圍籬及舊補償手冊門窗/捲門/落水管，規格年代/口徑不合，記錄拒用原因。詳D064 tracker commit ea83bb3b24418753ddf7d82855eca19203cada91。
