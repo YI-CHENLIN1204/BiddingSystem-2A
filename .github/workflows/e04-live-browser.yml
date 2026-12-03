@@ -5,6 +5,10 @@ on:
     paths:
       - 'tests/E04BrowserFixture/**'
       - 'frontend/tests/showcase-live-browser.mjs'
+      - 'frontend/src/components/ArithmeticReviewCell.vue'
+      - 'frontend/src/types/arithmeticReview.ts'
+      - 'frontend/src/views/AnalysisCaseDetailView.vue'
+      - 'frontend/src/views/FinalBidView.vue'
       - '.github/workflows/e04-live-browser.yml'
   workflow_dispatch:
 permissions:
@@ -63,4 +67,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: e04-live-browser
-          path: /tmp/e04-browser.png
+          path: |
+            /tmp/e04-browser.png
+            /tmp/e04-arithmetic.png
+            /tmp/e04-history-arithmetic.png

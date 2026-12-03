@@ -4,6 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import ProjectFields from '../components/ProjectFields.vue'
 import type { TenderColumnSelection } from '../types/tenderColumns'
 import WorkbookSheetPicker from '../components/WorkbookSheetPicker.vue'
+import ArithmeticReviewCell from '../components/ArithmeticReviewCell.vue'
+import type { ArithmeticReview } from '../types/arithmeticReview'
 import { useSystemOptions } from '../composables/useSystemOptions'
 import { api, apiForm, queryString } from '../services/api'
 import type { ProjectForm } from '../types'
@@ -13,6 +15,8 @@ interface CandidateSuggestion {
   reason: string; duplicateMeasurementReview: boolean; canPublish: boolean
 }
 interface BidItem {
+  arithmeticReview?: ArithmeticReview | null
+  amount?: number | null
   quantityIdentityOnly?: boolean
   billingScopeAdvice?: { scope: string; label: string; quantityReviewRequired: boolean; message: string }
   candidateSuggestion?: CandidateSuggestion | null
@@ -567,7 +571,8 @@ watch([status, majorCategoryFilter, issueCode, category, unit], resetAndLoad)
           <p v-if="item.quantityIdentityOnly && !item.isIgnored" class="small text-warning-emphasis mb-2">
             已自動對應材料身份；實際材料數量待核定，不會自動納入數量歷史。
           </p>
-          <div class="text-muted small mb-2">單位：{{ item.unit || '無' }} ｜ 數量：{{ formatNumber(item.qty, 4) }} ｜ 單價：{{ formatNumber(item.unitPrice) }}</div>
+          <div class="text-muted small mb-2">單位：{{ item.unit || '無' }} ｜ 數量：{{ formatNumber(item.qty, 4) }} ｜ 單價：{{ formatNumber(item.unitPrice) }} ｜ 金額：{{ formatNumber(item.amount) }}</div>
+          <div class="mb-2"><strong class="small">明細算術複核（獨立於歷史異常判定）</strong><ArithmeticReviewCell :review="item.arithmeticReview" /></div>
           <div class="text-muted small mb-3">原始分類：{{ [item.category1, item.category2, item.category3].filter(Boolean).join(' → ') || '未辨識' }}</div>
           <div v-if="!item.isIgnored && item.candidateSuggestion" class="small text-muted mb-2">
             <strong>辨識建議（待人工覆核）：</strong>{{ item.candidateSuggestion.families.join('／') || '待分類' }}

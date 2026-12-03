@@ -50,11 +50,23 @@ byte[] Workbook(string tag,decimal factor)
  for(int i=0;i<lines.Length;i++){
    var (name,spec,unit,qty,rate)=lines[i];int row=i+2;
    sheet.Cell(row,1).Value=(i+1).ToString();sheet.Cell(row,2).Value=name;sheet.Cell(row,3).Value=spec;
-   sheet.Cell(row,4).Value=unit;sheet.Cell(row,5).Value=qty*factor;sheet.Cell(row,6).Value=rate;
-   sheet.Cell(row,7).Value=qty*factor*rate;sheet.Cell(row,8).Value="結構體工程";
+   sheet.Cell(row,4).Value=unit;sheet.Cell(row,5).Value=qty*factor;sheet.Cell(row,6).Value=tag=="target-normal" && i==1 ? 9m : rate;
+   if(i==0 || i==1)sheet.Cell(row,7).FormulaA1=$"E{row}*F{row}";else sheet.Cell(row,7).Value=qty*factor*rate;sheet.Cell(row,8).Value="結構體工程";
  }
  book.Worksheets.Add("fixture metadata").Cell(1,1).Value=tag;
- using var ms=new MemoryStream();book.SaveAs(ms);return ms.ToArray();
+ using var ms=new MemoryStream();book.SaveAs(ms,new SaveOptions{EvaluateFormulasBeforeSaving=true});
+ if(tag=="target-normal"){
+  ms.Position=0;
+  using(var zip=new System.IO.Compression.ZipArchive(ms,System.IO.Compression.ZipArchiveMode.Update,true)){
+   var entry=zip.GetEntry("xl/worksheets/sheet1.xml")!;
+   System.Xml.Linq.XDocument xml;using(var stream=entry.Open())xml=System.Xml.Linq.XDocument.Load(stream);
+   var ns=xml.Root!.Name.Namespace;
+   var cell=xml.Descendants(ns+"c").Single(x=>(string?)x.Attribute("r")=="G3");
+   cell.Element(ns+"v")!.Value="8000";
+   entry.Delete();var next=zip.CreateEntry("xl/worksheets/sheet1.xml");using var output=next.Open();xml.Save(output);
+  }
+ }
+ return ms.ToArray();
 }
 var today=HistoricalCloseDatePolicy.TodayTaiwan;
 var refs=new List<int>();
@@ -88,4 +100,5 @@ await db.ProjectMasters.ExecuteUpdateAsync(x=>x.SetProperty(y=>y.HistoryApproved
 var dir=args.Single();Directory.CreateDirectory(dir);
 File.WriteAllBytes(Path.Combine(dir,"normal.xlsx"),Workbook("target-normal",1));
 File.WriteAllBytes(Path.Combine(dir,"high.xlsx"),Workbook("target-high",1.5m));
+File.WriteAllText(Path.Combine(dir,"history-id.txt"),refs[0].ToString(CultureInfo.InvariantCulture));
 Console.WriteLine("HTTP fixture seeded; five approved projects, ten transactions, no analysis cases");

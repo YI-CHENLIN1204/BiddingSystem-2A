@@ -4,6 +4,8 @@ import { useRoute } from 'vue-router'
 import { api, apiForm } from '../services/api'
 import type { TenderColumnSelection } from '../types/tenderColumns'
 import WorkbookSheetPicker from '../components/WorkbookSheetPicker.vue'
+import ArithmeticReviewCell from '../components/ArithmeticReviewCell.vue'
+import { arithmeticStatus, type ArithmeticReview } from '../types/arithmeticReview'
 
 interface CaseSummary {
   analysisCaseId: number
@@ -42,6 +44,7 @@ interface CaseDetail {
 }
 
 interface BidItem {
+  arithmeticReview?: ArithmeticReview | null
   analysisBidItemId: number
   sourceSequence?: number | null
   sheetName?: string | null
@@ -222,6 +225,11 @@ const route = useRoute()
 const caseId = Number(route.params.id)
 const detail = ref<CaseDetail | null>(null)
 const versionDetail = ref<VersionDetail | null>(null)
+const arithmeticCounts = computed(() => {
+  const counts = { Consistent: 0, NeedsReview: 0, NotEvaluated: 0 }
+  for (const item of versionDetail.value?.items ?? []) counts[arithmeticStatus(item.arithmeticReview)]++
+  return counts
+})
 const quantityScope = ref<QuantityScope | null>(null)
 const quantityScopeError = ref('')
 const scopeReviewRows = computed(() =>
@@ -746,8 +754,12 @@ onMounted(loadCase)
       <section v-if="tab === 'items'" class="card">
         <div v-if="versionLoading" class="p-4 text-muted">載入版本工項中...</div>
         <div v-else-if="!versionDetail?.items.length" class="empty-state">此版本沒有工項資料。</div>
-        <div v-else class="table-wrap">
-          <table>
+        <div v-else>
+          <div class="px-3 pt-3 pb-2 small" data-testid="arithmetic-summary">
+            <strong>明細算術複核</strong>：一致 {{ arithmeticCounts.Consistent }} 筆 ｜ 待複核 {{ arithmeticCounts.NeedsReview }} 筆 ｜ 未評估 {{ arithmeticCounts.NotEvaluated }} 筆
+            <p class="text-muted mb-0 mt-1">與歷史合理區間紅綠燈獨立；算術一致不代表數量或價格合理，未評估也不代表正常。</p>
+          </div>
+          <div class="table-wrap"><table>
             <thead>
               <tr>
                 <th>工程大項</th>
@@ -757,6 +769,7 @@ onMounted(loadCase)
                 <th>數量</th>
                 <th>單價</th>
                 <th>金額</th>
+                <th>算術複核</th>
                 <th>來源</th>
               </tr>
             </thead>
@@ -772,6 +785,7 @@ onMounted(loadCase)
                 <td class="number">{{ formatNumber(item.quantity, 4) }}</td>
                 <td class="number">{{ formatNumber(item.unitPrice) }}</td>
                 <td class="number">{{ formatNumber(item.amount) }}</td>
+                <td><ArithmeticReviewCell :review="item.arithmeticReview" /></td>
                 <td>
                   <span v-if="versionDetail.version.sourceType === 'OneD'">
                     1D<span v-if="item.sourceConfidence != null"> ・ {{ Math.round(item.sourceConfidence * 100) }}%</span>
@@ -780,7 +794,7 @@ onMounted(loadCase)
                 </td>
               </tr>
             </tbody>
-          </table>
+          </table></div>
         </div>
       </section>
 
