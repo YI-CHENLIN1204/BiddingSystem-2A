@@ -1,0 +1,21 @@
+name: D083 standard work candidate
+on:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths:
+      - 'tests/D083StandardWork/**'
+      - '崴正/Services/Research/StandardWorkCandidate.cs'
+      - '.github/workflows/d083-standard-work.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  classification-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/D083StandardWork/D083StandardWork.csproj -c Release
