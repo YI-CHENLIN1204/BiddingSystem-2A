@@ -91,12 +91,17 @@ var duplicateRows=new[]{new TenderImportRowDto{SheetName="A",RowNumber=2,ItemNam
 Check(TenderImportInspectionService.Build(duplicateRows).Rows.All(x=>x.Warnings.Any(w=>w.Contains("跨工作表"))),"cross-sheet identical detail warning; no silent deletion");
 var today=HistoricalCloseDatePolicy.TodayTaiwan;
 var req=new FinalBidImportRequest{ExcelBytes=bytes,FileName="synthetic.xlsx",ProjectName="D085 synthetic historical",ProjectType="住宅",StructureType="RC",City="臺中市",CloseDate=today.AddYears(-1).ToString("yyyy-MM-dd",CultureInfo.InvariantCulture),TotalFloorArea=1000,SiteArea=500,FloorCount=4,BasementFloorCount=0,IncludedSheetNames=selected,ColumnSelections=choices};
+var dictionaryBefore=SafeMaterialDictionary.Load(db);
+var expectedMapping=rows.ToDictionary(x=>(x.SheetName,x.RowNumber),x=>dictionaryBefore.Decide(x.ItemName,x.Spec,x.Unit,x.Qty,final.CanUseMaterialUnit).Match?.MaterialId);
 var imported=importer.Import(req,"fixture");
 Check(imported.Success,"actual historical draft import "+imported.ErrorMessage);
 var summary=JsonSerializer.SerializeToElement(imported.Data);
 Check(summary.GetProperty("structuralAmount").GetDecimal()==1000&&summary.GetProperty("structuralPricedItemCount").GetInt32()==6,"historical import summary uses confirmed category");
 var hist=await db.FinalBidItems.AsNoTracking().ToListAsync();
-Check(hist.Count==8&&hist.Count(x=>x.MajorCategoryOverride!=null)==7&&hist.All(x=>x.MaterialId==null),"manual scope distinct from material mapping");
+Console.WriteLine("D085 historical rows "+JsonSerializer.Serialize(hist.Select(x=>new{x.SheetName,x.RowNumber,x.ItemName,x.MajorCategoryOverride,x.MaterialId,x.MappingStatus})));
+Check(hist.Count==8&&hist.Count(x=>x.MajorCategoryOverride!=null)==7,"seven explicit scope confirmations persisted");
+Check(hist.All(x=>expectedMapping[(x.SheetName!,x.RowNumber!.Value)]==x.MaterialId),"manual scope does not alter existing dictionary decision");
+Check(hist.Any(x=>x.MajorCategoryOverride=="結構體工程"&&x.ItemName.Contains("模板")&&x.MaterialId==null&&x.Amount>0),"unmapped template price remains included");
 Check(hist.Where(x=>x.MajorCategoryOverride=="結構體工程").Sum(x=>x.Amount)==1000&&hist.Where(x=>x.MajorCategoryOverride=="結構體工程").All(x=>string.IsNullOrWhiteSpace(x.Category1)),"historical source preserved");
 var meta=new AnalysisCaseMetadataRequest{CaseName="D085 target",ProjectType="住宅",StructureType="RC",City="臺中市",TotalFloorArea=1000,SiteArea=500,FloorCount=4,BasementFloorCount=0,ProjectDate=today};
 var bad=await analysis.CreateFromUploadAsync(meta,bytes,"synthetic.xlsx",null,"fixture",CancellationToken.None,selected);
