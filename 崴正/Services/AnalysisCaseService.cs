@@ -558,7 +558,8 @@ namespace 崴正.Services
                 .ToList();
 
             var preprocess = _twoAPreprocessService.Build(
-                analysisCaseId, ToPreprocessSourceItems(orderedItems));
+                analysisCaseId, ToPreprocessSourceItems(orderedItems),
+                orderedItems.Select(x=>TargetQuantityReview.Read(x.SourceEvidenceJson)).ToArray());
 
             var scopeRows = orderedItems.Select((sourceItem, index) =>
             {
@@ -573,6 +574,7 @@ namespace 崴正.Services
                     sourceItem.Unit,
                     sourceItem.Quantity,
                     sourceItem.MajorCategory,
+                    confirmedQuantityDecision = TargetQuantityReview.Read(sourceItem.SourceEvidenceJson),
                     item.DetectionCategory,
                     item.Status,
                     item.Reason,
@@ -639,13 +641,13 @@ namespace 崴正.Services
                 return ServiceResult.NotFound("找不到指定的待偵錯版本");
             }
 
-            var sourceItems = ToPreprocessSourceItems(
-                version.Items.OrderBy(x => x.AnalysisBidItemId).ToList());
+            var orderedItems = version.Items.OrderBy(x => x.AnalysisBidItemId).ToList();
+            var sourceItems = ToPreprocessSourceItems(orderedItems);
 
             var preprocess =
                 _twoAPreprocessService.Build(
                     analysisCaseId,
-                    sourceItems);
+                    sourceItems, orderedItems.Select(x=>TargetQuantityReview.Read(x.SourceEvidenceJson)).ToArray());
 
             var target =
                 ToSimilarityTarget(version.AnalysisCase);
@@ -1053,7 +1055,7 @@ namespace 崴正.Services
                         Quantity = row.Qty,
                         UnitPrice = row.UnitPrice,
                         Amount = row.Amount,
-                        SourceEvidenceJson = row.SourceEvidenceJson,
+                        SourceEvidenceJson = TargetQuantityReview.Save(row.SourceEvidenceJson,row.ConfirmedQuantityDecision),
                         Note = NormalizeOptional(row.Note)
                     });
             }
