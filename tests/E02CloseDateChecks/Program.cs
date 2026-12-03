@@ -80,4 +80,15 @@ await db.ProjectMasters.Where(x=>x.ProjectId==prior[0]).ExecuteUpdateAsync(x=>x.
 var limited=await Read();
 Check(!limited.Q.HasEnoughSamples && limited.Q.ReferenceProjectCount==4 && limited.Q.MedianQuantity==null,"quantity missing date abstains");
 Check(!limited.P.HasEnoughSamples && limited.P.ReferenceProjectCount==4 && limited.P.MedianAmount==null,"price missing date abstains");
+// Operational mode: approved final bids without closure dates remain usable.
+target.UseCloseDate=false;
+target.ProjectDate=HistoricalCloseDatePolicy.TodayTaiwan;
+var dailyScored=await similarity.GetScoredCandidateProjectsAsync(target);
+Check(dailyScored.Any(x=>x.ProjectId==unknown),"daily includes approved unknown closure");
+Check(dailyScored.All(x=>x.ProjectId!=draft && x.ProjectId!=deleted && x.ProjectId!=self),"daily excludes draft/deleted/self");
+Check(HistoricalCloseDatePolicy.ReferenceDate(target,now.AddYears(-3),null)==now.AddYears(-3),"daily reference remains start date, not fabricated closure");
+var daily=await Read();
+Check(daily.Q.HasEnoughSamples && daily.P.HasEnoughSamples,"daily quantity and price estimates available");
+Check(daily.Q.References.All(x=>x.ProjectId!=draft && x.ProjectId!=deleted && x.ProjectId!=self),"daily quantity excludes draft/deleted/self");
+Check(daily.P.References.All(x=>x.ProjectId!=draft && x.ProjectId!=deleted && x.ProjectId!=self),"daily price excludes draft/deleted/self");
 Console.WriteLine($"CLOSE DATE ACCEPTANCE PASS {checks}; opt-in research mode only; no historical version reconstruction.");
