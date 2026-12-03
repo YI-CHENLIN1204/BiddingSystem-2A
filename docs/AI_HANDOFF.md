@@ -1,3 +1,8 @@
+## 2026-12-03 — D069 / E05-R01 凍結可追溯Excel完整展示（執行中，非PASS）
+
+- 產品候選固定ec457b1，新增測試/CI至ccb256ed5f735baced31f11a8f8f68cf8e08edd9。tests/E05TraceableShowcase、frontend/tests/e05-traceable-showcase.mjs及workflow；24 D067 train實際Excel Draft→按凍結來源人工映射/數量排除→Publish，預期672價列/288交易；隔離fixture核定日調回D067假設。住宅/廠房test各最小ID，28列HTTP multipart、真實Vue點擊量價，與凍結D067六scope比較觀測/三分位/參考集合/燈號及4Run。不是新盲測或Auto成績。詳D069 tracker commit 6f63b76b1820dd5decbd960fb9bf83b5f0b1ffab。
+- 首輪run47077605265/job144152810461 FAILURE：D062 SHA/D067 split成功，D067附件路徑失敗未進C#；已修正唯一檔名定位。第二輪run47077660980/job144153008683 in_progress，未取得匯入或UI結果。下一步核實日誌及必要修正，E05未驗收；E02/E03正式BLOCKED、#5 OPEN、Auto/LLM/部署暫緩，不改產品、共享分支、正式DB、9974。
+
 ## 2026-12-03 — D068 / E04-R06 有資料 migration、readiness、回滾（受控PASS）
 
 - 研究commit ec457b1f43e505729649c781fc656441cf2c1318，tests/E04MigrationRollback及workflow，凍結舊版0db9b489實際EF建schema，隔離PG16/.NET10，6案/5核定/6標單180000元/5交易/2版本2明細2runs。CI run47075978597/job144147200073 SUCCESS，32/32斷言，全部public表舊欄SHA/筆數、重試/舊版唯讀完整SHA、獨立備份還原diff通過；舊版EF改一案城市，重新升級仍保留5測試日期與兩JSON sentinel。舊2/新3既有nullable warnings，0 errors；artifact15703389285已上傳未另下載。詳D068 tracker commit 9971a28e387140e7a904e20d7640a5bb207784f2。
