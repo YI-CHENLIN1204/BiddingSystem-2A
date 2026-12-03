@@ -1,0 +1,32 @@
+name: Synthetic BOQ provenance and detail audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths: ['tests/SyntheticBoqAudit/**','.github/workflows/synthetic-boq-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: e39793819d72e950790d389c956c27869069b761
+          path: audit-residential
+      - uses: actions/checkout@v4
+        with:
+          ref: d7f7eb3e868e9422dc852623789243e91ac63fdf
+          path: audit-factory
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python tests/SyntheticBoqAudit/audit.py /tmp/synthetic-boq-audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-boq-audit
+          path: |
+            /tmp/synthetic-boq-audit/summary.json
+            /tmp/synthetic-boq-audit/item-audit.csv
+            /tmp/synthetic-boq-audit/r28-component-audit.csv
