@@ -57,7 +57,7 @@ async function estimate() {
     error.value = '請先填妥目標建案條件，並明確選擇標準材料。'; return
   }
   if (!structureSupported.value) { error.value = '此工項不支援目前結構類型，請查看適用範圍。'; return }
-  const payload = { profileKey: profileKey.value, materialId: Number(materialId.value), target: { ...t, useCloseDate: true },
+  const payload = { profileKey: profileKey.value, materialId: Number(materialId.value), target: { ...t },
     observedQuantity: optionalNumber(observed.value),
     excludeProjectId: optionalNumber(excludeProjectId.value) }
   if ((payload.observedQuantity != null && (!Number.isFinite(payload.observedQuantity) || payload.observedQuantity < 0)) ||
@@ -121,7 +121,7 @@ function number(value: number | null, digits = 4) { return value == null ? '—'
         <details v-if="result.references.length">
           <summary>本次參考建案與來源列數</summary>
           <div class="table-wrap"><table>
-            <thead><tr><th>建案／結案日期</th><th>結構</th><th>{{ result.basisLabel }}</th><th>總用量（{{ result.unit }}）</th><th>單位面積用量</th><th>來源列</th><th>相似度</th></tr></thead>
+            <thead><tr><th>建案／參考日期</th><th>結構</th><th>{{ result.basisLabel }}</th><th>總用量（{{ result.unit }}）</th><th>單位面積用量</th><th>來源列</th><th>相似度</th></tr></thead>
             <tbody><tr v-for="r in result.references" :key="r.projectId"><td>#{{ r.projectId }} {{ r.projectName }}<br />{{ r.projectDate.slice(0, 10) }}</td>
               <td>{{ r.structureType }}</td><td>{{ number(r.basisArea) }}</td><td>{{ number(r.quantity) }}</td><td>{{ number(r.usagePerArea) }} {{ result.unit }}/m²</td><td>{{ r.sourceRowCount }}<div v-if="r.finalBidOnlyRowCount" class="text-muted small">{{ r.finalBidOnlyRowCount }} 列直接取自決標</div></td><td>{{ number(r.similarityScore, 2) }}%</td></tr></tbody>
           </table></div>
