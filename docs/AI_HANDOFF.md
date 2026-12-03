@@ -1,3 +1,9 @@
+## 2026-12-03 — D080 價格完整性閘門（研究候選C# PASS，尚未合併）
+
+- 產品ec457b1原Resolve(...)??0m可能將部分有價總額與歷史比較，readiness/歷史估算亦同。研究ce557a3 AnalysisCaseService阻止缺可採計金額的目標Run（筆數提示，不新增完成Run）；3bd8e4d MajorCategoryPriceRangeService排除同大項非ignored列有不可採計金額的歷史案（readiness/Estimate一致）。保留明示零/有號值與正量價補算，不改量分析、時間資格、參數、schema/既存資料。UI error處理僅靜態核對。
+- 研究HEAD7552d9cf2ac0a3716dcb2efc8ef69c13e1f58bea，tests/D080PriceCompleteness、.github/workflows/d080-price-completeness.yml。CI47109070748/job144262603062 SUCCESS，隔離PG16/.NET10 18/18斷言、3既有nullable警告；6核定合成案僅5完整，估算110 Green、忽略/其他大項不影響；實際缺價目標拒絕不新增Run、前次快照不變、補值後120；4完整歷史Gray。0材料交易。直接EF fixture，非Excel/HTTP/UI/Publish，無另存artifact，CI日誌已讀。詳tracker 662ad1ce2faca20f53fbe8ba6a9523f3abd1c509。
+- 消除部分總價誤判路徑，不宣稱真實FPR/Recall改善；不辨識明示零實為未定價/整章缺漏/錯範圍。歷史資格收緊可能降低coverage，採用前私有唯讀量化；下一步必要Excel/HTTP/UI回歸及量價範圍提示。E02/E03正式BLOCKED、#5 OPEN、不降門檻，Auto/LLM/部署暫緩，不碰圖面，正式DB/共享分支/9974不變。
+
 ## 2026-12-03 — D079 獨立設計證據壓測（受控執行PASS；原目標未達）
 
 - 事前凍結fb0a480f、結果5bb71d6、研究HEAD035b9087c87ba48deced2647c631b7f77b4ad79c，tests/D079EvidenceStress。原D078門檻不變、新seed840案（7情境各120），240原歷史重建、1080唯一ID/原幾何；每scope840對照/6720注入。版本/缺失/範圍/變價等已知缺陷由生成器標記，未知舊版另測。V8實際執行/重新fetch完整JSON與門檻比對、15矩陣計數PASS；非C#/CI/真實工程。
