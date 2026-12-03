@@ -2,6 +2,7 @@ export interface TenderRowClassification {
   rowNumber: number
   rowToken: string
   majorCategory: string
+  quantityDecision?: string
 }
 export interface TenderColumnSelection {
   sheetName: string
