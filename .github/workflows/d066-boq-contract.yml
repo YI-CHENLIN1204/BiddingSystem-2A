@@ -1,0 +1,46 @@
+name: D066 public synthetic BOQ parser and scope contract
+on:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths:
+      - 'tests/D066BoqContract/**'
+      - '.github/workflows/d066-boq-contract.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  close-date-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: e04_showcase_fixture
+          POSTGRES_USER: e04_showcase_fixture
+          POSTGRES_PASSWORD: e04_showcase_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U e04_showcase_fixture -d e04_showcase_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 47039677218
+          github-token: ${{ github.token }}
+          name: traceable-rc-boq
+          path: /tmp/d062
+      - run: python tests/D066BoqContract/prepare.py /tmp/d062 /tmp/d066.json
+      - run: dotnet run --project tests/D066BoqContract/D066BoqContract.csproj -c Release -- /tmp/d066.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d066-contract
+          path: d066-contract.json
