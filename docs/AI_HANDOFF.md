@@ -1,3 +1,8 @@
+## 2026-12-03 — D070 / E05-R02 九組紅綠PASS，灰燈前提修正重驗中（PARTIAL）
+
+- 首輪run47090391423/job144197477658 FAILURE：RC-001 V1 GGG、V2 RRG（125.346m³/19628.8485kg/970728.55元）、V3 GGR（83.564m³/13085.899kg/1456092.83元），九scope觀測/三分位/參考集合與預期相符，V1歷史UI恢復步驟通過。第四案預期灰實際綠；實讀AnalysisCaseService.ToSimilarityTarget及E02RunCloseDateChecks，既有新Run用Taiwan Today，案件ProjectDate為基本資料，不是as-of override。測試前提錯誤，非已確認產品bug。
+- 修正測試commit d9d50991980b09ca95961491704509036dd15f9e，固定GitHub Actions隔離DB暫清12住宅close_date（留12廠房），灰燈/保存結果/復原readiness及實際asOfDate斷言。第二輪run47090947690/job144199410933 歷史/變體與後端build成功，前端/瀏覽器待結果。清冊修正8dbb633，tracker 90554f1。E05仍PARTIAL；E02/E03正式BLOCKED、#5 OPEN、Auto/LLM/部署暫緩，產品ec457b1不變，未改共享分支、正式DB、9974。
+
 ## 2026-12-03 — D070 / E05-R02 獨立量價紅綠灰展示（執行中）
 
 - 研究測試HEAD ffbbe82e456c0d7ade4542e2e3f8e4ea135b96bc，產品候選ec457b1不變；tests/E05ShowcaseScenarios/variants.py、frontend/tests/e05-showcase-scenarios.mjs及workflow。RC-001 V1原值、V2核心量×1.5保價、V3單價×1.5逐列重算保量、另2026-01-21估算日期早於歷史；預期GGG/RRG/GGR/三灰，8保存Run及V1復原。隔離歷史必要重建，不重跑D067。CI run47090391423/job144197477658 歷史/變體及後端publish SUCCESS，前端in_progress，尚未取得真實瀏覽器結果。詳D070 tracker commit 6cf46256bcfdc14a7c182eab8bca1fb3392c9987。
