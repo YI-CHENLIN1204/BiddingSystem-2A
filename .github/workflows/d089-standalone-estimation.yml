@@ -38,6 +38,12 @@ jobs:
         with:
           node-version: '22'
       - run: dotnet run --project tests/E04RecoveryFixture/E04RecoveryFixture.csproj -c Release -- /tmp/e04-workbooks
+      - name: Simulate legacy approved history without closure dates
+        env:
+          PGPASSWORD: e04_http_fixture
+        run: |
+          psql -h 127.0.0.1 -U e04_http_fixture -d e04_http_fixture -v ON_ERROR_STOP=1 -c "UPDATE public.project_master SET start_date=close_date - 365, close_date=NULL WHERE history_status='Approved';"
+          test "$(psql -h 127.0.0.1 -U e04_http_fixture -d e04_http_fixture -At -c "SELECT count(*) FROM public.project_master WHERE history_status='Approved' AND close_date IS NULL AND start_date IS NOT NULL")" = 5
       - run: dotnet publish 崴正/崴正.csproj -c Release -o /tmp/e04-app
       - working-directory: frontend
         run: |
