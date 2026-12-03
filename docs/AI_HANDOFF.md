@@ -1,3 +1,9 @@
+## 2026-12-03 — E03-R12 真實樣式適用率及研究收束（本機代理查核完成；正式E03 BLOCKED）
+
+- 研究commit ecff32ed919df31b23e7e99762d5909e8c61c572，tests/E03SourceApplicability/{scan.py,README.md}，提交程式blob cc458c618f7fdbfa1fad018923248a707854d072與本機實際執行檔一致。私有ZIP CRC PASS，21 XLSX/105 sheets；39唯一欄位表、35有候選列、24歧義表頭事件、17檔7438候選列（含模板，分母不同R08/R10）。展開20744共享公式格，未解0；金額公式5171、數字cache5110、無61。R11 OOXML Decimal代理1052一致/0不一致（14.14%候選列、20.34%公式列、7檔），6386不適用：單位1541、缺有效數字/非正4170、公式/輸入673、其他/精度各1。非C#實際匯入、非核定工作表、非工程真值/精度；不含5 XLS。詳D058 tracker commit ffccfc37c6a2b3e4e8ab4a1aaed8b8675adb0dbf。原始檔/識別明細未上傳；無新CI/C#或產品修改。
+- 實際數量、變更、核定、決標/結算、單價分析及面積關鍵詞上下文為契約、現場需求、局部估量/備註或應附文件，未取得獨立核定量價與正常異常標註成套證據，部分契約明示標單量僅供參考；不外推公司所有資料。E02/E03正式BLOCKED，原門檻不降，停止同族合成調參，保留現行A與研究對照；R11僅輔助複核、不可當主分類器或宣稱整體100%。
+- 下一步E04/E05有限展示整合：私有環境C#真實樣式重播/缺cache恢復，UI分開顯示算術複核與統計結果、HTTP/版本/readiness必要回歸、有資料migration及回滾演練；只重跑受影響項目。尚未合併共享分支或部署，未改正式DB/9974，Auto/LLM暫緩、#5 OPEN，不視為整體結案。
+
 ## 2026-12-03 — E03-R11 保守來源算術複核（受控回歸PASS；正式E03未達）
 
 - 功能commit eb076653cb20a4ba2018168a691af7bd8f0af78c、Models using修正ded436c6fbe03868f894ff28d147824a53b7d25d、CI trigger修正47a3ce74995178bc2f67c7e5a1887c5222ae4801。BidArithmeticReview/BidArithmeticReviewDto、AnalysisCaseDto/AnalysisCaseService.ToItemDto及FinalBidQueryService新增唯讀arithmeticReview。僅未改值WorkbookCells v1、數字Qty/Rate及同列乘法/ROUND 0..8、正量價非負金額非總價列舉單位；容忍max(1e-8,abs(expected)*1e-12)，>1e12及不確定近中點不判。Consistent僅算術、NeedsReview非弊端、NotEvaluated非正常。快照僅比對三數值，不代表所有人工文字/單位變更可識別。無新migration但仍需R09，未改燈號/核定/DB資料，未接UI。詳D057 tracker commit aa8d2a559d1ad78c0aa70afda174457e557095b0。
