@@ -1337,7 +1337,7 @@ namespace 崴正.Services
                 BasementFloorCount =
                     analysisCase.BasementFloorCount,
                 ProjectDate = HistoricalCloseDatePolicy.TodayTaiwan,
-                UseCloseDate = true
+                UseCloseDate = false
             };
         }
 
