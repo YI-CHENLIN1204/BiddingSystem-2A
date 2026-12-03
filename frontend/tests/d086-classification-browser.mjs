@@ -37,22 +37,22 @@ async function confirm(picker,conflict){
  assert.equal(await row.inputValue(),'')
  if(conflict){await row.selectOption('結構體工程');await wait(picker.getByText(/已確認 9 筆/))}
 }
-async function observe(id,vid,expected){
+async function observe(id,vid,expected,steelIncluded=true){
  const v=await api('/analysis-cases/'+id+'/versions/'+vid)
  assert.equal(v.items.length,9)
  assert.equal(v.items.reduce((a,x)=>a+x.amount,0),1270)
  assert.equal(v.items.filter(x=>x.majorCategory==='結構體工程').reduce((a,x)=>a+x.amount,0),expected)
  const scope=await api('/analysis-cases/'+id+'/versions/'+vid+'/quantity-scope')
  assert.equal(scope.items.find(x=>x.itemName==='預拌混凝土供料及施工').status,'Excluded')
- assert.equal(scope.items.filter(x=>x.status==='Included'&&x.detectionCategory==='鋼筋').reduce((a,x)=>a+x.normalizedQuantity,0),100)
+ assert.equal(scope.items.filter(x=>x.status==='Included'&&x.detectionCategory==='鋼筋').reduce((a,x)=>a+x.normalizedQuantity,0),steelIncluded?100:0)
  assert.equal(scope.items.filter(x=>x.status==='Included'&&x.detectionCategory==='混凝土').reduce((a,x)=>a+x.normalizedQuantity,0),10)
  const q=await response('/quantity-analysis',()=>page.getByRole('button',{name:'數量估算',exact:true}).click())
  assert.equal(q.analysisBidVersionId,vid)
- for(const [n,qty] of [['鋼筋',100],['混凝土',10]]){let x=q.result.items.find(x=>x.detectionCategoryName===n);assert.ok(x);assert.equal(x.observedQuantity,qty)}
+ for(const [n,qty] of [['鋼筋',100],['混凝土',10]]){let x=q.result.items.find(x=>x.detectionCategoryName===n);if(n==='鋼筋'&&!steelIncluded){assert.ok(!x||x.trafficLight==='Gray');continue}assert.ok(x);assert.equal(x.observedQuantity,qty)}
  await page.getByRole('button',{name:'價格異常',exact:true}).waitFor({state:'visible'});
  const p=await response('/major-price-analysis',()=>page.getByRole('button',{name:'價格異常',exact:true}).click())
  assert.equal(p.analysisBidVersionId,vid);assert.equal(p.result.observedAmount,expected)
- console.log('D086 observed',JSON.stringify({vid,price:expected,quantities:[100,10],priceLight:p.result.trafficLight,quantityLights:q.result.items.map(x=>x.trafficLight)}))
+ console.log('D086 observed',JSON.stringify({vid,price:expected,quantities:[steelIncluded?100:null,10],priceLight:p.result.trafficLight,quantityLights:q.result.items.map(x=>x.trafficLight)}))
  return {v,p,q}
 }
 try{
@@ -99,7 +99,21 @@ try{
  const saved=await api('/analysis-cases/'+id+'/runs/'+old.p.analysisRunId)
  assert.equal(saved.result.observedAmount,1100)
  assert.equal((await api('/projects/'+h.projectId+'/2a-summary')).historyStatus,'Draft')
+ await page.getByRole('button',{name:'新增版本',exact:true}).click()
+ dialog=page.getByRole('dialog')
+ picker=await selectAndInspect(dialog);await confirm(picker,true)
+ await picker.getByLabel('確認 乙表 第 2 列材料量',{exact:true}).selectOption('Exclude')
+ await wait(picker.getByText(/材料量確認 1 筆/))
+ const v3=await response('/versions/upload',()=>dialog.getByRole('button',{name:'建立新版本',exact:true}).click())
+ await wait(page.getByRole('heading',{name:'Version 3'}))
+ const manual=await observe(id,v3.analysisBidVersionId,1190,false)
+ assert.equal(manual.v.items.find(x=>x.itemName==='竹節鋼筋 SD420').quantity,100)
+ assert.equal(manual.v.items.find(x=>x.itemName==='竹節鋼筋 SD420').amount,300)
+ const manualScope=await api('/analysis-cases/'+id+'/versions/'+v3.analysisBidVersionId+'/quantity-scope')
+ assert.equal(manualScope.items.find(x=>x.itemName==='竹節鋼筋 SD420').confirmedQuantityDecision,'Exclude')
+ assert.deepEqual((await api('/analysis-cases/'+id+'/versions/'+v2.analysisBidVersionId)).items,revised.v.items)
  assert.deepEqual(errors,[])
+ console.log('D088 BROWSER PASS: quantity-only review excluded steel, original quantity and price retained')
  await page.screenshot({path:'/tmp/d086/result.png',fullPage:true})
  console.log('D086 BROWSER PASS: three entries, price correction 1100 to 1190, same quantities and original snapshot')
 }catch(e){
