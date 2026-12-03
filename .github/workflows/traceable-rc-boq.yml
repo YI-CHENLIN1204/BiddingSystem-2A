@@ -1,0 +1,25 @@
+name: Traceable RC BOQ selected scope
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths: ['tests/TraceableRcBoq/**','.github/workflows/traceable-rc-boq.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python tests/TraceableRcBoq/generate.py /tmp/rc-a
+          python tests/TraceableRcBoq/verify.py /tmp/rc-a
+          python tests/TraceableRcBoq/generate.py /tmp/rc-b
+          diff -r /tmp/rc-a /tmp/rc-b
+      - uses: actions/upload-artifact@v4
+        with:
+          name: traceable-rc-boq
+          path: /tmp/rc-a/

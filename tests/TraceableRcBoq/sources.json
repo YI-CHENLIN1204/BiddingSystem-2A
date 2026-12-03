@@ -1,0 +1,53 @@
+{
+  "classification": "PUBLIC_BUDGET_REFERENCE_NOT_QUOTE",
+  "region": "臺南市",
+  "document_date": "2026-01-22",
+  "publication_date": "2026-01-23",
+  "price_survey": "2025-12-08 to 2025-12-31 (concrete and rebar material only)",
+  "price_document_url": "https://w3fs.tainan.gov.tw/Download.ashx?icon=..pdf&n=MDItMTE1MDEyM%2BacrOWxgDExNeW5tDHmnIjku73mm7TmlrDkuYvpi7znrYvjgIHngJ3pnZLmt7flh53lnJ%2FjgIHpoJDmi4zmt7flh53lnJ%2Flj4rmqKHmnb%2FnrYnllq7lg7nliIbmnpDooajkvpvlj4MucGRm&u=LzAwMS9VcGxvYWQvMTU4L3JlbGZpbGUvMjczODkvODgwMDYzOS84Yjc1Njg4Ni01NGU2LTRlNGMtYTUyOC05OGY0NTkxZWRjODcucGRm",
+  "price_notes": "Civil-work reference, not private building bid. No date extrapolation, no random noise. Concrete material basic freight typically within 8 km and before tax; do not extrapolate tax treatment to other lines. Formwork wood rate originally index adjusted in 2022; building applicability not established. Use as transparent cost scenario only.",
+  "mass_document": {
+    "url": "https://www-ws.gov.taipei/Download.ashx?icon=..pdf&n=MDVf6Yu8562L5LiA6Iis6KaP5a6aKOS4gClfMjAyMzA1MDQxNDU3MTIuUERG&u=LzAwMS9VcGxvYWQvODM3L3JlbGZpbGUvNjIwNDEvODk3NTYxNS8yYTdmZGQzYy0yOGI1LTQ1ZGYtOTAwMS1lYmQ1NDgzOGUzODgucGRm",
+    "title": "臺北市政府工務局 鋼筋一般規定（一） 2021.10 section 6",
+    "kg_per_m": {
+      "D13": "0.994",
+      "D19": "2.250"
+    }
+  },
+  "measurement_references": [
+    "https://www.wra.gov.tw/wralaw/Law_Content.aspx?n=9334&s=10757",
+    "https://www.wra.gov.tw/wralaw/Law_Content.aspx?n=9334&s=10470&sms=9191"
+  ],
+  "rates": {
+    "concrete": {
+      "page": "printed 8, item 壹.37",
+      "unit": "m3",
+      "material": "2775",
+      "ancillary": "641.50",
+      "total": "3416.50",
+      "basis": "material 2775; vibrator 12, labor 240+269.50, power 50, curing/other 50, tools 20"
+    },
+    "rebar_D13": {
+      "page": "printed 3, item .46",
+      "unit": "kg",
+      "material": "17.25465",
+      "ancillary": "9.515",
+      "total": "26.76965",
+      "basis": "SD280 #3-5, 1.05 t ×16433 /1000 installed kg; wire 115, labor 7500+1715, tools 185 per 1000kg"
+    },
+    "rebar_D19": {
+      "page": "printed 4, item .47",
+      "unit": "kg",
+      "material": "18.30302",
+      "ancillary": "9.515",
+      "total": "27.81802",
+      "basis": "SD420 #6-9, 1.06 t ×17267 /1000 installed kg; same wire/labor/tools"
+    },
+    "formwork": {
+      "page": "printed 9, item 壹.40",
+      "unit": "m2",
+      "total": "550.50",
+      "basis": "甲種模板 reference only, wood 117, nails/wire 5.55, labor 300+122.50, tools 5.45; building applicability unverified"
+    }
+  }
+}
