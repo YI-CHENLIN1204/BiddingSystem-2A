@@ -1,3 +1,10 @@
+## 2026-12-03 — D067 凍結可追溯RC資料受控估算／異常評估（執行PASS；正式準確率仍BLOCKED）
+
+- 研究commit e834756e99cb4df92ec565116f2cdc73d036ff5b，tests/D067TraceableAccuracy及workflow；D062公開價三CSV SHA核對，未調生成器/模型。96案固定分割24 train（24 geometry group各1變體）、24 test（12 group A/B）、24鏡像與24 train兄弟不使用，住宅/廠房各12 train/test；無群組交集。隔離PG16直接seed 672價列/288材料交易；2026-01-22/23/25 eligibility日期僅測試假設非歷史。D063基地幾何，固定同月份公開預算價；不使用私有價、未計價及地下工項。詳D067 tracker commit e69528b5a102a4fee7df460fd185acd3d4e37e13。
+- CI run47058382548/job144087426110 SUCCESS，648實際C#呼叫（72 control/576單scope倍率注入），無Gray、參考範圍不隨觀察變、無holdout洩漏；3既有警告，artifact15695234822已上傳未另下載。現行Top8 MAPE混凝土12.07%/鋼筋13.21%/指定結構價10.26%，100%覆蓋；同用途12案密度中位數12.17/13.20/10.37%，三組paired bootstrap差異95%描述區間皆跨0；P15–P85涵蓋50/45.83/50%，數值≤15%不代表實務達標或優於基準。
+- 每scope 24控制/192注入，Precision93.18/92.74/93.14%、Recall85.42/86.46/84.90%、FPR50/54.17/50%、Accuracy81.48/81.94/81.02%，±50%各48全檢出，注入8:1，無真實異常標籤，90/90/5未達。保留現行A，紅燈僅複核，不再同族調參。
+- 下一步回E04-R06有資料隔離migration（source_evidence_json/close_date）、readiness/舊app相容與回滾，再E05展示候選固定及揭露限制。正式E02/E03 BLOCKED、#5 OPEN；不替換原336，不改共享分支/正式DB/9974，不降標準，Auto/LLM/部署暫緩。
+
 ## 2026-12-03 — D066 私有價格敏感度與實際C#量價口徑（受控PASS；正式準確率BLOCKED）
 
 - 本機D065 ZIP及五SHA核對、1752組；96案D13量/原成本/288成本與既有CSV吻合，新增普通模板替代及原位土方開挖各288成本，共576新增，非匹配核定價、不併總價。SD420W及不同強度混凝土等拒用；日期地區/工料口徑仍不足。私有價格敏感度XLSX及另獨立RC001公開參考價28列匯入樣本在對話交付（詳D066 tracker commit 2b1ca71d76cc53ab1b43a8a7236d11de3af1ef91），公式錯誤掃描0/ZIP CRC PASS，未上傳私有資料；本機樣本未直接跑C#，CI用ClosedXML重建。
