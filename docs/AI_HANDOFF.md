@@ -1,3 +1,9 @@
+## 2026-12-03 — D070 / E05-R02 獨立量價紅綠灰、版本保存（受控PASS）
+
+- 研究測試HEAD d9d50991980b09ca95961491704509036dd15f9e，產品候選ec457b1不變。首輪run47090391423前三情境九scope成功、灰燈因測試誤用案件日期失敗；既有E02-R20新Run使用台灣估算當日，案件日期不改寫，不修改產品。修正後run47090947690/job144199410933 SUCCESS；必要歷史重建1467/1467、3既有nullable warnings、前後端build及真實Chromium/HTTP通過。
+- RC-001 V1 GGG、V2 RRG（125.346m³/19628.8485kg/970728.55元）、V3 GGR（83.564m³/13085.899kg/1456092.83元），九scope分位/8參考案集合固定。隔離12住宅close_date暫清、12廠房保留，另案三Gray、0參考、無分位區間；8保存Run JSON相等、V1 UI恢復、日期復原/readiness 2類24價案均通過，零捕獲pageerror/API≥400。artifact15711855043已上傳未另下載或人工視覺審閱。12/12是受控功能情境非真實準確率。詳tracker 4001a14f76f3c580ed6b6f0ffe87603a7e33e3eb、展示清冊 eee236ef935b0cba819b0c2267aaa298d55b8e65。
+- 下一步E05-R03固定展示包與實際資料資格缺口、使用者審查；不重跑已通過且未受影響實驗。E05整體未結案、E02/E03正式BLOCKED、#5 OPEN，不降門檻，Auto/LLM/部署暫緩；未改產品/共享分支/正式DB/9974。
+
 ## 2026-12-03 — D070 / E05-R02 九組紅綠PASS，灰燈前提修正重驗中（PARTIAL）
 
 - 首輪run47090391423/job144197477658 FAILURE：RC-001 V1 GGG、V2 RRG（125.346m³/19628.8485kg/970728.55元）、V3 GGR（83.564m³/13085.899kg/1456092.83元），九scope觀測/三分位/參考集合與預期相符，V1歷史UI恢復步驟通過。第四案預期灰實際綠；實讀AnalysisCaseService.ToSimilarityTarget及E02RunCloseDateChecks，既有新Run用Taiwan Today，案件ProjectDate為基本資料，不是as-of override。測試前提錯誤，非已確認產品bug。
