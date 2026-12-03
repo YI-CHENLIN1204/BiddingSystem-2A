@@ -1,3 +1,9 @@
+## 2026-12-04 — D090 還原修正（D089 PASS；D090重驗待結論）
+
+- D089 CI47149522908/job144406777403 SUCCESS，實際日誌：免上傳價格348000、鋼筋1000、混凝土100，各5參考；舊日期排除、不寫入case/project、無瀏覽器錯誤；artifact15748284642已上傳，未下載目視。
+- D090 CI47149350853/job144406158915 FAILURE，24合成核定歷史/672明細/288有效交易及四個實際UI情境全部PASS（正常全Green、僅量Red、僅價Red、資料不足全Gray）。最後pg_restore因新庫預設public schema已存在失敗，未產出展示包；證據artifact15748484037。
+- 研究commit eb3d8c4f598c23c4903decae26b98f5e9d74d125，scripts/research/d090_package_showcase.sh僅在既有CI guard及固定新建restore庫內移除空public schema（不使用CASCADE），保留--exit-on-error及逐表fingerprint比較。workflow已有該路徑push trigger；首次查新commit尚無run，未宣稱重驗成功。下一步查新CI、核對package與還原指紋，再固定展示候選；不更動模型、正式DB、共享分支、9974或圖面。E02/E03正式BLOCKED、#5 OPEN，無淘汰新技術。
+
 ## 2026-12-04 — D089/D090 凍結功能、免上傳估算與獨立展示包（D088 UI PASS；最後兩CI待結論）
 
 - 核實D088三入口及材料量確認UI CI47148156101/job144401850261 SUCCESS：V1結構1100、V2修分類1190，量100kg/10m3不變；V3人工排除鋼筋不判定（非0），原100kg/300元與V2快照、價1190保留。舊回歸47148141977缺cache重試、47148141979正常/異常紅綠燈、算式獨立及歷次Run還原/歷史映射均SUCCESS。必要人工備案凍結。
