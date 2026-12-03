@@ -1,0 +1,151 @@
+name: E04 R06 migration and application rollback
+on:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths:
+      - 'tests/E04MigrationRollback/**'
+      - '.github/workflows/e04-migration-rollback.yml'
+      - 'scripts/migrations/20261202_research_close_date.sql'
+      - 'scripts/migrations/20261203_research_source_evidence.sql'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  migration-rollback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: e04_migration_fixture
+          POSTGRES_USER: e04_migration_fixture
+          POSTGRES_PASSWORD: e04_migration_fixture
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U e04_migration_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGDATABASE: e04_migration_fixture
+      PGUSER: e04_migration_fixture
+      PGPASSWORD: e04_migration_fixture
+      ConnectionStrings__DefaultConnection: Host=127.0.0.1;Port=5432;Database=e04_migration_fixture;Username=e04_migration_fixture;Password=e04_migration_fixture
+      ASPNETCORE_URLS: http://127.0.0.1:19973
+      Standalone__Enabled: 'false'
+      OneD__BaseUrl: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 0db9b489b6617923c379d11bbd36ae41505e49b5
+          path: legacy
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build frozen and research binaries
+        run: |
+          mkdir -p /tmp/e04-r06
+          mkdir -p legacy/tests/E04MigrationRollback
+          cp tests/E04MigrationRollback/{Program.cs,E04MigrationRollback.csproj} legacy/tests/E04MigrationRollback/
+          dotnet build legacy/tests/E04MigrationRollback/E04MigrationRollback.csproj -c Release
+          dotnet build tests/E04MigrationRollback/E04MigrationRollback.csproj -c Release
+          dotnet publish legacy/崴正/崴正.csproj -c Release -o /tmp/e04-legacy
+          dotnet publish 崴正/崴正.csproj -c Release -o /tmp/e04-research
+      - name: Exercise upgrade, readiness, rollback and re-upgrade
+        shell: bash
+        run: |
+          set -euo pipefail
+          out=/tmp/e04-r06
+          old=legacy/tests/E04MigrationRollback/E04MigrationRollback.csproj
+          new=tests/E04MigrationRollback/E04MigrationRollback.csproj
+          legacy() { dotnet run --no-build -c Release --project "$old" -- "$1"; }
+          candidate() { dotnet run --no-build -c Release --project "$new" -- "$1"; }
+          sql() { psql -X -v ON_ERROR_STOP=1 "$@"; }
+          migrate() {
+            sql -f scripts/migrations/20261202_research_close_date.sql
+            sql -f scripts/migrations/20261203_research_source_evidence.sql
+          }
+          snapshot() {
+            local mode=$1
+            for t in $(sql -Atc "select tablename from pg_tables where schemaname='public' order by tablename"); do
+              expr="to_jsonb(t)"
+              if [[ "$mode" == legacy ]]; then expr="to_jsonb(t)-'close_date'-'source_evidence_json'"; fi
+              printf '%s ' "$t"
+              sql -Atc "select count(*) from public.\"$t\""
+              sql -Atc "select $expr from public.\"$t\" t order by 1" | sha256sum
+            done
+          }
+          pid=
+          stop() { if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" || true; pid=; fi; }
+          trap stop EXIT
+          appcheck() {
+            local app=$1 tag=$2
+            (cd "/tmp/e04-$app"; exec dotnet 崴正.dll) > "$out/$tag.log" 2>&1 &
+            pid=$!
+            for i in $(seq 1 45); do
+              if curl -fsS http://127.0.0.1:19973/api/projects > "$out/$tag-projects.json"; then break; fi
+              kill -0 "$pid"
+              sleep 1
+            done
+            curl -fsS http://127.0.0.1:19973/api/projects > "$out/$tag-projects.json"
+            curl -fsS http://127.0.0.1:19973/api/detection-category/readiness > "$out/$tag-quantity.json"
+            curl -fsS http://127.0.0.1:19973/api/major-category-price/readiness > "$out/$tag-price.json"
+            stop
+          }
+          legacy seed
+          snapshot legacy > "$out/old.sha"
+          test "$(sql -Atc "select count(*) from information_schema.columns where table_schema='public' and column_name in ('close_date','source_evidence_json')")" = 0
+          appcheck legacy before
+          pg_dump --no-owner --no-acl -Fc -f "$out/legacy.dump"
+          migrate
+          migrate
+          snapshot legacy > "$out/after.sha"
+          diff -u "$out/old.sha" "$out/after.sha"
+          candidate null
+          appcheck research unknown
+          candidate enrich
+          candidate verify
+          appcheck research enriched
+          snapshot full > "$out/enriched.sha"
+          migrate
+          snapshot full > "$out/retry.sha"
+          diff -u "$out/enriched.sha" "$out/retry.sha"
+          appcheck legacy rolledback
+          snapshot full > "$out/legacy-read.sha"
+          diff -u "$out/enriched.sha" "$out/legacy-read.sha"
+          legacy rollback-write
+          candidate verify
+          appcheck research restored
+          snapshot full > "$out/restored.sha"
+          migrate
+          snapshot full > "$out/restored-retry.sha"
+          diff -u "$out/restored.sha" "$out/restored-retry.sha"
+          # Restore the legacy backup into a second disposable database, not over upgraded data.
+          createdb e04_migration_restore
+          pg_restore --no-owner --no-acl --exit-on-error -d e04_migration_restore "$out/legacy.dump"
+          PGDATABASE=e04_migration_restore snapshot legacy > "$out/backup-restore.sha"
+          diff -u "$out/old.sha" "$out/backup-restore.sha"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('/tmp/e04-r06')
+          for tag in ('before','unknown','enriched','rolledback','restored'):
+              q=json.loads((p/f'{tag}-quantity.json').read_text())
+              v=json.loads((p/f'{tag}-price.json').read_text())
+              print(tag,q['readyCount'],v['availableProjectCount'],v['status'])
+              expected=0 if tag=='unknown' else 1
+              assert q['readyCount']==expected,tag
+              assert v['availableProjectCount']==(0 if tag=='unknown' else 5),tag
+              assert v['status']==('HistoricalDataRequired' if tag=='unknown' else 'ReadyForEstimation'),tag
+          PY
+          echo 'E04 R06 COMPLETE: old schema, preserved rows, actual readiness, additive rollback, backup restore'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e04-r06-migration-evidence
+          path: |
+            /tmp/e04-r06/*.sha
+            /tmp/e04-r06/*.json
+            /tmp/e04-r06/*.log
