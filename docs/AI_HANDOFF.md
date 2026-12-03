@@ -1,3 +1,9 @@
+## 2026-12-04 — D093 實際主機埠與版本確認（使用者終端唯讀輸出）
+
+- AI-Lab-PC1 實際 docker ps/ss：2a-split-frontend-1 2a-web:020a40c 對外0.0.0.0:9973→80；2a-split-backend-1 2a-api:020a40c 內部8080。9974屬drawing-diff-web，9977屬drawing-diff-school-web；兩圖面API內部8000。另2a-demo-postgres18僅loopback5432；未證明2A實際使用哪個DB。systemctl user服務grep無匹配。更正D092埠分工假設，沿用既有2a-split同源Nginx代理、兩個獨立容器，絕不動9974/9977或其他容器。
+- Supabase唯讀連線PG17 ACTIVE_HEALTHY、336非刪除Approved；close_date及兩source_evidence_json仍缺。既有D014來源分類住宅210/廠房126，住宅生成器有工期公式、廠房無完整工期；未逐案核定來源或新增日期。未執行DDL/DML。主機DB連線目標尚待遮蔽憑證核對。
+- 下一步查2a-split compose working_dir/config_files、兩映像ID與實際DB host分類（不輸出密碼）、本機health/API及前端路由；確認回滾映像/備份、資料日期資格與授權後才部署829777e或後續驗證候選。保留舊服務；本輪只讀，無產品或部署變更。E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D092 正式分離部署方向修正（唯讀程式查核）
 
 - 使用者要求沿用原伺服器與Supabase、9974獨立Vue SPA、9973獨立ASP.NET API；畫面由前端提供，業務資料經API取得。D090整合包僅驗證證據，不作正式部署、不在Windows新建展示庫。
