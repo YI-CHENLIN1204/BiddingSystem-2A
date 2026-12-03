@@ -1,3 +1,10 @@
+## 2026-12-04 — D089/D090 凍結功能、免上傳估算與獨立展示包（D088 UI PASS；最後兩CI待結論）
+
+- 核實D088三入口及材料量確認UI CI47148156101/job144401850261 SUCCESS：V1結構1100、V2修分類1190，量100kg/10m3不變；V3人工排除鋼筋不判定（非0），原100kg/300元與V2快照、價1190保留。舊回歸47148141977缺cache重試、47148141979正常/異常紅綠燈、算式獨立及歷次Run還原/歷史映射均SUCCESS。必要人工備案凍結。
+- D089免上傳估算frontend/tests/d089-standalone-estimation.mjs + workflow，首輪47148817548/job144404229146因測試基地面積label缺（m²）在送估前逾時；90116b1修定位，重試47149522908 in_progress。預期5案參考/348000元/1000kg/100m3、舊日期0案不足、無案/歷史清單寫入；尚待實際結果。
+- Supabase唯讀schema查詢[]，三必要欄仍不存在；不直接升級正式DB、兩nullable migration留未知日期不假填。D090 scripts/research/d090_package_showcase.sh、docs/D090_SHOWCASE_PACKAGE.md、擴充既有E05 R02 workflow，8d76481 build；最新CI47149350853/job144406158915 in_progress。先最新版本D070受控三scope紅綠灰回歸，再24案SYNTHETIC標記、獨立PG16 dump/空白庫還原逐表指紋、Release .NET10/Vue及Excel/證據/SHA打包。不可覆蓋正式DB，主機與Supabase restore尚未驗；未取得artifact。研究HEAD90116b1（與build僅D089測試定位差異）。詳tracker 5dc5441cbdfcca7401f2a0b650bfb0f82b4e737d。
+- 下一步只查兩CI實際結果、必要阻塞修正、固定候選及展示步驟；不再開新研究/分類/Auto/LLM。D067階段性估算達標，異常90/90/5未達，真實E02/E03 BLOCKED、#5 OPEN；正式DB/共享2d574e8/9974與圖面不變，未同步私有工作頁。
+
 ## 2026-12-04 — D088 待偵錯材料量人工備案（C#42/42 PASS；新UI待結論）
 
 - D086/D087 CI47145843715/job144393502536 SUCCESS：三入口實際Vue/HTTP/PG，9明細總1270、V1結構1100/V2及歷史草稿1190、100kg/10m3、供料施工5m3保價100排除量，衝突未確認拒建、原始及歷次快照保留。舊回歸47145637983 SUCCESS。非真實準確率。
