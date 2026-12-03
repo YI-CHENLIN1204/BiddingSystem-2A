@@ -1,3 +1,10 @@
+## 2026-12-04 — D088 待偵錯材料量人工備案（C#42/42 PASS；新UI待結論）
+
+- D086/D087 CI47145843715/job144393502536 SUCCESS：三入口實際Vue/HTTP/PG，9明細總1270、V1結構1100/V2及歷史草稿1190、100kg/10m3、供料施工5m3保價100排除量，衝突未確認拒建、原始及歷次快照保留。舊回歸47145637983 SUCCESS。非真實準確率。
+- D088 TargetQuantityReview及TenderRowClassification/Inspection/TwoAPreprocess/AnalysisCaseService/FinalBidImportService：target-only row-token確認Exclude/Rebar/Concrete、限結構體、正量/安全單位、明確非材料/模板/供料施工不強行納入；人工決策存既有SourceEvidenceJson獨立屬性，原始量價不變，scope與量Run共用。歷史入口拒target-only，沿既有草稿審核；無schema變動。共用picker只在待偵錯兩入口顯示，修改採新增版本，預覽仍自動候選、正式scope核對。
+- CI47147949693/job144401095397 SUCCESS 42/42：29+13，拒不相容量、排除V3及原100kg/300元、價1000保留、原數值證據/舊scope/Run保留；Other僅選項驗證。研究HEAD8be7af5e786b9bd3eb90474fe877b91c2ec26852，新材料量UI測試47148156101/job144401850261及回歸47148141977/47148141979截至記錄in_progress，先查實際結果。詳tracker 7f0a67be93fde0f785d662263352626368dc8dde。
+- 兩小時收尾優先：新UI無阻塞即凍結功能，免上傳估算、異常展示與必要回歸、展示資料資格/版本部署前核對。保守複合量口徑、跨表防重及真實驗收仍有限，#5 OPEN、E02/E03 BLOCKED，不降門檻、不重跑MAPE、不擴Auto/LLM。正式DB/共享2d574e8/9974/圖面不變；未同步私有工作頁。
+
 ## 2026-12-04 — D086/D087 兩小時收尾：待偵錯分類安全（後端29/29 PASS，瀏覽器未結論）
 
 - 使用者要求兩小時內收尾，以可展示版本為目標；停止估算再優化、同族模擬、全面字典/Auto/LLM擴充。優先待偵錯人工備案、量價口徑、異常/不足提示、免上傳估算、必要回歸、展示資料/版本與交接；不降正式門檻或假稱真實驗收達標。
