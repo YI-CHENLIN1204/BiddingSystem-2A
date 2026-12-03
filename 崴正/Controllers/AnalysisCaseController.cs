@@ -51,7 +51,7 @@ namespace 崴正.Controllers
                     enabled = true,
                     mode = "StructuredOnly",
                     requirement =
-                        "直接上傳暫定只接受已具 1D 同層級工程大項分類的結構化標單，不接受尚未分類的原始文件。",
+                        "直接上傳可選擇明細工作表；已知分類可沿用，未知或工程範圍分類衝突須在預檢人工確認。",
                     requiredForQuantity = new[]
                     {
                         "工程大項",
