@@ -1,3 +1,8 @@
+## 2026-12-03 — D069 / E05-R01 歷史Excel整合PASS；瀏覽器待驗（PARTIAL）
+
+- 第二輪run47077660980/job144153008683 實際C#歷史流程及dotnet publish步驟SUCCESS，24 Approved/672價列/288有效材料交易、384排除量但保留價格的工項；凍結D062/D067同分割/價格，按來源人工映射非Auto，隔離fixture日期非歷史事實。完整job尚未結束；npm/前端建置及瀏覽器安裝中，六scope真實Vue比對未取得結果。詳tracker commit 68517193cce8e0ba95d63a22e0637c32e9df77ee。
+- 下一步核對該run最終日誌、六scope參考集合與三分位/燈號及4個Run，必要時修正測試，不重跑D067。E05 PARTIAL、E02/E03正式BLOCKED、#5 OPEN，Auto/LLM/部署暫緩；研究測試HEAD ccb256ed，產品候選ec457b1，未改正式DB/共享分支/9974。
+
 ## 2026-12-03 — D069 / E05-R01 凍結可追溯Excel完整展示（執行中，非PASS）
 
 - 產品候選固定ec457b1，新增測試/CI至ccb256ed5f735baced31f11a8f8f68cf8e08edd9。tests/E05TraceableShowcase、frontend/tests/e05-traceable-showcase.mjs及workflow；24 D067 train實際Excel Draft→按凍結來源人工映射/數量排除→Publish，預期672價列/288交易；隔離fixture核定日調回D067假設。住宅/廠房test各最小ID，28列HTTP multipart、真實Vue點擊量價，與凍結D067六scope比較觀測/三分位/參考集合/燈號及4Run。不是新盲測或Auto成績。詳D069 tracker commit 6f63b76b1820dd5decbd960fb9bf83b5f0b1ffab。
