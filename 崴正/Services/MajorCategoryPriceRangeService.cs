@@ -36,6 +36,7 @@ namespace 崴正.Services
                 await _settingsService
                     .GetCurrentAsync();
 
+            var now = DateTime.UtcNow;
             var projects =
                 await _context.ProjectMasters
                     .AsNoTracking()
@@ -56,7 +57,8 @@ namespace 崴正.Services
                         x.FloorCount.Value > 0 &&
                         x.BasementFloorCount.HasValue &&
                         x.BasementFloorCount.Value >= 0 &&
-                        x.StartDate.HasValue)
+                        (x.CloseDate.HasValue || x.StartDate.HasValue) &&
+                        (!x.HistoryApprovedAt.HasValue || x.HistoryApprovedAt.Value <= now))
                     .Select(x => new
                     {
                         x.ProjectId,
@@ -387,7 +389,7 @@ namespace 崴正.Services
                         !x.IsDeleted &&
                         x.TotalFloorArea.HasValue &&
                         x.TotalFloorArea.Value > 0 &&
-                        (request.Target.UseCloseDate ? x.CloseDate.HasValue : x.StartDate.HasValue)
+                        (request.Target.UseCloseDate ? x.CloseDate.HasValue : (x.CloseDate.HasValue || x.StartDate.HasValue))
                     )
                     .Select(x => new
                     {
