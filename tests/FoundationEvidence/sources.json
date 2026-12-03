@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-03",
+  "price_reference_date": "2026-01-22",
+  "region": "臺南市",
+  "classification": "PUBLIC_CIVIL_BUDGET_PROXY_NOT_PRIVATE_BID",
+  "price_document": "https://w3fs.tainan.gov.tw/Download.ashx?icon=..pdf&n=MDItMTE1MDEyM%2BacrOWxgDExNeW5tDHmnIjku73mm7TmlrDkuYvpi7znrYvjgIHngJ3pnZLmt7flh53lnJ%2FjgIHpoJDmi4zmt7flh53lnJ%2Flj4rmqKHmnb%2FnrYnllq7lg7nliIbmnpDooajkvpvlj4MucGRm&u=LzAwMS9VcGxvYWQvMTU4L3JlbGZpbGUvMjczODkvODgwMDYzOS84Yjc1Njg4Ni01NGU2LTRlNGMtYTUyOC05OGY0NTkxZWRjODcucGRm",
+  "rates": {
+    "blinding": {
+      "spec": "175 kgf/cm²",
+      "item": "壹.35 printed p7",
+      "material": "2482.00",
+      "auxiliary": "568.50",
+      "total": "3050.50",
+      "auxiliary_breakdown": [
+        "9.60",
+        "210.00",
+        "220.50",
+        "50.00",
+        "50.00",
+        "28.40"
+      ]
+    },
+    "foundation": {
+      "spec": "280 kgf/cm²",
+      "item": "壹.37 printed p8",
+      "material": "2775.00",
+      "auxiliary": "641.50",
+      "total": "3416.50",
+      "auxiliary_breakdown": [
+        "12.00",
+        "240.00",
+        "269.50",
+        "50.00",
+        "50.00",
+        "20.00"
+      ]
+    }
+  },
+  "rejected": [
+    {
+      "codes": [
+        "SYN-WORK-001"
+      ],
+      "url": "https://w3fs.tainan.gov.tw/Download.ashx?icon=..pdf&n=MjAyMTAzMjMyMjU1MDU1MjE5MDkucGRm&u=LzAwMS9VcGxvYWQvMjA3L3JlbGZpbGUvMjI0OTQvNzgxMTQyMi9kYjVjNzM3ZC0zYWVkLTRjZjQtYTc2OC1hZGEyM2RkNDk0ZWIucGRm#page=35",
+      "reason": "長安(二)重劃計畫書乙種施工圍籬1800/m，不是已匹配全阻隔式固定圍籬及工期；日期及含門範圍不明確。"
+    },
+    {
+      "codes": [
+        "SYN-WORK-060",
+        "FAC-ROLLING-DOOR",
+        "SYN-WORK-072"
+      ],
+      "url": "https://w3fs.tainan.gov.tw/Download.ashx?n=5Y%2Bw54Gj55yB5Zyf5pyo5oqA5bir5YWs5pyD6ZGR5a6a5omL5YaKLnBkZg%3D%3D&u=LzAwMS9VcGxvYWQvMS9yZWxmaWxlLzk3NDgvMTY3ODcwLzQ1MjFmNjA1LTUyZGMtNGQzZC1hNDFiLTQ4ODkwMGVjNDM1Zi5wZGY%3D#page=8",
+      "reason": "舊修復補強補償價；鋁窗120×150、350×300捲門、不鏽鋼2吋落水管，規格與年代不符；不採用。"
+    }
+  ],
+  "measurement_method": "https://www.wra.gov.tw/wralaw/Law_Content.aspx?n=9334&s=10263&sms=9191",
+  "limitation": "Web extracted table text checked; screenshot attempts failed. No geotechnical design, vendor quote, or private bid. Source rate not claimed as building-specific; no adjustment."
+}

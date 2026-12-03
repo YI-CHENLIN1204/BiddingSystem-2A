@@ -1,0 +1,36 @@
+name: D064 foundation and envelope evidence pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths: ['tests/FoundationEvidence/**','.github/workflows/foundation-evidence.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 47039677218
+          github-token: ${{ github.token }}
+          name: traceable-rc-boq
+          path: /tmp/d062
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 47041419378
+          github-token: ${{ github.token }}
+          name: boq-evidence-register
+          path: /tmp/d063
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python tests/FoundationEvidence/generate.py /tmp/d062 /tmp/d063 /tmp/d064
+          python tests/FoundationEvidence/verify.py /tmp/d062 /tmp/d063 /tmp/d064
+      - uses: actions/upload-artifact@v4
+        with:
+          name: foundation-evidence-pilot
+          path: /tmp/d064/
