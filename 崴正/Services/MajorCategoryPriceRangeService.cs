@@ -112,6 +112,9 @@ namespace 崴正.Services
                 rows
                     .GroupBy(x =>
                         x.ProjectMasterId)
+                    // A partly priced category is not a valid total-price reference.
+                    .Where(group => group.All(x =>
+                        BidLineAmountPolicy.Resolve(x.Amount, x.Qty, x.UnitPrice).HasValue))
                     .Select(group => new
                     {
                         ProjectId =
@@ -335,6 +338,9 @@ namespace 崴正.Services
                 rows
                     .GroupBy(x =>
                         x.ProjectMasterId)
+                    // A partly priced category is not a valid total-price reference.
+                    .Where(group => group.All(x =>
+                        BidLineAmountPolicy.Resolve(x.Amount, x.Qty, x.UnitPrice).HasValue))
                     .Select(group => new
                     {
                         ProjectId =
