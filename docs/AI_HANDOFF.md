@@ -1,3 +1,10 @@
+## 2026-12-04 — D086/D087 兩小時收尾：待偵錯分類安全（後端29/29 PASS，瀏覽器未結論）
+
+- 使用者要求兩小時內收尾，以可展示版本為目標；停止估算再優化、同族模擬、全面字典/Auto/LLM擴充。優先待偵錯人工備案、量價口徑、異常/不足提示、免上傳估算、必要回歸、展示資料/版本與交接；不降正式門檻或假稱真實驗收達標。
+- 研究HEAD48e60c00392d5c7339e004414f47cfaecbaa27da。80d0b1f TenderImportInspectionService共用歷史ExcludesMaterialQuantity，明示供料施工/非材料量排除而價不變；36f5d9c AnalysisCaseService上傳未知/明確工程範圍衝突須人工確認（不全部強制），f546827/2a72bf0政策/UI提示。無schema、歷史資料/模型參數變動。待偵錯人工量資格include/exclude仍未完整，1D未改，防重僅提示。
+- D085受影響C#測試0d0a77c，CI47145759694/job144393205356 SUCCESS 29/29（原28+衝突拒絕）。D086三入口Chromium前兩次47143674992/47145325145因測試表單locator失敗，未進匯入；48e60c修相對定位。最新47145843715/job144393502536及舊回歸47145637983/job144392774837截至記錄in_progress；先查實際結果，不預報PASS。合成新版9列總1270，預期V1結構1100/V2及歷史1190、量100kg/10m3、供料施工5m3排除保價100；均待實際瀏覽器確認。詳tracker ef6a98854ce72d6ece732cd5439c8e5057be320a。
+- 免上傳EstimationView靜態存在；下一步必要人工量資格/防重安全與最新CI，展示資料資格D071/D072（336合成、必要欄缺）及部署前回歸。不重跑MAPE。E02/E03正式BLOCKED、#5 OPEN；共享2d574e8、正式DB/9974、圖面不變，未同步私有工作頁。
+
 ## 2026-12-03 — D085 標準工項建議及人工分類確認整合（後端28/28 PASS；新UI操作待驗）
 
 - 研究HEAD aa515ad063d24dd993eef77ef3513a9d125291da（0e677cd後16 commits/12檔）。TenderRowClassification、TenderColumnSelection、TenderImportRowDto、TenderExcelParser、TenderImportInspectionService、AnalysisCaseService、FinalBidImportService及共用WorkbookSheetPicker/types：D083分類候選預檢、人工逐列/批次確認、sheet/row+原始內容token核對、跨表完全相同量價警示。自動欄位仍可用；保留來源、歷史真正人工確認寫既有MajorCategoryOverride，待偵錯分類保存版本。未確認的已知來源沿舊行為；未知來源仍需確認。無schema、材料字典、既有核定資料或演算法修改，非完整主檔/自動分類/全面防重。
