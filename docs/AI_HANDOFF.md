@@ -1,3 +1,8 @@
+## 2026-12-04 — D094 正式主機回滾前置確認（使用者終端輸出）
+
+- 實際Compose working_dir /home/grpe/2a-split/docker.TB9gyL/deploy/docker，config_files同目錄compose.yaml；舊映像2a-api:020a40c ID23ea47e14f8b、2a-web:020a40c ID5f5dafa78e1d均存在。9973 /health/live回傳live；容器連線字串遮蔽分類Supabase，尚未核對具體project ref。
+- main scripts/deploy_verified_2a_update.sh仍釘0db9b48，不可直接執行作最新版。下一步由主機以現有容器連線私下確認project ref與備份public schema/data（私有檔案、不可上傳GitHub），核對備份清單與SHA，再處理日期資格與兩nullable migration、更新固定版部署腳本及loopback staging，通過才切換9973。未取得備份結果、未執行DDL/DML、未切換容器；9974/9977及圖面不變，E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D093 實際主機埠與版本確認（使用者終端唯讀輸出）
 
 - AI-Lab-PC1 實際 docker ps/ss：2a-split-frontend-1 2a-web:020a40c 對外0.0.0.0:9973→80；2a-split-backend-1 2a-api:020a40c 內部8080。9974屬drawing-diff-web，9977屬drawing-diff-school-web；兩圖面API內部8000。另2a-demo-postgres18僅loopback5432；未證明2A實際使用哪個DB。systemctl user服務grep無匹配。更正D092埠分工假設，沿用既有2a-split同源Nginx代理、兩個獨立容器，絕不動9974/9977或其他容器。
