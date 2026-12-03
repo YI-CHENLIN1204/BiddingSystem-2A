@@ -54,13 +54,13 @@ namespace 崴正.Services
             Build(
                 int projectId,
                 IReadOnlyCollection<
-                    OneDSavedResultItem> sourceItems)
+                    OneDSavedResultItem> sourceItems, IReadOnlyList<string?>? quantityDecisions = null)
         {
+            if (quantityDecisions != null && quantityDecisions.Count != sourceItems.Count)
+                throw new ArgumentException("Quantity review count mismatch");
             var items =
                 sourceItems
-                    .Select(
-                        BuildItem
-                    )
+                    .Select((item,index) => BuildItem(item,quantityDecisions?[index]))
                     .ToList();
 
             foreach (var item in
@@ -191,7 +191,7 @@ namespace 崴正.Services
         private static
             TwoAPreprocessItemDto
             BuildItem(
-                OneDSavedResultItem item)
+                OneDSavedResultItem item, string? quantityDecision)
         {
             string chapter =
                 item.Chapter?.Trim()
@@ -217,6 +217,11 @@ namespace 崴正.Services
             {
                 string candidateType = TenderImportInspectionService
                     .ClassifyQuantityCandidate(item.Name, null);
+
+                if (quantityDecision == "Exclude")
+                    return CreateItem(item,null,"Excluded","人工確認不納入材料量；保留原始量價及工程價格。");
+                if (quantityDecision is "Rebar" or "Concrete" && candidateType != "Excluded")
+                    return CreateItem(item,quantityDecision == "Rebar" ? "鋼筋" : "混凝土","Included","人工確認材料用量，依既有單位換算檢核。");
 
                 if (candidateType == "Excluded")
                 {
