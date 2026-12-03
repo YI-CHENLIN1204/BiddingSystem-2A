@@ -330,7 +330,7 @@ onMounted(load)
               </label>
               <WorkbookSheetPicker :file="uploadFile" v-model="includedSheets" v-model:column-selections="columnSelections" @update:ready="workbookReady = $event" />
               <div class="notice info mb-0">
-                標單須包含工程大項、工項名稱或規格、單位與數量。
+                標單須包含工項名稱或規格、單位與數量；工程大項未知或分類衝突時，請先在上傳預檢確認。
               </div>
             </div>
 
