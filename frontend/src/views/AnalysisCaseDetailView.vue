@@ -84,6 +84,7 @@ interface QuantityScopeItem {
   status: 'Included' | 'Excluded' | 'Pending'
   reason: string
   candidateType: 'Rebar' | 'Concrete' | 'Excluded' | 'Other'
+  confirmedQuantityDecision?: string | null
   unitNormalizationStatus?: string | null
   normalizedQuantity?: number | null
   normalizedUnit?: string | null
@@ -1007,7 +1008,7 @@ onMounted(loadCase)
             <strong>{{ quantityScope.excludedQuantityCandidateCount }} 筆材料相關名稱工項被排除。</strong>
             含加工、組立、綁紮、澆置等複合工項可能同時包含材料與勞務；此處僅呈現系統判定，請核對原始標單，不得直接假設材料數量為零。
           </div>
-          <p class="text-muted small">{{ quantityScope.note }}</p>
+          <p class="text-muted small">{{ quantityScope.note }} 如需人工修正材料量，請新增版本、上傳相同或修正版標單並在預檢確認；原版本及價格不受影響。</p>
           <details class="scope-details" :open="quantityScope.excludedQuantityCandidateCount > 0">
             <summary>查看排除／待確認工項及原因（{{ scopeReviewRows.length }} 筆）</summary>
             <div v-if="!scopeReviewRows.length" class="text-muted small mt-2">沒有排除或待確認的工項。</div>
