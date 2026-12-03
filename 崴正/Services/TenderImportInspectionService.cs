@@ -22,7 +22,13 @@ public static class TenderImportInspectionService
         string CandidateType,
         decimal? StandardQuantity,
         string? StandardUnit,
-        string[] Warnings
+        string[] Warnings,
+        string RowToken,
+        string? StandardWorkName,
+        string? SuggestedMajorCategory,
+        string ClassificationState,
+        string ClassificationReason,
+        string? ConfirmedMajorCategory
     );
 
     public sealed record QuantitySummary(
@@ -40,7 +46,8 @@ public static class TenderImportInspectionService
         int WarningRows,
         QuantitySummary[] QuantitySummaries,
         InspectionRow[] Rows,
-        string Notice
+        string Notice,
+        string[] MajorCategoryOptions
     );
 
     // 與正式 AnalysisCase 數量偵錯共用，避免把施工服務或配件當成材料重量/體積。
@@ -77,13 +84,19 @@ public static class TenderImportInspectionService
                 x.Qty?.ToString() ?? "", x.UnitPrice?.ToString() ?? ""))
             .ToDictionary(x => x.Key, x => x.Count());
 
+        var crossSheet = source.GroupBy(x => (x.ItemName,x.Spec,x.Unit,x.Qty,x.UnitPrice,x.Amount))
+            .Where(g=>g.Select(x=>x.SheetName).Distinct(StringComparer.OrdinalIgnoreCase).Count()>1)
+            .SelectMany(g=>g).ToHashSet();
         var rows = source.Select(item =>
         {
             string category = ClassifyQuantityCandidate(item.ItemName, item.Spec);
 
-            string? majorCategory = TwoAScopePolicy.ResolveMajorCategory(
-                item.Category1, item.Category2, item.Category3);
+            string? majorCategory = TenderRowClassification.Effective(item);
+            var classification = Research.StandardWorkCandidate.Classify(item,item.ConfirmedMajorCategory);
             var warnings = new List<string>();
+            if (crossSheet.Contains(item)) warnings.Add("跨工作表有相同工項、規格及量價；請核對是否重複，不會自動刪除。");
+            if (item.ConfirmedMajorCategory == null && classification.State == "Review" && classification.WorkCode != null)
+                warnings.Add("標準工項施工範圍有歧義，請確認工程大項。");
             decimal? standardQuantity = null;
             string? standardUnit = null;
 
@@ -134,7 +147,9 @@ public static class TenderImportInspectionService
                 item.SheetName, item.RowNumber, item.ItemCode, item.ItemName,
                 item.Spec, item.Unit ?? string.Empty, item.Qty, item.UnitPrice, item.Amount,
                 item.Category1, item.Category2, item.Category3, majorCategory,
-                category, standardQuantity, standardUnit, warnings.ToArray());
+                category, standardQuantity, standardUnit, warnings.ToArray(),
+                TenderRowClassification.Token(item), classification.WorkName, classification.MajorCategory, classification.State,
+                classification.Reason, item.ConfirmedMajorCategory);
         }).ToArray();
 
         QuantitySummary CreateSummary(string type, string label, string unit)
@@ -157,7 +172,8 @@ public static class TenderImportInspectionService
                 CreateSummary("Concrete", "混凝土", "m³")
             },
             rows,
-            "此處僅依名稱及單位顯示候選數量，尚未驗證決標真實性、工程大項及可能重複計價，不是異常判定，也不會產生歷史基準。"
+            "此處僅依名稱及單位顯示候選數量，尚未驗證決標真實性、工程大項及可能重複計價，不是異常判定，也不會產生歷史基準。",
+            TwoAScopePolicy.GetKnownMajorCategories().ToArray()
         );
     }
 }
