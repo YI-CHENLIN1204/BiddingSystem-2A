@@ -1,3 +1,9 @@
+## 2026-12-03 — E04-R04 算術複核前端及真實HTTP整合（受控PASS；正式未合併）
+
+- 研究commit 19061f4dc7dc47b94146fcd0a1a6e3e28c269227，新增ArithmeticReviewCell.vue及types/arithmeticReview.ts，AnalysisCaseDetailView.vue版本工項三態及全版本筆數，FinalBidView.vue歷史卡顯示原金額與同一複核。差額=標單－公式，與統計燈號獨立、不改核定/寫入/演算法/DB schema；缺舊API欄位顯示未評估（靜態核對）。詳D059 tracker commit 92420b6f64cf8a795db2c619cc90333e72152125。
+- CI run47022010991/job143965792423 SUCCESS，隔離PG16，.NET10 publish、vue-tsc、Vite、真實Chromium/HTTP，5合成核定案20明細10交易、模擬前日核定。V1 1一致/1待複核/2未評估（純工資cache8000對公式9000、差-1000），1000kg/100m3/348000 Green；V2 2一致/0待複核/2未評估，1500kg/150m3/522000 Red。兩版本四Run、各5參考、舊V1結果恢復，歷史All實際顯示2一致/2未評估，零捕獲pageerror/HTTP≥400。3既有警告，artifact15680431519三PNG已上傳未人工視覺審閱。實際multipart非瀏覽器檔案選擇器；非真實準確率或展示主機驗收。
+- 下一步E04-R05優先缺cache恢復與真實匯入相容性，原始標單仍在本機但無dotnet/psql/docker，勿上傳公開repo/CI；建立私有C#重播工具，若不能執行標PARTIAL；再做已有資料migration/回滾及readiness必要驗證。E02/E03正式BLOCKED、原門檻不降，Auto/LLM/部署暫緩、#5 OPEN，未改共享分支、正式DB、9974。
+
 ## 2026-12-03 — E03-R12 真實樣式適用率及研究收束（本機代理查核完成；正式E03 BLOCKED）
 
 - 研究commit ecff32ed919df31b23e7e99762d5909e8c61c572，tests/E03SourceApplicability/{scan.py,README.md}，提交程式blob cc458c618f7fdbfa1fad018923248a707854d072與本機實際執行檔一致。私有ZIP CRC PASS，21 XLSX/105 sheets；39唯一欄位表、35有候選列、24歧義表頭事件、17檔7438候選列（含模板，分母不同R08/R10）。展開20744共享公式格，未解0；金額公式5171、數字cache5110、無61。R11 OOXML Decimal代理1052一致/0不一致（14.14%候選列、20.34%公式列、7檔），6386不適用：單位1541、缺有效數字/非正4170、公式/輸入673、其他/精度各1。非C#實際匯入、非核定工作表、非工程真值/精度；不含5 XLS。詳D058 tracker commit ffccfc37c6a2b3e4e8ab4a1aaed8b8675adb0dbf。原始檔/識別明細未上傳；無新CI/C#或產品修改。
