@@ -29,7 +29,7 @@ public static class HistoricalCloseDatePolicy
             target.ExcludeProjectId == candidate.ProjectId)
             return false;
         // Current approved history does not require a recorded closure date.
-        if (!target.UseCloseDate) return true;
+        if (!target.UseCloseDate) return !candidate.HistoryApprovedAt.HasValue || candidate.HistoryApprovedAt.Value <= DateTime.UtcNow;
         if (!candidate.CloseDate.HasValue || !candidate.HistoryApprovedAt.HasValue)
             return false;
         return candidate.CloseDate.Value.Date < target.ProjectDate.Date &&
@@ -37,7 +37,7 @@ public static class HistoricalCloseDatePolicy
     }
 
     public static DateTime? ReferenceDate(ProjectSimilarityTargetDto target, DateTime? start, DateTime? close) =>
-        target.UseCloseDate ? close?.Date : start;
+        target.UseCloseDate ? close?.Date : close?.Date ?? start;
 
     public static DateTime TargetDate(ProjectSimilarityTargetDto target) =>
         target.UseCloseDate ? target.ProjectDate.Date : target.ProjectDate;
