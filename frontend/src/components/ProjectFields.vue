@@ -120,7 +120,7 @@ defineEmits<{ 'update:modelValue': [value: ProjectForm] }>()
       <span>估算基準日</span>
       <input type="date" :value="modelValue.estimationDate ?? ''" :required="validate"
         @input="$emit('update:modelValue', { ...modelValue, estimationDate: ($event.target as HTMLInputElement).value })" />
-      <small class="text-muted">僅參考基準日前已結案且已核定的歷史標單。</small>
+      <small class="text-muted">今日採已核定最終標單；過往日期僅參考當時已結案且已核定的標單。</small>
     </label>
     <label v-if="historicalDates" class="field">
       <span>結案日期（依最終標單確認）</span>
