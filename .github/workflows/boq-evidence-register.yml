@@ -1,0 +1,35 @@
+name: BOQ evidence register and quantity-only schedule
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths: ['tests/BoqEvidenceRegister/**','.github/workflows/boq-evidence-register.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: e39793819d72e950790d389c956c27869069b761
+          path: audit-residential
+      - uses: actions/checkout@v4
+        with:
+          ref: d7f7eb3e868e9422dc852623789243e91ac63fdf
+          path: audit-factory
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python tests/BoqEvidenceRegister/build.py /tmp/d063
+          python tests/BoqEvidenceRegister/verify.py /tmp/d063
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boq-evidence-register
+          path: |
+            /tmp/d063/evidence-register.csv
+            /tmp/d063/pilot-elements.csv
+            /tmp/d063/pilot-quantity.csv
+            /tmp/d063/summary.json
