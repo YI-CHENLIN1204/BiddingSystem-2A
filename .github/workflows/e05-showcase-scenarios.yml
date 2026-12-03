@@ -6,6 +6,8 @@ on:
       - 'tests/E05ShowcaseScenarios/**'
       - 'frontend/tests/e05-showcase-scenarios.mjs'
       - '.github/workflows/e05-showcase-scenarios.yml'
+      - 'scripts/research/d090_package_showcase.sh'
+      - 'docs/D090_SHOWCASE_PACKAGE.md'
   workflow_dispatch:
 permissions:
   contents: read
@@ -81,6 +83,13 @@ jobs:
           curl -fsS http://127.0.0.1:19973/health/live
           cd frontend
           node tests/e05-showcase-scenarios.mjs
+      - name: Package and verify isolated showcase release
+        run: bash scripts/research/d090_package_showcase.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d090-isolated-showcase-release
+          path: /tmp/d090/showcase-linux-x64.tar.gz
+          if-no-files-found: error
       - if: always()
         uses: actions/upload-artifact@v4
         with:
