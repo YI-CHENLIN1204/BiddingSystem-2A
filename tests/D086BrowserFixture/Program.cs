@@ -8,8 +8,8 @@ void Add(string sheet,params (string Name,string Unit,decimal Qty,decimal Rate,d
  for(int c=0;c<headers.Length;c++)ws.Cell(1,c+1).Value=headers[c];
  for(int i=0;i<data.Length;i++){var x=data[i];int r=i+2;ws.Cell(r,1).Value=i+1;ws.Cell(r,2).Value=x.Name;ws.Cell(r,4).Value=x.Unit;ws.Cell(r,5).Value=x.Qty;ws.Cell(r,6).Value=x.Rate;ws.Cell(r,7).Value=x.Amount;ws.Cell(r,8).Value=x.Category;}
 }
-Add("工程總表",("結構體工程","式",1,1000,1000,""));
-Add("甲表",("預拌混凝土","m3",10,20,200,""),("混凝土澆置工資","m3",10,5,50,""));
+Add("工程總表",("結構體工程","式",1,1100,1100,""));
+Add("甲表",("預拌混凝土","m3",10,20,200,""),("混凝土澆置工資","m3",10,5,50,""),("預拌混凝土供料及施工","m3",5,20,100,""));
 Add("乙表",("竹節鋼筋 SD420","kg",100,3,300,""),("鋼筋加工及綁紮","kg",100,1,100,""));
 Add("任意名稱",("普通模板","m2",10,30,300,""),("模板拆除","m2",10,5,50,""));
 Add("基礎表",("基礎模板","m2",10,8,80,""));
