@@ -1,3 +1,9 @@
+## 2026-12-04 — D096 備份認證診斷（原站讀取PASS）
+
+- 使用者主機fresh GET /api/projects實際PROJECT COUNT:336；既有連線字串Password欄存在且QUOTED PASSWORD:True。上次簡單split解析未解除外層引號，為高度可能認證失敗原因，尚待修正版pg_dump實證。
+- 下一步使用支援單/雙引號、引號內分號及成對跳脫的解析，既有project/session連線私下重試；先psql唯讀SELECT 1，成功才pg_dump public、TOC/SHA，失敗停止並移除本次暫存檔。不重設密碼、不重啟舊容器。仍無成功備份或完整還原證據。
+- 本輪未改正式DB、產品或部署，9973仍020a40c；9974/9977圖面不變。E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D095 正式備份首次失敗（待修正連線解析）
 
 - 使用者主機備份腳本確認Supabase project ref與連接器一致、session pooler 5432；postgres:18 pg_dump回傳FATAL password authentication failed。BACKUP PASS未出現，可能留下空或不完整dump，不得視為備份；未執行Migration或切換。
