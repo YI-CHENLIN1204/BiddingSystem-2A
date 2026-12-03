@@ -1,3 +1,9 @@
+## 2026-12-03 — D071 / E05-R03 現有資料資格唯讀稽核；離線封裝執行中（PARTIAL）
+
+- GitHub共享2d574e8→產品ec457b1 ahead138/244檔；產品→D070 d9d5099僅9 commits/7測試及CI檔。現有連接Supabase實際SELECT：336 active全Approved、0 Draft、336核定日早於台灣今日且有start_date，117952標單列、96358有效非outlier交易。住宅RC78/SC55/SRC77、廠房RC/SC/SRC各42，基本資料完整。三表均存在但close_date、兩source_evidence_json均缺；只新增nullable欄預期336均失估算資格，非已遷移實測；現展示主機連線指向尚未核實。未寫入、未migration、未假造日期。
+- 研究HEAD 52cd4e524011789d8f46f24a61262bed1d195d32，tests/E05ShowcasePackage及workflow，D062凍結24歷史xlsx重建+4份D070目標原檔、實際C#解析784列、審核清冊/來源/9截圖/ZIP SHA。無DB/模型/瀏覽器重跑；CI run47093707830/job144209006953 下載成功、封裝in_progress，尚未核實ZIP。詳tracker 5227dd96611cdf3998c00c1113259bd8384ce95f。
+- E05未結案、E02/E03正式BLOCKED、#5 OPEN；Auto/LLM/部署暫緩，未改產品/共享分支/正式DB/9974。下一步核實封裝CI與使用者審查，取得真實可信日期及標註。
+
 ## 2026-12-03 — D070 / E05-R02 獨立量價紅綠灰、版本保存（受控PASS）
 
 - 研究測試HEAD d9d50991980b09ca95961491704509036dd15f9e，產品候選ec457b1不變。首輪run47090391423前三情境九scope成功、灰燈因測試誤用案件日期失敗；既有E02-R20新Run使用台灣估算當日，案件日期不改寫，不修改產品。修正後run47090947690/job144199410933 SUCCESS；必要歷史重建1467/1467、3既有nullable warnings、前後端build及真實Chromium/HTTP通過。
