@@ -91,7 +91,8 @@ var duplicateRows=new[]{new TenderImportRowDto{SheetName="A",RowNumber=2,ItemNam
 Check(TenderImportInspectionService.Build(duplicateRows).Rows.All(x=>x.Warnings.Any(w=>w.Contains("跨工作表"))),"cross-sheet identical detail warning; no silent deletion");
 var today=HistoricalCloseDatePolicy.TodayTaiwan;
 var req=new FinalBidImportRequest{ExcelBytes=bytes,FileName="synthetic.xlsx",ProjectName="D085 synthetic historical",ProjectType="住宅",StructureType="RC",City="臺中市",CloseDate=today.AddYears(-1).ToString("yyyy-MM-dd",CultureInfo.InvariantCulture),TotalFloorArea=1000,SiteArea=500,FloorCount=4,BasementFloorCount=0,IncludedSheetNames=selected,ColumnSelections=choices};
-var dictionaryBefore=SafeMaterialDictionary.Load(db);
+var loadDictionary=typeof(SafeMaterialDictionary).GetMethod("Load",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic)!;
+var dictionaryBefore=(SafeMaterialDictionary)loadDictionary.Invoke(null,new object[]{db})!;
 var expectedMapping=rows.ToDictionary(x=>(x.SheetName,x.RowNumber),x=>dictionaryBefore.Decide(x.ItemName,x.Spec,x.Unit,x.Qty,final.CanUseMaterialUnit).Match?.MaterialId);
 var imported=importer.Import(req,"fixture");
 Check(imported.Success,"actual historical draft import "+imported.ErrorMessage);
