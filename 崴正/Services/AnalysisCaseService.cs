@@ -1035,10 +1035,7 @@ namespace 崴正.Services
             foreach (var row in rows)
             {
                 string? majorCategory =
-                    TwoAScopePolicy.ResolveMajorCategory(
-                        row.Category1,
-                        row.Category2,
-                        row.Category3);
+                    TenderRowClassification.Effective(row);
 
                 version.Items.Add(
                     new AnalysisBidItem
@@ -1085,11 +1082,7 @@ namespace 崴正.Services
             var uncategorizedRows =
                 detailRows
                     .Where(row =>
-                        TwoAScopePolicy.ResolveMajorCategory(
-                            row.Category1,
-                            row.Category2,
-                            row.Category3
-                        ) == null)
+                        TenderRowClassification.Effective(row) == null)
                     .ToList();
 
             if (uncategorizedRows.Any())
@@ -1111,7 +1104,7 @@ namespace 崴正.Services
                     );
 
                 return ServiceResult.Validation(
-                    $"直接上傳目前暫定只接受已具工程大項分類的結構化標單，不接受尚未分類的原始文件。共有 {uncategorizedRows.Count} 筆工程明細找不到 1D 同層級工程大項，例如：{examples}。"
+                    $"請先在工作表明細預檢確認系統標準工程大項。共有 {uncategorizedRows.Count} 筆工程明細找不到 1D 同層級工程大項，例如：{examples}。"
                 );
             }
 
