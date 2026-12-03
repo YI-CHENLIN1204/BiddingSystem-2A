@@ -1,3 +1,10 @@
+## 2026-12-04 — D092 正式分離部署方向修正（唯讀程式查核）
+
+- 使用者要求沿用原伺服器與Supabase、9974獨立Vue SPA、9973獨立ASP.NET API；畫面由前端提供，業務資料經API取得。D090整合包僅驗證證據，不作正式部署、不在Windows新建展示庫。
+- 實讀829777e Program.cs、csproj、vite.config.ts、.env.example、compose及nginx：非standalone模式支援CORS；Standalone ApiOnly需PublicInteractive且Origin有同源限制。既有deploy/docker/compose.yaml只公開前端、API容器8080，README舊cutover指向9973且不得動9974，與此次指定的埠分工不同，不可直接執行。先查實際主機配置與代理再選相容方式；未確認主機版本/SSH。
+- 2d574e8→829777e compare ahead222/behind0（共享基準非實際主機版本）。兩SQL migration 20261202_research_close_date.sql、20261203_research_source_evidence.sql僅增nullable close_date及兩source_evidence_json；回滾先退應用、保留欄與資料，不猜結案日。正式DB未執行SQL；上一輪336合成歷史日期資格問題仍阻塞，需確認可信生成來源/日期與資料授權，不以假日期填真實資料。
+- 下一步唯讀主機服務、映像版本、埠及Supabase schema/日期資格；備份及回滾後才切換。免登入不等於可公開真實公司資料或無限制寫入；維持已授權展示資料邊界。E02/E03 BLOCKED、#5 OPEN，未改產品、正式DB、共享分支或圖面；無新增測試或淘汰技術。
+
 ## 2026-12-04 — D091 展示候選固定（D090雙CI PASS；主機預演未驗）
 
 - 修正eb3d8c4 CI47151843670/job144415122796 SUCCESS，含操作說明的829777e4b475985efafe8a8cda4eca11eb38083c CI47152397222/job144417106777 SUCCESS。固定後者為展示候選，不合併共享分支。實讀最新job日誌：24合成核定歷史/672明細/288有效交易；四情境正常全Green、僅量Red、僅價Red、資料不足全Gray；前三各8參考、灰0。D090 PASS restored public table counts and fingerprints identical；D090 PASS package SHA256 verification and archive listing。
