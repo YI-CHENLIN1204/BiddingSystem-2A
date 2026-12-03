@@ -1,3 +1,9 @@
+## 2026-12-03 — E04-R05 匯入錯誤恢復及私有重播工具（受控PASS；真實C#相容性PARTIAL）
+
+- 研究功能commit 951eb0288ed8519a16173001676a3727828328c6；TenderImportError.vue、WorkbookSheetPicker.vue、AnalysisCasesView.vue、AnalysisCaseDetailView.vue、FinalBidView.vue修正提示與重選流程，不擅改未知值、不跳過明細；tests/E04PrivateReplay唯讀真實parser逐sheet（250000格/張、100MiB/檔），匿名彙總無DB/API。原私有ZIP CRC PASS 26檔（21 XLSX/5 XLS），本機無.NET且下載DNS失敗，未實際C#重播真實資料，勿上傳公開CI。詳D060 tracker commit 4e32492e59275657ca01ec84e5d46453e0e37373。
+- 首輪CI run47034252351/job144006372555 FAILURE（重播/API先PASS，新增版本瀏覽器response超時，根因未完全確認）；modal限高、body捲動/footer及診斷修正 e53724a0b550d0aa43834da8c6d7a77c421ed711。最終run47034708792/job144007895395 SUCCESS：合成ZIP 2檔4 sheets（1有4列/2空/1缺cache拒絕），新案件及歷史草稿400清單不變，修正歷史Draft四列522000；preview/inspect定位G2，實際Chromium選檔/選sheet/inspect/submit拒絕且modal顯示修正指引、V1與run不變；重新選檔、inspect及提交200、恰2版本V2 current/V1保留、零pageerror。artifact15685194169兩PNG及log未人工審閱；新案件/歷史草稿為HTTP非瀏覽器測試。R04必要回歸最終run47034708732/job144007895066 SUCCESS、artifact15684932334。3既有警告。
+- 下一步E04-R06隔離有資料schema的R09來源證據/close_date migration及rollback、既有核定/行數/雜湊/readiness，禁止操作正式DB；真實C#重播仍PARTIAL，工具已在合成ZIP實測，可信私有.NET10可使用。E05固定展示版，E02/E03正式BLOCKED、原門檻不降，Auto/LLM/部署暫緩、#5 OPEN，未改共享分支、正式DB/9974。
+
 ## 2026-12-03 — E04-R04 算術複核前端及真實HTTP整合（受控PASS；正式未合併）
 
 - 研究commit 19061f4dc7dc47b94146fcd0a1a6e3e28c269227，新增ArithmeticReviewCell.vue及types/arithmeticReview.ts，AnalysisCaseDetailView.vue版本工項三態及全版本筆數，FinalBidView.vue歷史卡顯示原金額與同一複核。差額=標單－公式，與統計燈號獨立、不改核定/寫入/演算法/DB schema；缺舊API欄位顯示未評估（靜態核對）。詳D059 tracker commit 92420b6f64cf8a795db2c619cc90333e72152125。
