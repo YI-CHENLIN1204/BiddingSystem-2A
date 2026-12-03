@@ -28,7 +28,7 @@ for cohort in ('res','fac'):
         rule=rules[k];status=rule['prototype_status']
         # status applies only to proposed replacement geometry; old rows never promoted.
         if cohort=='fac' and not groups[k]:status='not_observed'
-        inventory.append(dict(cohort=cohort,code=k,name=item['material_name'],unit=item['unit'],category=item['major_category'],observed_lines=groups[k],train_lines=train[k],old_evidence_status='WORKFLOW_ONLY' if groups[k] else 'NOT_OBSERVED',new_quantity_status=status,quantity_input_and_rule=rule['quantity_input_and_rule'],spec_and_pricing_inputs=rule['spec_and_pricing_inputs'],overlap_guard=rule['overlap_guard'],new_price_status='D062_PUBLIC_CIVIL_PROXY' if status=='partial' else 'UNMATCHED_PRICE',eligible_for_history=False,engineering_validated=False))
+        inventory.append(dict(cohort=cohort,code=k,name=item['material_name'],unit=item['unit'],category=item['major_category'],observed_lines=groups[k],train_lines=train[k],old_evidence_status='WORKFLOW_ONLY' if groups[k] else 'NOT_OBSERVED',new_quantity_status=status,quantity_input_and_rule=rule['quantity_input_and_rule'],spec_and_pricing_inputs=rule['spec_and_pricing_inputs'],overlap_guard=rule['overlap_guard'],new_price_status='D062_PUBLIC_CIVIL_PROXY' if status=='partial' else 'UNMATCHED_PRICE',history_eligible=False,engineering_validated=False))
 assert len(inventory)==204 and sum(int(x['observed_lines'])>0 for x in inventory)==167
 write(dest/'evidence-register.csv',inventory)
 # New pilot scope on frozen D062 geometry. Each row is a physical schedule, not a priced contract.
