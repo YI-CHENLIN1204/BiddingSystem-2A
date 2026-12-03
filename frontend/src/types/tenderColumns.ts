@@ -1,3 +1,8 @@
+export interface TenderRowClassification {
+  rowNumber: number
+  rowToken: string
+  majorCategory: string
+}
 export interface TenderColumnSelection {
   sheetName: string
   headerRow: number
@@ -10,4 +15,5 @@ export interface TenderColumnSelection {
   specColumn: number
   majorColumn: number
   noteColumn: number
+  rowClassifications?: TenderRowClassification[]
 }
