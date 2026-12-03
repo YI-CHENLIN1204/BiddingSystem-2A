@@ -56,9 +56,13 @@ try{
  await dialog.getByRole('button',{name:'檢查選取工作表的全部候選明細'}).click()
  assert.equal((await inspectResponse).status(),400)
  await wait(dialog.getByTestId('tender-import-error').filter({hasText:'G2'}))
- const fail=page.waitForResponse(r=>r.url().endsWith('/versions/upload')&&r.request().method()==='POST')
- await dialog.getByRole('button',{name:'建立新版本',exact:true}).click()
- assert.equal((await fail).status(),400)
+ const submit=dialog.getByRole('button',{name:'建立新版本',exact:true})
+ console.log('modal pre-submit validity',JSON.stringify(await dialog.locator('form').evaluate(form=>({valid:form.checkValidity(),invalid:[...form.querySelectorAll(':invalid')].map(e=>({tag:e.tagName,type:e.type,message:e.validationMessage})),fileCount:form.querySelector('input[type=file]')?.files?.length}))))
+ const [failureResponse]=await Promise.all([
+   page.waitForResponse(r=>r.url().endsWith('/versions/upload')&&r.request().method()==='POST'),
+   submit.click()
+ ])
+ assert.equal(failureResponse.status(),400)
  const alert=dialog.getByTestId('tender-import-error').filter({hasText:'G2'}).first()
  await wait(alert);assert.match(await alert.innerText(),/重新選擇檔案及工作表/)
  assert.deepEqual(await request('/analysis-cases/'+id),before)
@@ -84,4 +88,8 @@ try{
  await page.screenshot({path:'/tmp/e04-recovery-success.png',fullPage:true})
  console.log('PASS browser reselect corrected file and inspect, exactly V2 created, original retained')
  console.log('R05 RECOVERY PASS')
+}catch(e){
+ console.log('R05 failure diagnostics',JSON.stringify({errors,dialog:await page.getByRole('dialog').innerText({timeout:1000}).catch(()=>null)}))
+ await page.screenshot({path:'/tmp/e04-recovery-error.png',fullPage:true}).catch(()=>{})
+ throw e
 }finally{await browser.close()}

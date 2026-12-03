@@ -1154,7 +1154,11 @@ onMounted(loadCase)
 .source-option.active { color: var(--wz-primary); border-color: var(--wz-primary); background: var(--blue-soft); }
 .source-option.unavailable, .source-option:disabled { opacity: .55; cursor: not-allowed; background: #f7f8fa; }
 .modal-backdrop-custom { position: fixed; inset: 0; z-index: 1080; display: grid; place-items: center; padding: 1.5rem; background: rgba(0,0,0,.5); }
-.modal-backdrop-custom .modal-dialog { width: min(760px, 100%); margin: auto; }
+.modal-backdrop-custom .modal-dialog { width: min(760px, 100%); margin: auto; min-width: 0; }
+.modal-backdrop-custom .modal-content { max-height: calc(100vh - 3rem); min-width: 0; overflow: hidden; }
+.modal-backdrop-custom .modal-body { min-height: 0; min-width: 0; overflow: auto; }
+.modal-backdrop-custom .modal-header, .modal-backdrop-custom .modal-footer { flex-shrink: 0; }
+.modal-backdrop-custom :deep(.table-responsive) { max-width: 100%; overflow-x: auto; }
 @media (max-width: 1100px) {
   .analysis-actions { align-items: stretch; flex-direction: column; }
   .action-controls { width: 100%; grid-template-columns: 1fr 1fr; }
