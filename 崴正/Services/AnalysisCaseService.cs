@@ -731,6 +731,17 @@ namespace 崴正.Services
                     $"此版本沒有工程大項「{majorCategory}」的工項。");
             }
 
+            // Never present a partial total as a complete observed project price.
+            // Explicit zero/signed amounts and the existing positive multiplication
+            // fallback remain valid; only genuinely unresolved lines block this run.
+            int unresolvedCount = matchingItems.Count(x =>
+                !BidLineAmountPolicy.Resolve(x.Amount, x.Quantity, x.UnitPrice).HasValue);
+            if (unresolvedCount > 0)
+            {
+                return ServiceResult.Validation(
+                    $"此工程大項有 {unresolvedCount} 筆明細缺少可採計金額，請確認標單金額或數量及單價後再執行價格異常分析。尚未產生本次判定。");
+            }
+
             decimal observedAmount =
                 matchingItems.Sum(ResolveLineAmount);
 
