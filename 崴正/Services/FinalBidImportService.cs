@@ -383,6 +383,8 @@ namespace 崴正.Services
                             ItemCode =
                                 row.ItemCode,
 
+                            MajorCategoryOverride = row.ConfirmedMajorCategory,
+
                             Category1 =
                                 row.Category1,
 
@@ -473,11 +475,7 @@ namespace 崴正.Services
             int recognizedMajorCategoryCount =
                 createdItems.Count(x =>
                     TwoAScopePolicy
-                        .ResolveMajorCategory(
-                            x.Category1,
-                            x.Category2,
-                            x.Category3
-                        ) != null);
+                        .ResolveEffectiveMajorCategory(x.MajorCategoryOverride, x.Category1, x.Category2, x.Category3) != null);
 
             int unclassifiedMajorCategoryCount =
                 createdItems.Count -
@@ -488,11 +486,7 @@ namespace 崴正.Services
                     .Where(x =>
                         string.Equals(
                             TwoAScopePolicy
-                                .ResolveMajorCategory(
-                                    x.Category1,
-                                    x.Category2,
-                                    x.Category3
-                                ),
+                                .ResolveEffectiveMajorCategory(x.MajorCategoryOverride, x.Category1, x.Category2, x.Category3),
                             "結構體工程",
                             StringComparison.OrdinalIgnoreCase
                         ))
