@@ -53,6 +53,7 @@ public static class TenderImportInspectionService
     // 與正式 AnalysisCase 數量偵錯共用，避免把施工服務或配件當成材料重量/體積。
     public static string ClassifyQuantityCandidate(string? itemName, string? spec)
     {
+        if (TwoAScopePolicy.ExcludesMaterialQuantity(itemName, spec)) return "Excluded";
         string sourceName = ((itemName ?? "") + " " + (spec ?? ""))
             .Replace(" ", "").ToUpperInvariant();
         bool hasRebar = sourceName.Contains("鋼筋", StringComparison.Ordinal)
