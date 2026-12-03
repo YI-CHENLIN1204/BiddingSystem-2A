@@ -1,3 +1,9 @@
+## 2026-12-04 — D100 測試fixture編譯修正（待CI）
+
+- CI47170625725 smoke144482680716 SUCCESS；workbook-contract144482680174、metric-unit-postgres144482680838與E01 CI47170625679/job144482680001均FAIL，實際日誌同三編譯錯誤：Program.cs128/134 CS0136 input/output與top-level變數衝突，131 CS7036未匯入LINQ XML Remove extension。非三個產品執行失敗。
+- 研究commit6d2ae20a291ff11c755fb1b075f0f960f8728967只改測試Program.cs，改cacheInput/cacheOutput及ToList後逐XElement.Remove。未解除公式快取防護、未改產品或正式DB。最新CI需取得實際結果，仍不宣稱標單回歸PASS。
+- 原9973保持020a40c，9974/9977不動；正式備份已完成、migration未執行。下一步確認修正CI與必要入口，再正式migration及固定版本部署。E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D099 Docker及單位PASS；舊標單fixture缺公式快取修正
 
 - CI47169312564：smoke144477962645 SUCCESS（routing guards、無後端host binding、無前端bundle、restart後路由）；metric-unit-postgres144477963297 SUCCESS；workbook-contract144477963365 FAILURE，Program.cs:115 自訂總表明細G2，TenderNumericEvidence.cs:45拒絕缺數值快取。實讀舊測試generic/formula workbook SaveAs未要求evaluate；新版明確使用CachedValue，不應解除防護。
