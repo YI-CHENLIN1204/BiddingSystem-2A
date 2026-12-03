@@ -1,3 +1,10 @@
+## 2026-12-03 — D063 全工項證據清冊及實體配置（受控算量PASS；價格與工程核定未完成）
+
+- 研究commit b744fd8b6b7e62c6bf096a7eed8b18bfcbb461ba、欄名修正c076ed54afc229179afbba58a5a081bfba67a2a8，tests/BoqEvidenceRegister/{rules.psv,build.py,verify.py,README.md}及workflow。住宅100/廠房67實際碼，104唯一型錄碼、204 cohort記錄（167有觀測、37廠房未觀測）、167680舊列；每碼個別算量輸入、規格/價源需求、避免重複警語。舊資料WORKFLOW_ONLY，不升格，8 cohort×code局部D062、6 pilot、153待證據（非工程完成數），清冊非全面實作。詳D063 tracker commit f9f048386fb60a733b2b30f3950c40da3ebf05a7。
+- 96案新實體配置4176紀錄、336彙總（96圍籬、96固定窗、96立管、48捲門），指定基地外擴、門窗逐開口、四角垂直立管；計件整數、圍籬門含一次、住宅留入口不估，配置及水力/防火/結構未核定。RC-001圍籬65.80m、窗23樘、立管39.6m；新價格/金額全部空白，0 priced、history_eligible=false、未併入D062金額。參考臺北01564與水利署02300、南投預算原則；D062臺南PDF文字再次核對但截圖失敗，保留原樣，土木模板/結構細部/幾何面積非核定。
+- 首輪run47041350351 FAILURE（驗證欄名KeyError），修正後run47041419378/job144030417826 SUCCESS，清冊/4176配置/336量彙總、唯一ID、價格留空與3 SHA核對，artifact15688373669上傳未另下載。無C#模型或DB修改。
+- 下一步D064補4項pilot匹配規格、地區/日期/口徑的單價，無證據保持未計價；再有依據擴充基礎/土方、牆體、防水等，優先核心完整指定範圍及展示所需多工種，不無限擴充。新資料未外部核定，不替換336或宣稱真實準確率；E02/E03正式BLOCKED、E04-R06暫後、E05未驗收、#5 OPEN，Auto/LLM/部署暫緩，未改共享分支、正式DB、9974。
+
 ## 2026-12-03 — D062 可追溯RC指定範圍BOQ原型（生成及獨立算量PASS；工程/價格校準PARTIAL）
 
 - 研究commit d9dd0d1bffc81c4a556372437da2a1e6abddb4d5，tests/TraceableRcBoq/{generate.py,verify.py,sources.json,README.md}及workflow。96格網情境（住宅/廠房各48）、1536構件分組、2688明細，零亂數，全量來源/規格/單位/公式/料工計量口徑；SYNTHETIC、history_eligible=false、engineering_validated=false，無假歷史日期。詳D062 tracker commit 6272871b79a5e1dd96f31bae1a04e7f2aab85980。
