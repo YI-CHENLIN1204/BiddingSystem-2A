@@ -125,14 +125,14 @@ using (var generic = new XLWorkbook())
     {
         var entry = zip.GetEntry("xl/worksheets/sheet1.xml")!;
         System.Xml.Linq.XDocument xml;
-        using (var input = entry.Open()) xml = System.Xml.Linq.XDocument.Load(input);
+        using (var cacheInput = entry.Open()) xml = System.Xml.Linq.XDocument.Load(cacheInput);
         var ns = xml.Root!.Name.Namespace;
         var cell = xml.Descendants(ns + "c").Single(x => (string?)x.Attribute("r") == "G2");
-        cell.Elements(ns + "v").Remove();
+        foreach (var valueElement in cell.Elements(ns + "v").ToList()) valueElement.Remove();
         entry.Delete();
         var replacement = zip.CreateEntry("xl/worksheets/sheet1.xml");
-        using var output = replacement.Open();
-        xml.Save(output);
+        using var cacheOutput = replacement.Open();
+        xml.Save(cacheOutput);
     }
     bool missingRejected = false;
     try { new TenderExcelParser().Parse(new MemoryStream(cacheBytes.ToArray()), "missing-cache.xlsx", new[] { ws.Name }); }
