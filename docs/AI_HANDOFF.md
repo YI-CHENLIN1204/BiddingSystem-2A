@@ -1,3 +1,9 @@
+## 2026-12-03 — D071 / E05-R03 固定展示包（受控PASS）及現有資料資格唯讀稽核
+
+- 產品ec457b1不變，D070 d9d5099後只增封裝測試，研究HEAD52cd4e524011789d8f46f24a61262bed1d195d32。CI run47093707830/job144209006953 SUCCESS，814/814 C#離線檢查、24重建歷史+4原D070目標xlsx共784列、288核心歷史材料列、45 payload加manifest，全SHA與ZIP CRC通過；artifact15712267441（4028832 bytes，2027-03-03到期）已上傳未另下載/截圖未人工視覺審閱。3既有nullable warnings；無DB、未重跑模型/瀏覽器。SYNTHETIC/history_eligible=false，非部署包或真實精度。詳tracker f98918e36eae5e9a45b678707c7f453b61b9b2a3、展示清冊 4faa66ab215960bb0890a3a6e94f7169f8826a20。
+- 已連接Supabase唯讀SELECT實測336 active全Approved/0 Draft、117952標單列、96358未刪除非outlier交易；住宅RC78/SC55/SRC77、廠房RC/SC/SRC各42，336基本欄完整、start_date有值且核定日在台灣今日前。三表存在但close_date與兩source_evidence_json缺；僅新增nullable欄預期0案可用，非已遷移實測，未核實主機實際DB指向。不可由核定/開工日期冒充結案日期、不可認定336全真實；無正式DB寫入或migration。
+- 下一步優先真實來源分類/可信結案與首次可用日期/標單真值及獨立異常標註缺口，必要私有環境C#重播；使用者展示審查/部署另列。E05未結案、E02/E03正式BLOCKED、#5 OPEN，不降門檻，Auto/LLM/部署暫緩，不改共享分支、正式DB、9974。
+
 ## 2026-12-03 — D071 / E05-R03 現有資料資格唯讀稽核；離線封裝執行中（PARTIAL）
 
 - GitHub共享2d574e8→產品ec457b1 ahead138/244檔；產品→D070 d9d5099僅9 commits/7測試及CI檔。現有連接Supabase實際SELECT：336 active全Approved、0 Draft、336核定日早於台灣今日且有start_date，117952標單列、96358有效非outlier交易。住宅RC78/SC55/SRC77、廠房RC/SC/SRC各42，基本資料完整。三表均存在但close_date、兩source_evidence_json均缺；只新增nullable欄預期336均失估算資格，非已遷移實測；現展示主機連線指向尚未核實。未寫入、未migration、未假造日期。
