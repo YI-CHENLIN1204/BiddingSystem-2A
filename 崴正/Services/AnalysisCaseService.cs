@@ -1079,6 +1079,12 @@ namespace 崴正.Services
                 );
             }
 
+            // Source labels are evidence, not the authority when canonical core work conflicts.
+            var conflicts = detailRows.Where(row => row.ConfirmedMajorCategory == null &&
+                Research.StandardWorkCandidate.Classify(row).Reason == "ConflictingScopeEvidence").ToList();
+            if (conflicts.Count > 0)
+                return ServiceResult.Validation($"共有 {conflicts.Count} 筆工項的工程範圍分類衝突。請先在工作表明細預檢確認標準工程大項，再建立待偵錯版本。");
+
             var uncategorizedRows =
                 detailRows
                     .Where(row =>
