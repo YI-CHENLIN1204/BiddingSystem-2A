@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import type { TenderColumnSelection } from '../types/tenderColumns'
+import type { TenderColumnSelection, TenderRowClassification } from '../types/tenderColumns'
 import { apiForm } from '../services/api'
 import TenderImportError from './TenderImportError.vue'
 
@@ -32,6 +32,12 @@ interface InspectionRow {
   standardQuantity: number | null
   standardUnit: string | null
   warnings: string[]
+  rowToken?: string
+  standardWorkName?: string | null
+  suggestedMajorCategory?: string | null
+  classificationState?: string
+  classificationReason?: string
+  confirmedMajorCategory?: string | null
 }
 interface QuantitySummary {
   candidateType: CandidateType
@@ -48,6 +54,7 @@ interface InspectionResult {
   quantitySummaries: QuantitySummary[]
   rows: InspectionRow[]
   notice: string
+  majorCategoryOptions?: string[]
 }
 
 const props = defineProps<{ file: File | null; modelValue: string[]; columnSelections?: TenderColumnSelection[] }>()
@@ -58,13 +65,44 @@ const emit = defineEmits<{
 }>()
 
 const manual = ref<TenderColumnSelection[]>([])
+const confirmed = ref<Record<string, TenderRowClassification & { sheetName: string }>>({})
+function rowKey(row: InspectionRow) { return JSON.stringify([row.sheetName, row.rowNumber]) }
+function emptyColumns(sheetName: string): TenderColumnSelection {
+  return {sheetName,headerRow:0,nameColumn:0,unitColumn:0,quantityColumn:0,priceColumn:0,amountColumn:0,codeColumn:0,specColumn:0,majorColumn:0,noteColumn:0}
+}
+function selectedSettings(): TenderColumnSelection[] {
+  return props.modelValue.flatMap(sheetName => {
+    const columns = manual.value.find(x=>x.sheetName===sheetName)
+    const rows = Object.values(confirmed.value).filter(x=>x.sheetName===sheetName)
+      .map(({rowNumber,rowToken,majorCategory})=>({rowNumber,rowToken,majorCategory}))
+    if (!columns && !rows.length) return []
+    return [{...(columns ?? emptyColumns(sheetName)),rowClassifications:rows}]
+  })
+}
+function publishSettings() { emit('update:columnSelections', selectedSettings()) }
+function confirmRow(row: InspectionRow, majorCategory: string) {
+  const key = rowKey(row)
+  if (!majorCategory) delete confirmed.value[key]
+  else if (row.rowToken) confirmed.value[key] = {sheetName:row.sheetName,rowNumber:row.rowNumber,rowToken:row.rowToken,majorCategory}
+  publishSettings()
+}
+function confirmSuggested() {
+  for (const row of inspection.value?.rows ?? []) {
+    if (row.rowToken && row.suggestedMajorCategory && ['Candidate','Provisional'].includes(row.classificationState ?? '') && !confirmed.value[rowKey(row)]) {
+      confirmed.value[rowKey(row)] = {sheetName:row.sheetName,rowNumber:row.rowNumber,rowToken:row.rowToken,majorCategory:row.suggestedMajorCategory}
+    }
+  }
+  publishSettings()
+}
+
 const fields = [{key:'headerRow',label:'表頭列'},{key:'nameColumn',label:'名稱欄'},{key:'unitColumn',label:'單位欄'},{key:'quantityColumn',label:'數量欄'},{key:'priceColumn',label:'單價欄（選填）'},{key:'amountColumn',label:'複價欄（選填）'},{key:'codeColumn',label:'項次欄'},{key:'specColumn',label:'規格欄'},{key:'majorColumn',label:'工程大項欄'},{key:'noteColumn',label:'備註欄'}] as const
 function enableManual(name: string, checked: boolean) {
   manual.value = checked ? [...manual.value, {sheetName:name, headerRow:1,nameColumn:2,unitColumn:3,quantityColumn:4,priceColumn:5,amountColumn:6,codeColumn:1,specColumn:0,majorColumn:0,noteColumn:0}] : manual.value.filter(x=>x.sheetName!==name)
 }
 watch(manual, () => {
   ++inspectionRequestId; inspection.value = null; inspectionError.value = ''; inspecting.value = false
-  emit('update:columnSelections', manual.value.filter(x=>props.modelValue.includes(x.sheetName)).map(x=>({...x})))
+  confirmed.value = {}
+  publishSettings()
 }, {deep:true})
 const sheets = ref<SheetPreview[]>([])
 const loading = ref(false)
@@ -95,6 +133,7 @@ watch(() => props.file, async (file) => {
   const id = ++requestId
   ++inspectionRequestId
   manual.value = []
+  confirmed.value = {}
   emit('update:columnSelections', [])
   sheets.value = []
   inspection.value = null
@@ -128,6 +167,8 @@ watch(() => props.file, async (file) => {
 watch(() => props.modelValue.join('\u001f'), () => {
   ++inspectionRequestId
   manual.value = manual.value.filter(x=>props.modelValue.includes(x.sheetName))
+  confirmed.value = {}
+  publishSettings()
   inspecting.value = false
   inspection.value = null
   inspectionError.value = ''
@@ -151,7 +192,7 @@ async function inspectSelected() {
     const data = new FormData()
     data.append('excelFile', originalFile)
     data.append('includedSheetNames', JSON.stringify(selected))
-    data.append('columnSelections', JSON.stringify(manual.value.filter(x=>selected.includes(x.sheetName))))
+    data.append('columnSelections', JSON.stringify(selectedSettings()))
     const result = await apiForm<InspectionResult>('/tender-import/inspect', data)
     if (id !== inspectionRequestId || originalFile !== props.file) return
     inspection.value = result
@@ -272,11 +313,17 @@ function typeName(type: CandidateType) {
             {{ choice.name }}
           </button>
         </div>
+        <div v-if="inspection.majorCategoryOptions?.length" class="border rounded p-2 mb-2">
+          <strong>標準工項及工程大項確認</strong>
+          <p class="small text-muted mb-2">系統依工項及規格提出分類建議，施工範圍不足者為暫定；原始分類保留。請核對後逐列選擇，或確認本次所有有建議且尚未確認的明細。歧義及無建議列不會自動改類；純工項仍可計價。已確認 {{ Object.keys(confirmed).length }} 筆。</p>
+          <button type="button" class="btn btn-sm btn-outline-primary" @click="confirmSuggested"
+            :disabled="!inspection.rows.some(r=>r.rowToken && r.suggestedMajorCategory && ['Candidate','Provisional'].includes(r.classificationState ?? '') && !confirmed[rowKey(r)])">確認全部未確認的分類建議</button>
+        </div>
         <div class="table-responsive" style="max-height: 480px; overflow: auto;">
           <table class="table table-sm table-striped table-bordered align-middle small" style="min-width: 1500px; table-layout: auto;">
             <thead class="table-light" style="position: sticky; top: 0; z-index: 1;">
               <tr>
-                <th>來源</th><th>工項／規格</th><th>工程大項</th><th>辨識</th>
+                <th>來源</th><th>工項／規格</th><th>目前工程大項</th><th>標準工項／工程大項確認</th><th>辨識</th>
                 <th class="text-end">原始數量</th><th>單位</th>
                 <th class="text-end">單價</th><th class="text-end">複價</th>
                 <th class="text-end">候選標準量</th><th>注意事項</th>
@@ -286,7 +333,18 @@ function typeName(type: CandidateType) {
               <tr v-for="row in shownRows" :key="row.sheetName + ':' + row.rowNumber">
                 <td class="text-nowrap">{{ row.sheetName }} 第 {{ row.rowNumber }} 列</td>
                 <td style="min-width: 320px; max-width: 480px; white-space: normal; overflow-wrap: anywhere;">{{ row.itemName }}<div v-if="row.spec" class="text-muted">{{ row.spec }}</div></td>
-                <td class="text-nowrap">{{ row.effectiveMajorCategory ?? '未辨識' }}</td>
+                <td class="text-nowrap">{{ confirmed[rowKey(row)]?.majorCategory ?? row.effectiveMajorCategory ?? '未辨識' }}</td>
+                <td style="min-width: 220px">
+                  <div>{{ row.standardWorkName ?? '尚無標準工項建議' }}</div>
+                  <div class="small text-muted">{{ row.suggestedMajorCategory ?? '待確認' }}{{ row.classificationState === 'Provisional' ? '（暫定）' : row.classificationState === 'Review' ? '（需核對）' : '' }}</div>
+                  <select v-if="row.rowToken && inspection.majorCategoryOptions?.length" class="form-select form-select-sm mt-1"
+                    :aria-label="'確認 ' + row.sheetName + ' 第 ' + row.rowNumber + ' 列工程大項'"
+                    :value="confirmed[rowKey(row)]?.majorCategory ?? ''"
+                    @change="confirmRow(row, ($event.target as HTMLSelectElement).value)">
+                    <option value="">沿用原分類（未人工確認）</option>
+                    <option v-for="category in inspection.majorCategoryOptions" :key="category" :value="category">{{ category }}</option>
+                  </select>
+                </td>
                 <td class="text-nowrap">{{ typeName(row.candidateType) }}</td>
                 <td class="text-end">{{ number(row.qty) }}</td>
                 <td>{{ row.unit || '—' }}</td>
@@ -301,7 +359,7 @@ function typeName(type: CandidateType) {
                 </td>
               </tr>
               <tr v-if="!shownRows.length">
-                <td colspan="10" class="text-center text-muted">此篩選條件沒有候選明細</td>
+                <td colspan="11" class="text-center text-muted">此篩選條件沒有候選明細</td>
               </tr>
             </tbody>
           </table>
