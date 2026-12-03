@@ -85,7 +85,7 @@ function publishSettings() { emit('update:columnSelections', selectedSettings())
 function confirmRow(row: InspectionRow, majorCategory: string) {
   const key = rowKey(row)
   const prior=confirmed.value[key]
-  const quantityDecision=majorCategory && majorCategory!=='結構體工程' ? undefined : prior?.quantityDecision
+  const quantityDecision=(majorCategory || row.effectiveMajorCategory)!=='結構體工程' ? undefined : prior?.quantityDecision
   if (!majorCategory && !quantityDecision) delete confirmed.value[key]
   else if (row.rowToken) confirmed.value[key] = {sheetName:row.sheetName,rowNumber:row.rowNumber,rowToken:row.rowToken,majorCategory,quantityDecision}
   publishSettings()
