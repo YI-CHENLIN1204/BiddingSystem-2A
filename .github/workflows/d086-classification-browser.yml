@@ -1,0 +1,67 @@
+name: D086 classification browser
+on:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths:
+      - 'tests/D086BrowserFixture/**'
+      - 'frontend/tests/d086-classification-browser.mjs'
+      - '.github/workflows/d086-classification-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: e04_http_fixture
+          POSTGRES_USER: e04_http_fixture
+          POSTGRES_PASSWORD: e04_http_fixture
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U e04_http_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      ConnectionStrings__DefaultConnection: Host=127.0.0.1;Port=5432;Database=e04_http_fixture;Username=e04_http_fixture;Password=e04_http_fixture
+      Standalone__Enabled: 'true'
+      Standalone__InteractiveDemo: 'true'
+      Standalone__Port: '19973'
+      OneD__BaseUrl: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: dotnet run --project tests/E04RecoveryFixture/E04RecoveryFixture.csproj -c Release -- /tmp/e04-workbooks
+      - run: dotnet run --project tests/D086BrowserFixture/D086BrowserFixture.csproj -c Release -- /tmp/d086
+      - run: dotnet publish 崴正/崴正.csproj -c Release -o /tmp/e04-app
+      - working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - run: |
+          mkdir -p /tmp/e04-app/wwwroot
+          cp -a frontend/dist/. /tmp/e04-app/wwwroot/
+          (cd /tmp/e04-app; exec dotnet 崴正.dll) > /tmp/e04-app.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; tail -100 /tmp/e04-app.log' EXIT
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:19973/health/live >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:19973/health/live
+          cd frontend
+          node tests/d086-classification-browser.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d086-classification-browser
+          path: /tmp/d086/*.png
