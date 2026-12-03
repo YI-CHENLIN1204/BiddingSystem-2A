@@ -11,6 +11,7 @@ using 崴正.Services;
 const string conn = "Host=127.0.0.1;Port=5432;Database=d085_fixture;Username=d085_fixture;Password=d085_fixture";
 if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true") throw new Exception("Disposable CI only");
 using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(conn).Options);
+System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
 int checks = 0;
 void Check(bool ok, string name)
 {
