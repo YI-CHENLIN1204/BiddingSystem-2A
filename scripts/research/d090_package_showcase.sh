@@ -25,6 +25,9 @@ fingerprint() {
 fingerprint "$source_db" > "$out/evidence/database-fingerprint.tsv"
 pg_dump -h 127.0.0.1 -p 5432 -U e05_traceable_fixture --format=custom --no-owner --no-privileges --schema=public "$source_db" > "$out/demo-only.dump"
 createdb -h 127.0.0.1 -p 5432 -U e05_traceable_fixture "$restore_db"
+# Newly created CI restore database inherits public from template1; archive recreates it.
+# Only remove the empty schema in the fixed, newly created restore database (no CASCADE).
+"${pg[@]}" -d "$restore_db" -c 'DROP SCHEMA public'
 pg_restore -h 127.0.0.1 -p 5432 -U e05_traceable_fixture --exit-on-error --no-owner --no-privileges -d "$restore_db" "$out/demo-only.dump"
 fingerprint "$restore_db" > /tmp/d090/restored.tsv
 cmp "$out/evidence/database-fingerprint.tsv" /tmp/d090/restored.tsv
