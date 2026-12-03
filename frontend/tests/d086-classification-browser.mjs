@@ -9,8 +9,8 @@ const api=async(path)=>{let r=await page.request.get(base+'/api'+path,{headers:{
 const response=async(path,action,status=200)=>{let [r]=await Promise.all([page.waitForResponse(r=>r.url().endsWith(path)&&r.request().method()==='POST'&&(!path.endsWith('/major-price-analysis')||r.request().postDataJSON()?.majorCategory==='結構體工程')),action()]);assert.equal(r.status(),status,path+' '+await r.text());return r.json()}
 async function fields(root,name,historical){
  await root.getByLabel(historical?'工程專案名稱':'案件名稱',{exact:true}).fill(name)
- for(const [label,value] of [['建案類型','住宅'],['結構類型','RC'],['縣市','臺中市']])await root.locator('label.field').filter({has:root.getByText(label,{exact:true})}).locator('select').selectOption(value)
- for(const [label,value] of [[historical?'總樓地板面積':'總樓地板面積（m²）','1000'],['基地面積','500'],['地上樓層','4'],['地下樓層','0']])await root.locator('label.field').filter({has:root.getByText(label,{exact:true})}).locator('input').fill(value)
+ for(const [label,value] of [['建案類型','住宅'],['結構類型','RC'],['縣市','臺中市']])await root.locator('label.field').filter({has:page.getByText(label,{exact:true})}).locator('select').selectOption(value)
+ for(const [label,value] of [[historical?'總樓地板面積':'總樓地板面積（m²）','1000'],['基地面積','500'],['地上樓層','4'],['地下樓層','0']])await root.locator('label.field').filter({has:page.getByText(label,{exact:true})}).locator('input').fill(value)
  if(historical)await root.locator('input[type=date]').fill('2025-01-01')
  else await root.locator('input[type=month]').fill('2025-01')
 }
@@ -19,7 +19,7 @@ async function selectAndInspect(root){
  await response('/tender-import/preview',()=>root.locator('input[type=file]').setInputFiles(file))
  await wait(picker.getByText('未選舊版',{exact:true}))
  for(const name of ['工程總表','甲表','乙表','任意名稱','基礎表','待確認表']){
-  await picker.locator('label').filter({has:picker.getByText(name,{exact:true})}).locator('input[type=checkbox]').check()
+  await picker.locator('label').filter({has:page.getByText(name,{exact:true})}).locator('input[type=checkbox]').check()
  }
  const report=await response('/tender-import/inspect',()=>picker.getByRole('button',{name:'檢查選取工作表的全部候選明細'}).click())
  assert.equal(report.totalRows,9)
@@ -49,7 +49,7 @@ async function observe(id,vid,expected){
  const q=await response('/quantity-analysis',()=>page.getByRole('button',{name:'數量估算',exact:true}).click())
  assert.equal(q.analysisBidVersionId,vid)
  for(const [n,qty] of [['鋼筋',100],['混凝土',10]]){let x=q.result.items.find(x=>x.detectionCategoryName===n);assert.ok(x);assert.equal(x.observedQuantity,qty)}
- await wait(page.getByRole('button',{name:'價格異常',exact:true}));
+ await page.getByRole('button',{name:'價格異常',exact:true}).waitFor({state:'visible'});
  const p=await response('/major-price-analysis',()=>page.getByRole('button',{name:'價格異常',exact:true}).click())
  assert.equal(p.analysisBidVersionId,vid);assert.equal(p.result.observedAmount,expected)
  console.log('D086 observed',JSON.stringify({vid,price:expected,quantities:[100,10],priceLight:p.result.trafficLight,quantityLights:q.result.items.map(x=>x.trafficLight)}))
