@@ -1,3 +1,9 @@
+## 2026-12-03 — D069 / E05-R01 凍結可追溯Excel完整量價展示（受控PASS）
+
+- 產品候選ec457b1，研究測試HEAD ccb256ed5f735baced31f11a8f8f68cf8e08edd9；tests/E05TraceableShowcase、frontend/tests/e05-traceable-showcase.mjs及workflow。首輪run47077605265附件多根路徑失敗，修正後run47077660980/job144153008683 SUCCESS，1467/1467 C#斷言，24實際Excel Draft/人工審核/Publish、672價列/288有效材料交易、384排除量仍保價；3既有nullable warnings，後端及Vue build成功。詳D069 tracker commit 9a104a95bf97cce748b4180db43bc2511e146d6e。
+- 固定最小ID住宅RC-001/廠房RC-049各28列，真實HTTP multipart+Vue點擊，4 Completed Run，零捕獲pageerror/API≥400；六scope觀測/三分位/8參考案集合/燈號與D067 factor1完全一致。住宅83.564m³/13085.899kg/970728.55元，廠房28.948m³/4519.999kg/336994.82元，六項Green。artifact15703289556已上傳，未另下載或人工視覺審閱。人工映射依合成來源，日期僅隔離測試；非Auto/新盲測/真實準確率/全工程價，兩案例全綠不能掩蓋D067高FPR。
+- 下一步E05-R02固定展示清冊與證據揭露、必要正常/異常/不足資料展示驗證，避免重跑既有實驗；E02/E03正式BLOCKED、#5 OPEN，不降門檻，Auto/LLM/部署暫緩。無產品/算法/SQL修改，未改共享分支、正式DB、9974。
+
 ## 2026-12-03 — D069 / E05-R01 歷史Excel整合PASS；瀏覽器待驗（PARTIAL）
 
 - 第二輪run47077660980/job144153008683 實際C#歷史流程及dotnet publish步驟SUCCESS，24 Approved/672價列/288有效材料交易、384排除量但保留價格的工項；凍結D062/D067同分割/價格，按來源人工映射非Auto，隔離fixture日期非歷史事實。完整job尚未結束；npm/前端建置及瀏覽器安裝中，六scope真實Vue比對未取得結果。詳tracker commit 68517193cce8e0ba95d63a22e0637c32e9df77ee。
