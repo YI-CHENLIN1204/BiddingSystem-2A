@@ -1,0 +1,50 @@
+name: D067 frozen traceable RC controlled accuracy
+on:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths:
+      - 'tests/D067TraceableAccuracy/**'
+      - '.github/workflows/d067-traceable-accuracy.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  close-date-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: e03_tier_fixture
+          POSTGRES_USER: e03_tier_fixture
+          POSTGRES_PASSWORD: e03_tier_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U e03_tier_fixture -d e03_tier_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 47039677218
+          github-token: ${{ github.token }}
+          name: traceable-rc-boq
+          path: /tmp/d062
+      - run: python3 tests/D067TraceableAccuracy/prepare.py /tmp/d062 /tmp/d067.json
+      - run: dotnet run --project tests/D067TraceableAccuracy/D067TraceableAccuracy.csproj -c Release -- /tmp/d067.json
+      - run: python3 tests/D067TraceableAccuracy/metrics.py /tmp/d067.json d067-observations.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d067-controlled-accuracy
+          path: |
+            d067-observations.json
+            d067-summary.json
+            /tmp/d067.json
