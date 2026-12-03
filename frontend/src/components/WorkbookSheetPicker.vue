@@ -38,6 +38,8 @@ interface InspectionRow {
   classificationState?: string
   classificationReason?: string
   confirmedMajorCategory?: string | null
+  quantityReviewOptions?: string[]
+  confirmedQuantityDecision?: string | null
 }
 interface QuantitySummary {
   candidateType: CandidateType
@@ -57,7 +59,7 @@ interface InspectionResult {
   majorCategoryOptions?: string[]
 }
 
-const props = defineProps<{ file: File | null; modelValue: string[]; columnSelections?: TenderColumnSelection[] }>()
+const props = defineProps<{ file: File | null; modelValue: string[]; columnSelections?: TenderColumnSelection[]; quantityReview?: boolean }>()
 const emit = defineEmits<{
   'update:modelValue': [value: string[]]
   'update:ready': [value: boolean]
@@ -74,7 +76,7 @@ function selectedSettings(): TenderColumnSelection[] {
   return props.modelValue.flatMap(sheetName => {
     const columns = manual.value.find(x=>x.sheetName===sheetName)
     const rows = Object.values(confirmed.value).filter(x=>x.sheetName===sheetName)
-      .map(({rowNumber,rowToken,majorCategory})=>({rowNumber,rowToken,majorCategory}))
+      .map(({rowNumber,rowToken,majorCategory,quantityDecision})=>({rowNumber,rowToken,majorCategory,quantityDecision}))
     if (!columns && !rows.length) return []
     return [{...(columns ?? emptyColumns(sheetName)),rowClassifications:rows}]
   })
@@ -82,14 +84,22 @@ function selectedSettings(): TenderColumnSelection[] {
 function publishSettings() { emit('update:columnSelections', selectedSettings()) }
 function confirmRow(row: InspectionRow, majorCategory: string) {
   const key = rowKey(row)
-  if (!majorCategory) delete confirmed.value[key]
-  else if (row.rowToken) confirmed.value[key] = {sheetName:row.sheetName,rowNumber:row.rowNumber,rowToken:row.rowToken,majorCategory}
+  const prior=confirmed.value[key]
+  const quantityDecision=majorCategory && majorCategory!=='結構體工程' ? undefined : prior?.quantityDecision
+  if (!majorCategory && !quantityDecision) delete confirmed.value[key]
+  else if (row.rowToken) confirmed.value[key] = {sheetName:row.sheetName,rowNumber:row.rowNumber,rowToken:row.rowToken,majorCategory,quantityDecision}
+  publishSettings()
+}
+function confirmQuantity(row: InspectionRow, quantityDecision: string) {
+  const key=rowKey(row), prior=confirmed.value[key]
+  if (!quantityDecision && !prior?.majorCategory) delete confirmed.value[key]
+  else if(row.rowToken) confirmed.value[key]={sheetName:row.sheetName,rowNumber:row.rowNumber,rowToken:row.rowToken,majorCategory:prior?.majorCategory ?? '',quantityDecision:quantityDecision || undefined}
   publishSettings()
 }
 function confirmSuggested() {
   for (const row of inspection.value?.rows ?? []) {
-    if (row.rowToken && row.suggestedMajorCategory && ['Candidate','Provisional'].includes(row.classificationState ?? '') && !confirmed.value[rowKey(row)]) {
-      confirmed.value[rowKey(row)] = {sheetName:row.sheetName,rowNumber:row.rowNumber,rowToken:row.rowToken,majorCategory:row.suggestedMajorCategory}
+    if (row.rowToken && row.suggestedMajorCategory && ['Candidate','Provisional'].includes(row.classificationState ?? '') && !confirmed.value[rowKey(row)]?.majorCategory) {
+      confirmed.value[rowKey(row)] = {sheetName:row.sheetName,rowNumber:row.rowNumber,rowToken:row.rowToken,majorCategory:row.suggestedMajorCategory,quantityDecision:row.suggestedMajorCategory==='結構體工程'?confirmed.value[rowKey(row)]?.quantityDecision:undefined}
     }
   }
   publishSettings()
@@ -315,9 +325,9 @@ function typeName(type: CandidateType) {
         </div>
         <div v-if="inspection.majorCategoryOptions?.length" class="border rounded p-2 mb-2">
           <strong>標準工項及工程大項確認</strong>
-          <p class="small text-muted mb-2">系統依工項及規格提出分類建議，施工範圍不足者為暫定；原始分類保留。請核對後逐列選擇，或確認本次所有有建議且尚未確認的明細。歧義及無建議列不會自動改類；純工項仍可計價。已確認 {{ Object.keys(confirmed).length }} 筆。</p>
+          <p class="small text-muted mb-2">系統依工項及規格提出分類建議，施工範圍不足者為暫定；原始分類保留。請核對後逐列選擇，或確認本次所有有建議且尚未確認的明細。歧義及無建議列不會自動改類；純工項仍可計價。已確認 {{ Object.values(confirmed).filter(x=>x.majorCategory).length }} 筆工程大項。<span v-if="props.quantityReview">材料量確認 {{ Object.values(confirmed).filter(x=>x.quantityDecision).length }} 筆；原始數量與價格不變。</span></p>
           <button type="button" class="btn btn-sm btn-outline-primary" @click="confirmSuggested"
-            :disabled="!inspection.rows.some(r=>r.rowToken && r.suggestedMajorCategory && ['Candidate','Provisional'].includes(r.classificationState ?? '') && !confirmed[rowKey(r)])">確認全部未確認的分類建議</button>
+            :disabled="!inspection.rows.some(r=>r.rowToken && r.suggestedMajorCategory && ['Candidate','Provisional'].includes(r.classificationState ?? '') && !confirmed[rowKey(r)]?.majorCategory)">確認全部未確認的分類建議</button>
         </div>
         <div class="table-responsive" style="max-height: 480px; overflow: auto;">
           <table class="table table-sm table-striped table-bordered align-middle small" style="min-width: 1500px; table-layout: auto;">
@@ -345,7 +355,15 @@ function typeName(type: CandidateType) {
                     <option v-for="category in inspection.majorCategoryOptions" :key="category" :value="category">{{ category }}</option>
                   </select>
                 </td>
-                <td class="text-nowrap">{{ typeName(row.candidateType) }}</td>
+                <td style="min-width: 190px">
+                  {{ typeName(row.candidateType) }}
+                  <select v-if="props.quantityReview && row.rowToken && row.quantityReviewOptions?.length && (confirmed[rowKey(row)]?.majorCategory || row.effectiveMajorCategory)==='結構體工程'"
+                    class="form-select form-select-sm mt-1" :aria-label="'確認 ' + row.sheetName + ' 第 ' + row.rowNumber + ' 列材料量'"
+                    :value="confirmed[rowKey(row)]?.quantityDecision ?? ''" @change="confirmQuantity(row, ($event.target as HTMLSelectElement).value)">
+                    <option value="">沿用自動辨識</option>
+                    <option v-for="choice in row.quantityReviewOptions" :key="choice" :value="choice">{{ choice==='Exclude'?'不納入材料量（保留價格）':choice==='Rebar'?'確認為鋼筋材料量':'確認為混凝土材料量' }}</option>
+                  </select>
+                </td>
                 <td class="text-end">{{ number(row.qty) }}</td>
                 <td>{{ row.unit || '—' }}</td>
                 <td class="text-end">{{ number(row.unitPrice) }}</td>
