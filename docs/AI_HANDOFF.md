@@ -1,3 +1,10 @@
+## 2026-12-03 — D062 可追溯RC指定範圍BOQ原型（生成及獨立算量PASS；工程/價格校準PARTIAL）
+
+- 研究commit d9dd0d1bffc81c4a556372437da2a1e6abddb4d5，tests/TraceableRcBoq/{generate.py,verify.py,sources.json,README.md}及workflow。96格網情境（住宅/廠房各48）、1536構件分組、2688明細，零亂數，全量來源/規格/單位/公式/料工計量口徑；SYNTHETIC、history_eligible=false、engineering_validated=false，無假歷史日期。詳D062 tracker commit 6272871b79a5e1dd96f31bae1a04e7f2aab85980。
+- 同臺南2026-01公開土木預算代理（1/22表、1/23發函）：混凝土280 2775+641.50/m3，SD280(#3~5) 17.25465+9.515/kg，SD420(#6~9) 18.30302+9.515/kg，甲種模板550.50/m2；鋼筋材料charge含參考耗用因子非實際採購量，施工/輔助不重複量，模板合併價一次。1月表文字成功、截圖失敗；另4月表截圖成功未使用。鋼筋台北參考圖截圖確認D13=.994、D19=2.250kg/m，03110模板接觸面計量。價格不是民間決標、市場分布或建築模板校準。
+- 矩形地上RC板梁柱及模板交接扣除，D13板雙向雙層及簡化箍筋、D19梁柱直段，板筋搭接及箍筋彎勾是假設，梁柱錨定/搭接/耐震細部及荷載未校核；基礎/地下室/牆/樓梯/開口/其他工種未涵蓋，非完整合約或可施工圖。CI run47039677218/job144024555444 SUCCESS，獨立逐構件枚舉Decimal核對1536/2688及SHA、兩次diff一致；artifact15688182148（四CSV/來源/manifest）上傳未另下載。RC-001 327.6075m2、83.564m3、13085.899kg、601.140m2、指定範圍直接費970728.55元。無新C#模型/匯入驗證。
+- 下一步D063先審查新RC原型設計假設及價格適用性，列完整明細適用範圍與證據清冊（舊住宅100/廠房67碼），優先以可追溯算量/實體件數及匹配價源擴充；無證據保留OutOfScope/workflow-only。尚無外部工程核定，禁止替換原336資料/舊實驗成績或直接發布為歷史。E02/E03正式BLOCKED、E04-R06暫後、E05未驗收、#5 OPEN，Auto/LLM/部署暫緩，未改共享分支、正式DB、9974。
+
 ## 2026-12-03 — D061 模擬標單逐明細可信度稽核（來源及算術可重現；未通過工程校準）
 
 - 使用者要求包含所有明細的生成可參考性，暫緩E04-R06 migration；研究commit 37042a695a0192aeae4a32a1373e2b22a5b69bf8、稽核trace修正 fc4a08d60cb56f3cf9b994e732465dc3fb77bc5d，tests/SyntheticBoqAudit及workflow。首輪run47036678783 FAILURE（trace KeyError），最終run47036796086/job144014913504 SUCCESS，artifact15686227530（summary/item-audit/component-audit，未另下載）。詳D061 tracker commit 1bccf9a5bf68153a979b61713fd1024ae7d77100。原生成器/模型/DB不變，無C#估算重跑，無私有資料上傳。
