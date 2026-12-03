@@ -45,7 +45,7 @@ const bulkTarget = computed(() => ({
   totalFloorArea: form.value.totalFloorArea, siteArea: form.value.siteArea, floorCount: form.value.floorCount,
   basementFloorCount: form.value.basementFloorCount,
   projectDate: form.value.estimationDate ?? '',
-  useCloseDate: true,
+  useCloseDate: form.value.estimationDate !== taiwanToday(),
 }))
 const result = ref<StructuralEstimationResult | null>(null)
 const loading = ref(false)
@@ -96,7 +96,7 @@ async function estimate() {
           floorCount: form.value.floorCount,
           basementFloorCount: form.value.basementFloorCount,
           projectDate: form.value.estimationDate,
-          useCloseDate: true,
+          useCloseDate: form.value.estimationDate !== taiwanToday(),
         },
         majorCategory: '結構體工程',
         observedAmount: null,
@@ -170,7 +170,7 @@ async function estimateCore() {
 
 <template>
   <div class="page-stack structural-estimation">
-    <div class="page-intro"><div><h2>工程與材料估算</h2><p>依歷史建案估算，不建立案件或寫入歷史。</p></div></div>
+    <div class="page-intro"><div><h2>工程與材料估算</h2><p>依已核定最終標單估算，不建立案件或寫入歷史。今日採現有核定資料及開工日期；過往基準日採嚴格結案日期回測。</p></div></div>
     <div class="estimate-modes" role="group" aria-label="估算類型">
       <button v-for="mode in [{ key: 'price', label: '結構體工程價格' }, { key: 'core', label: '鋼筋與混凝土數量' }, { key: 'bulk', label: '其他大宗工項數量' }] as const" :key="mode.key"
         type="button" :class="{ active: analysisMode === mode.key }" :aria-pressed="analysisMode === mode.key" @click="analysisMode = mode.key">{{ mode.label }}</button>
@@ -309,7 +309,7 @@ async function estimateCore() {
             <thead>
               <tr>
                 <th>建案</th>
-                <th>結案日期</th>
+                <th>參考日期</th>
                 <th>樓地板面積</th>
                 <th>結構體總價</th>
                 <th>每坪單價</th>
