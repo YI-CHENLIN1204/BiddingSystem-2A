@@ -94,7 +94,7 @@ assert result['factory']['counts'].get('fractional_count_lines',0)==0
 source=root/'tests/E02FinalCandidate/generate_fixture.py';line=next(i for i,x in enumerate(source.read_text().splitlines(),1) if x.strip().startswith('cv=sum('))
 captured={}
 def trace(frame,event,arg):
-    if frame.f_code.co_filename==str(source) and event=='line' and frame.f_lineno==line:
+    if frame.f_code.co_filename==str(source) and frame.f_code.co_name=='<module>' and event=='line' and frame.f_lineno==line:
         x=frame.f_locals
         captured[x['pid']]=(list(x['shapes']),list(x['schedules']),list(x['rates']))
     return trace
