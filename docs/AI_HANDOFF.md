@@ -1,3 +1,8 @@
+## 2026-12-04 — D098 日常量價整合與缺結案日瀏覽器PASS；分離Docker回歸啟動
+
+- E02 Run CI47168987188兩job completed/success：144476814905實際10/10（現有核定六案、量排工資/價含工資、舊Run保留、新Run存檔、原建案日期不變）；144476813882四個前端情境PASS（混合有效與灰燈、無歷史不編估、PascalCase舊Run、追加Run採今日）。D089 CI47169025110/job144476948697 SUCCESS，隔離PG UPDATE 5清除結案日，實際免上傳價348000元/鋼筋1000kg/混凝土100m3各5參考，過往日期排除、不寫入case/project、無browser errors。
+- 研究HEAD51640e47c40c04136ab760a39ab31d3ca833d7d4，相對54e7111僅.github/workflows/docker-split-smoke.yml新增研究分支push觸發；CI47169312564三job（smoke144477962645、metric-unit-postgres144477963297、workbook-contract144477963365）仍in_progress。既有D068 migration rollback 32/32 PASS僅隔離舊版0db9b48，不等於正式020a40c已遷移。下一步確認Docker回歸，核實必要歷史/大宗入口、執行兩nullable migration及獨立欄位/筆數/原站API核對，再更新部署腳本固定候選。正式DB未寫、9973仍020a40c、9974/9977不動。E02/E03正式BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D097 日常核定歷史與嚴格回測分離（CI待完整結論）
 
 - 使用者終端確認正式Supabase public schema pg_dump成功，6,899,724 bytes，/home/grpe/2a-split/backups/2a-before-upgrade-20261204-014854.dump；登入、TOC及SHA產生PASS，未做完整還原。使用者確認業務上僅最終標單入歷史，結案日期可選填；不再推算或回填336案日期。
