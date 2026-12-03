@@ -1,5 +1,6 @@
 // Actual HTTP/Vue; deterministic scenario contract, NOT a new accuracy study.
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { chromium } from 'playwright'
 import { readFile,writeFile } from 'node:fs/promises'
 const dir='/tmp/e05-showcase',base='http://127.0.0.1:19973'
@@ -11,6 +12,19 @@ assert.ok(c)
 const browser=await chromium.launch({headless:true})
 const page=await browser.newPage({viewport:{width:1440,height:1000}})
 const errors=[],report=[],savedRuns=[]
+// This test is pinned to the ephemeral GitHub Actions service. Never use an app/production connection string.
+function fixtureSql(sql){
+ assert.equal(process.env.GITHUB_ACTIONS,'true')
+ assert.equal(process.env.ConnectionStrings__DefaultConnection,'Host=127.0.0.1;Port=5432;Database=e05_traceable_fixture;Username=e05_traceable_fixture;Password=e05_traceable_fixture')
+ return execFileSync('psql',['-X','-h','127.0.0.1','-p','5432','-U','e05_traceable_fixture','-d','e05_traceable_fixture','-v','ON_ERROR_STOP=1','-Atq','-c',sql],{encoding:'utf8',env:{...process.env,PGPASSWORD:'e05_traceable_fixture'}}).trim()
+}
+let eligibilitySuspended=false
+function restoreEligibility(){
+ if(eligibilitySuspended){
+  assert.equal(fixtureSql("WITH updated AS (UPDATE public.project_master SET close_date=DATE '2026-01-22' WHERE project_type='住宅' AND close_date IS NULL RETURNING 1) SELECT count(*) FROM updated"),'12')
+  eligibilitySuspended=false
+ }
+}
 page.on('pageerror',e=>errors.push(String(e)))
 page.on('response',r=>{if(r.url().startsWith(base+'/api/')&&r.status()>=400)errors.push(r.status()+' '+r.url())})
 const api=async(path,opts={})=>{
@@ -39,6 +53,8 @@ async function runScenario(id,vid,tag,expected,lights){
  await page.getByRole('button',{name:'數量估算',exact:true}).click()
  const qr=await qpending;assert.equal(qr.status(),200);const q=await qr.json()
  assert.equal(q.analysisBidVersionId,vid);assert.equal(q.result.items.length,2)
+ const taiwanToday=new Date(Date.now()+8*3600*1000).toISOString().slice(0,10)
+ assert.equal(q.asOfDate.slice(0,10),taiwanToday,'analysis uses actual Taiwan estimation day, not project metadata date')
  const results=[]
  for(const [scope,n,v] of [[0,'混凝土',expected.concrete],[1,'鋼筋',expected.steel]]){
   const x=q.result.items.find(z=>z.detectionCategoryName===n);assert.ok(x)
@@ -85,14 +101,22 @@ try{
  await old.getByRole('button',{name:'查看結果'}).click()
  await wait(page.getByRole('row').filter({has:page.getByText('鋼筋',{exact:true})}).filter({has:page.locator('.traffic.green')}).first())
  await page.screenshot({path:dir+'/restored-v1.png',fullPage:true})
+ // The date on a case is metadata, not an as-of override (E02-R20 contract).
+ // Temporarily suspend only the 12 residential fixture histories; factory histories remain.
+ assert.equal(fixtureSql("SELECT count(*) FROM public.project_master WHERE project_type='住宅' AND close_date=DATE '2026-01-22'"),'12')
+ assert.equal(fixtureSql("WITH updated AS (UPDATE public.project_master SET close_date=NULL WHERE project_type='住宅' AND close_date=DATE '2026-01-22' RETURNING 1) SELECT count(*) FROM updated"),'12')
+ eligibilitySuspended=true
+ assert.equal(fixtureSql("SELECT count(*) FROM public.project_master WHERE project_type='廠房' AND close_date=DATE '2026-01-22'"),'12')
  const gray=await create('SYNTHETIC E05 RC-001 insufficient history','2026-01-21')
+ assert.equal((await api('/analysis-cases/'+gray.analysisCaseId)).case.projectDate.slice(0,10),'2026-01-21')
  await page.goto(base+'/analysis-cases/'+gray.analysisCaseId)
  await wait(page.getByRole('heading',{name:'SYNTHETIC E05 RC-001 insufficient history'}))
  await runScenario(gray.analysisCaseId,gray.analysisBidVersionId,'insufficient',c,['Gray','Gray','Gray'])
  for(const s of savedRuns){const actual=await api('/analysis-cases/'+s.id+'/runs/'+s.runId);assert.deepEqual(actual.result,s.result)}
  assert.equal(savedRuns.length,8);assert.equal(report.length,4);assert.deepEqual(errors,[])
+ restoreEligibility()
  const qready=await api('/detection-category/readiness'),pready=await api('/major-category-price/readiness')
  assert.equal(qready.readyCount,2);assert.equal(pready.availableProjectCount,24)
  await writeFile(dir+'/scenarios.json',JSON.stringify({report,errors,savedRuns:savedRuns.length},null,2))
  console.log('E05 R02 COMPLETE '+JSON.stringify(report))
-}finally{await browser.close()}
+}finally{try{restoreEligibility()}finally{await browser.close()}}
