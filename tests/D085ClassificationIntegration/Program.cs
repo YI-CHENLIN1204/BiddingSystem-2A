@@ -107,6 +107,10 @@ Check(hist.Where(x=>x.MajorCategoryOverride=="結構體工程").Sum(x=>x.Amount)
 var meta=new AnalysisCaseMetadataRequest{CaseName="D085 target",ProjectType="住宅",StructureType="RC",City="臺中市",TotalFloorArea=1000,SiteArea=500,FloorCount=4,BasementFloorCount=0,ProjectDate=today};
 var bad=await analysis.CreateFromUploadAsync(meta,bytes,"synthetic.xlsx",null,"fixture",CancellationToken.None,selected);
 Check(!bad.Success&&await db.AnalysisCases.CountAsync()==0,"unconfirmed unknown source does not silently create analysis");
+var conflict=await analysis.CreateFromUploadAsync(meta,bytes,"synthetic.xlsx",null,"fixture",CancellationToken.None,selected,choices);
+Check(!conflict.Success&&conflict.ErrorMessage!.Contains("分類衝突")&&await db.AnalysisCases.CountAsync()==0,"known conflicting scope requires explicit confirmation");
+var conflictRow=report.Rows.Single(x=>x.ClassificationState=="Review");
+choices.Add(new TenderColumnSelection{SheetName=conflictRow.SheetName,RowClassifications=new(){new TenderRowClassification{RowNumber=conflictRow.RowNumber,RowToken=conflictRow.RowToken,MajorCategory="門窗工程"}}});
 var good=await analysis.CreateFromUploadAsync(meta,bytes,"synthetic.xlsx",null,"fixture",CancellationToken.None,selected,choices);
 Check(good.Success,"actual analysis upload with confirmed classifications "+good.ErrorMessage);
 var ac=await db.AnalysisCases.AsNoTracking().SingleAsync();var v1=await db.AnalysisBidVersions.AsNoTracking().SingleAsync();
