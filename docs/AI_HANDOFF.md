@@ -1,3 +1,9 @@
+## 2026-12-04 — D126 顯示整合契約PASS及本機HTTP驗收入口
+
+- 046e075 CI47288495926/job144890896520 SUCCESS，實際log D125 DISPLAY ONLY CONTRACT PASS:17 checks（5候選、9狀態拒絕、3物理單位/人工/衝突）；47288496328 smoke144890897858/workbook144890898315/metric144890898440全SUCCESS。原Docker smoke用placeholder連線，非實際資料庫候選API驗收。
+- 研究commit9dfc6f2acc296fa1f1fb06264fa1f66b544d14eb scripts/run_d126_review_api_stage.sh固定046e075，確認正式a73d6ff，另起2a-d126-review-stage loopback19973，連線加Npgsql Options=-c default_transaction_read_only=on（已有Options則停止；尚未實測Supabase接受及生效），僅GET正式before、候選、正式after mapping-items project337共161列，逐列對照materialId/mappingStatus/updatedAt/qty/amount/價格與數量歷史候選/既有reviewCandidateMaterialId等欄位，預期20正確身份候選、0額外、161Pending、0數量歷史候選。只輸出聚合、暫存自動清理、stage down，不切換正式或做migration。尚未實際主機執行，未驗證DB設定生效；若連線拒絕不得自行移除唯讀設定。此驗收非全DB無寫入證明或獨立準確率。
+- 下一步使用者執行D126後，核對API實測與原狀態；再處理明確人工核定及批次確認、隔離歷史回歸、UI驗收。337不發布，正式a73d6ff、圖面未改，UI待部署，E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D125 核心身份研究候選接入決標草稿唯讀呈現
 
 - 研究分支b839984 SafeMaterialDictionary.ReviewPendingCoreIdentity：僅Draft、未忽略、Pending、MaterialId null、指定context/no-match/unverified-spec issue；沿用R02、D117及D122累積辨識和原決策守門。只回CoreReviewEvidence，不改Decide、import、人工寫入、學習或歷史發布。
