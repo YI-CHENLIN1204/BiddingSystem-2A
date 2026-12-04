@@ -1,0 +1,38 @@
+name: D147 bundled scope PostgreSQL
+on:
+  push:
+    branches: [research/2a-showcase-acceptance-20261202]
+    paths:
+      - 'tests/E04BrowserFixture/**'
+      - '崴正/Services/MaterialMappingService.cs'
+      - '崴正/Services/FinalBidService.cs'
+      - '崴正/Services/FinalBidQueryService.cs'
+      - '崴正/Services/SafeMaterialDictionary.cs'
+      - '崴正/Services/ProjectManagementService.cs'
+      - '.github/workflows/d147-bundled-scope.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bundled-scope-postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      D147_BUNDLED_SCOPE_FIXTURE: '1'
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: e04_http_fixture
+          POSTGRES_PASSWORD: e04_http_fixture
+          POSTGRES_DB: e04_http_fixture
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U e04_http_fixture -d e04_http_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/E04BrowserFixture/E04BrowserFixture.csproj -c Release -- /tmp/e04-workbooks
