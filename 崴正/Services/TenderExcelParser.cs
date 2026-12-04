@@ -65,10 +65,13 @@ namespace 崴正.Services
                         "不支援此檔案格式，請使用 .xlsx、.xls、.xlsm、.xlsb 或 .csv"
                     );
                 }
-            var result = new List<TenderImportRowDto>();
-
             using var workbook = new XLWorkbook(excelStream);
+            return ParseWorkbook(workbook, fileName, includedSheetNames, maxScanCells, columnSelections, applyRowClassifications);
+        }
 
+        private List<TenderImportRowDto> ParseWorkbook(XLWorkbook workbook, string fileName, IReadOnlyCollection<string>? includedSheetNames, long? maxScanCells, IReadOnlyCollection<TenderColumnSelection>? columnSelections, bool applyRowClassifications, CancellationToken cancellationToken = default)
+        {
+            var result = new List<TenderImportRowDto>();
             var worksheetNames = workbook.Worksheets.Select(x => x.Name).ToList();
             if (includedSheetNames == null && worksheetNames.Count > 1)
                 throw new InvalidDataException("此檔案包含多個工作表，請先預覽並明確選擇要匯入的工作表。");
@@ -123,6 +126,7 @@ namespace 崴正.Services
 
                 for (int row = 1; row <= lastRow; row++)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     var values = new List<string>();
 
                     for (int col = 1; col <= lastCol; col++)
@@ -334,6 +338,38 @@ namespace 崴正.Services
 
             if (applyRowClassifications) TenderRowClassification.Apply(result, columnSelections);
             return result;
+        }
+
+        // One workbook load for all preview sheets; preserve per-sheet failure isolation.
+        public List<(string Name, int ItemCount, string[] SampleItems, string? Warning)> PreviewSheets(
+            Stream source, string fileName, CancellationToken cancellationToken = default)
+        {
+            var extension = Path.GetExtension(fileName).ToLowerInvariant();
+            if (extension is ".xls" or ".xlsb" or ".csv")
+            {
+                using var converted = ConvertToXlsx(source, extension);
+                return PreviewSheets(converted, Path.ChangeExtension(fileName, ".xlsx"), cancellationToken);
+            }
+            if (extension is not (".xlsx" or ".xlsm"))
+                throw new InvalidDataException("不支援的標單格式");
+            cancellationToken.ThrowIfCancellationRequested();
+            if (source.CanSeek) source.Position = 0;
+            using var workbook = new XLWorkbook(source);
+            var output = new List<(string, int, string[], string?)>();
+            foreach (var sheet in workbook.Worksheets)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    var rows = ParseWorkbook(workbook, fileName, new[] { sheet.Name }, 250_000, null, true, cancellationToken);
+                    output.Add((sheet.Name, rows.Count, rows.Take(3).Select(x => x.ItemName).ToArray(), null));
+                }
+                catch (Exception ex) when (ex is InvalidDataException || ex is ArgumentException || ex is NotSupportedException || ex is IOException)
+                {
+                    output.Add((sheet.Name, 0, Array.Empty<string>(), ex.Message));
+                }
+            }
+            return output;
         }
 
         public List<string> GetSheetNames(Stream sourceStream, string fileName)
