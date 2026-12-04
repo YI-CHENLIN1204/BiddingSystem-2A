@@ -1,6 +1,11 @@
 using ClosedXML.Excel;
 using 崴正.Services;
 
+if (args is ["--d114-draft-replay", var projectIdText])
+{
+    DraftLocationReplay.Run(int.Parse(projectIdText));
+    return;
+}
 if (args is ["--frozen-identity-replay", var frozenInput, var frozenOutput])
 {
     FrozenIdentityReplay.Run(frozenInput, frozenOutput);
