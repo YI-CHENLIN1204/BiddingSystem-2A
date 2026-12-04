@@ -1,3 +1,9 @@
+## 2026-12-04 — D132 固定瀏覽器CI作業系統
+
+- f211014 CI47296957817/job144918753820 FAILURE；實際log合成匯入、五列及金額保留、兩同來源Pending鋼筋皆PASS，Playwright套件已安裝，但 runner Image ubuntu-26.04 不支援 playwright@1.56.1 Chromium；未開始瀏覽器斷言。47296957780 workbook/metric/smoke三job SUCCESS。
+- 對照成功E04 job144905557604實際runner Image ubuntu-24.04，同Playwright 1.56.1。9add2d576e12d05151bf87a74b678e324e068e28僅修改.github/workflows/d130-core-review-browser.yml runs-on ubuntu-24.04，消除ubuntu-latest漂移；不改測試斷言或業務碼。新版結果未取得。
+- 待D130瀏覽器結果及UI截斷修正專項；併發未驗，尚不可視為完整部署驗收。正式a73d6ff、DB、337草稿、圖面未改，E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D131 D130瀏覽器測試環境缺件修正
 
 - bc92cad CI47296358943/job144916770942 FAILURE，實際log D130 synthetic import、five source lines conserved price、two same-source pending steel rows皆PASS，ASP.NET health live；Node ERR_MODULE_NOT_FOUND Cannot find package playwright，尚未執行任何D130瀏覽器斷言。47296358807 workbook/metric-unit/smoke三job均SUCCESS。
