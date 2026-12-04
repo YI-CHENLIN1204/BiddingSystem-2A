@@ -115,5 +115,48 @@ internal static class ExperimentalIdentityChecks
             .DecideExperimentalIdentityV2(locationExample,null,"m3",3,Unit).Code=="MATERIAL_UNAVAILABLE",
             "R02 inactive material");
         Console.WriteLine($"E01-R02 EXPERIMENTAL IDENTITY CONTRACT PASS: {count-previousCount} new checks; synthetic fixtures, not real accuracy");
+        var d112Start=count;
+        bool LocationUnit(string? unit,int id)=>(unit,id) is ("kg" or "噸",10) or ("m3" or "立方公尺",11);
+        string[] locations=["基礎底版","1F柱牆","1F梁版","2F柱牆","2F梁版","3F柱牆","3F梁版","4F柱牆","4F梁版","屋頂女兒牆"];
+        for(int i=0;i<locations.Length;i++)
+        {
+            string loc=locations[i];
+            foreach(var (name,spec,unit,id) in new[]{
+                ("竹節鋼筋材料 "+loc,"SD420 D19/D22",i%2==0?"kg":"噸",51),
+                ("預拌混凝土 "+loc,"3500psi",i%2==0?"m3":"立方公尺",52)})
+            {
+                var before=d.Decide(name,spec,unit,3,LocationUnit);
+                var evidence=d.ReviewSeparatedCoreLocation(name,spec,unit,3,LocationUnit);
+                Check(before.Match is null && evidence?.MaterialId==id &&
+                    evidence.Scope=="MATERIAL_SCOPE_UNCONFIRMED" &&
+                    before==d.Decide(name,spec,unit,3,LocationUnit),"D112 positive identity only "+count);
+            }
+            Check(d.ReviewSeparatedCoreLocation("鋼筋綁紮工資 "+loc,"不含材料","kg",3,LocationUnit) is null,"D112 labor rebar "+i);
+            Check(d.ReviewSeparatedCoreLocation("混凝土澆置人工 "+loc,"不含材料","m3",3,LocationUnit) is null,"D112 labor concrete "+i);
+            Check(d.ReviewSeparatedCoreLocation("鋼筋續接器 "+loc,"D22","kg",3,LocationUnit) is null,"D112 coupler "+i);
+        }
+        foreach(var (name,spec,unit,qty) in new (string,string?,string?,decimal?)[]{
+            ("竹節鋼筋材料 1F柱牆","SD420 SD490 D19","kg",3),
+            ("竹節鋼筋材料 1F柱牆","SD420 D19/D22","m3",3),
+            ("竹節鋼筋材料 1F柱牆","SD420 D19/D22","kg",0),
+            ("竹節鋼筋材料 1F柱牆","SD420 D19/D22",null,3),
+            ("竹節鋼筋材料 1F柱牆","SD420 D19/D22 不含材料","kg",3),
+            ("竹節鋼筋材料 型號4F","SD420 D19/D22","kg",3),
+            ("預拌混凝土 1F柱牆","3500psi 4500psi","m3",3),
+            ("預拌混凝土 1F柱牆",null,"m3",3),
+            ("預拌混凝土供料施工 1F柱牆","3500psi","m3",3),
+            ("預拌混凝土 1F柱牆","3500psi","kg",3),
+            ("墊層混凝土 基礎底版","140kgf/cm2","m3",3),
+            ("普通模板 1F柱牆","木模板","m2",3)})
+            Check(d.ReviewSeparatedCoreLocation(name,spec,unit,qty,LocationUnit) is null,"D112 reject "+count);
+        const string d112Name="預拌混凝土 1F柱牆";
+        Check(new SafeMaterialDictionary([new("預拌混凝土",51,10,true)],catalog)
+            .ReviewSeparatedCoreLocation(d112Name,"3500psi","m3",3,LocationUnit) is null,"D112 dictionary conflict");
+        Check(new SafeMaterialDictionary([], [catalog[1],catalog[1] with {MaterialId=53}])
+            .ReviewSeparatedCoreLocation(d112Name,"3500psi","m3",3,LocationUnit) is null,"D112 catalog ambiguity");
+        Check(new SafeMaterialDictionary([], [catalog[1] with {IsActive=false}])
+            .ReviewSeparatedCoreLocation(d112Name,"3500psi","m3",3,LocationUnit) is null,"D112 inactive catalog");
+        Console.WriteLine($"D112 SEPARATED LOCATION CONTRACT PASS: {count-d112Start} checks; identity only, not automatic mapping or accuracy");
+
     }
 }
