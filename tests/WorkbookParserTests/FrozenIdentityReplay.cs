@@ -11,7 +11,7 @@ internal static class FrozenIdentityReplay
     private sealed record InputRow(int FileIndex,int SheetIndex,int RowNumber,string Name,string? Spec,string Unit,decimal Quantity,string Label,string Scope,string Revision);
     private sealed record Input(InputRow[] Rows);
     private sealed record Decision(int? MaterialId,bool IdentityOnly,string? Code);
-    private sealed record Result(int FileIndex,int SheetIndex,int RowNumber,string Label,string Scope,string Revision,Decision Original,Decision R01,Decision R02,Decision D117);
+    private sealed record Result(int FileIndex,int SheetIndex,int RowNumber,string Label,string Scope,string Revision,Decision Original,Decision R01,Decision R02,Decision D117,Decision D122);
     private static Decision Snapshot(SafeMappingDecision d) => new(d.Match?.MaterialId,SafeMaterialDictionary.IsIdentityOnly(d.Match?.Keyword),d.Code);
     private static Decision Combined(SafeMaterialDictionary matcher,InputRow r,Func<string?,int,bool> canConvert)
     {
@@ -19,6 +19,13 @@ internal static class FrozenIdentityReplay
         if(prior.Match is not null || prior.Code is not ("NO_DICTIONARY_MATCH" or "MAPPING_CONTEXT_REQUIRED")) return Snapshot(prior);
         var evidence=matcher.ReviewSeparatedCoreLocation(r.Name,r.Spec,r.Unit,r.Quantity,canConvert);
         return evidence is null ? Snapshot(prior) : new Decision(evidence.MaterialId,true,"QUANTITY_REVIEW_REQUIRED");
+    }
+    private static Decision Extended(SafeMaterialDictionary matcher,InputRow r,Func<string?,int,bool> canConvert)
+    {
+        var prior=Combined(matcher,r,canConvert);
+        if(prior.MaterialId.HasValue || prior.Code!="MAPPING_CONTEXT_REQUIRED") return prior;
+        var evidence=matcher.ReviewBoundedCoreAnnotation(r.Name,r.Spec,r.Unit,r.Quantity,canConvert);
+        return evidence is null ? prior : new Decision(evidence.MaterialId,true,"QUANTITY_REVIEW_REQUIRED");
     }
     private static void Validate(Input input)
     {
@@ -38,7 +45,7 @@ internal static class FrozenIdentityReplay
             Snapshot(matcher.Decide(r.Name,r.Spec,r.Unit,r.Quantity,canConvert)),
             Snapshot(matcher.DecideExperimentalIdentity(r.Name,r.Spec,r.Unit,r.Quantity,canConvert)),
             Snapshot(matcher.DecideExperimentalIdentityV2(r.Name,r.Spec,r.Unit,r.Quantity,canConvert)),
-            Combined(matcher,r,canConvert))).ToArray();
+            Combined(matcher,r,canConvert),Extended(matcher,r,canConvert))).ToArray();
     }
     private static object Count(Result[] rows)
     {
@@ -49,7 +56,7 @@ internal static class FrozenIdentityReplay
             return new { Matched=matched, IdentityOnly=identity, NonIdentity=matched-identity,
                 Pending=rows.Length-matched, Coverage=rows.Length==0 ? (decimal?)null : 100m*matched/rows.Length };
         }
-        return new { Rows=rows.Length,Original=Stats(r=>r.Original),R01=Stats(r=>r.R01),R02=Stats(r=>r.R02),D117=Stats(r=>r.D117) };
+        return new { Rows=rows.Length,Original=Stats(r=>r.Original),R01=Stats(r=>r.R01),R02=Stats(r=>r.R02),D117=Stats(r=>r.D117),D122=Stats(r=>r.D122) };
     }
     public static void Run(string path,string output)
     {
@@ -94,11 +101,14 @@ internal static class FrozenIdentityReplay
         var a=Evaluate(new Input([x,x with {RowNumber=2,Name="3250 PSI 預拌混凝土含澆灌"},
             x with {RowNumber=3,Name="回填 3750 PSI 混凝土"},x with {RowNumber=4,Name="回填 3750 PSI 混凝土 純工資",Label="N"},
             x with {RowNumber=5,Name="預拌混凝土 1F柱牆",Spec="3500psi"},
-            x with {RowNumber=6,Name="混凝土澆置人工 1F柱牆",Spec="不含材料",Label="N"}]),matcher,Unit);
+            x with {RowNumber=6,Name="混凝土澆置人工 1F柱牆",Spec="不含材料",Label="N"},
+            x with {RowNumber=7,Name="7CMTH 2750 PSI 混凝土"}]),matcher,Unit);
         if(a.Count(r=>r.Original.MaterialId.HasValue)!=1||a.Count(r=>r.R01.MaterialId.HasValue)!=2||
             a.Count(r=>r.R02.MaterialId.HasValue)!=3||a.Any(r=>r.R02.MaterialId.HasValue&&!r.R02.IdentityOnly)||
             a.Count(r=>r.D117.MaterialId.HasValue)!=4||a.Any(r=>r.D117.MaterialId.HasValue&&!r.D117.IdentityOnly)||
-            a.Any(r=>r.R02.MaterialId.HasValue&&r.R02!=r.D117)||a.Any(r=>r.Label=="N"&&r.D117.MaterialId.HasValue))
+            a.Any(r=>r.R02.MaterialId.HasValue&&r.R02!=r.D117)||a.Any(r=>r.Label=="N"&&r.D117.MaterialId.HasValue)||
+            a.Count(r=>r.D122.MaterialId.HasValue)!=5||a.Any(r=>r.D117.MaterialId.HasValue&&r.D117!=r.D122)||
+            a.Any(r=>r.D122.MaterialId.HasValue&&!r.D122.IdentityOnly)||a.Any(r=>r.Label=="N"&&r.D122.MaterialId.HasValue))
             throw new InvalidOperationException("Frozen replay comparison failed");
         foreach(var bad in new[]{new Input([x,x]),new Input([x with {Quantity=0}]),new Input([x with {Label="Approved"}])})
         {
@@ -106,6 +116,6 @@ internal static class FrozenIdentityReplay
             try { Validate(bad); } catch(InvalidDataException) { rejected=true; }
             if(!rejected)throw new InvalidOperationException("Invalid input accepted");
         }
-        Console.WriteLine("PASS: frozen replay actual matcher, 1/2/3/4 matches and no non-identity authorization; duplicate/invalid/unsupported label rejected");
+        Console.WriteLine("PASS: frozen replay actual matcher, 1/2/3/4/5 matches and no non-identity authorization; duplicate/invalid/unsupported label rejected");
     }
 }
