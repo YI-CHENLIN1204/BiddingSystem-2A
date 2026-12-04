@@ -1,3 +1,9 @@
+## 2026-12-04 — D147 施工混合工項字典旁路隔離驗證（執行待驗）
+
+- D146實讀SafeMaterialDictionary及E04PrivateReplay，後者僅逐表parser不驗量價歷史。D147研究commit091ef355a3633144f31bfce8bbb95e36d3765bc7新增tests/E04BrowserFixture/Program.cs選用D147_BUNDLED_SCOPE_FIXTURE，以通用施工混合命名及合成數值重建兩組Excel Draft，實際Import/GetMappingItems；第一組無對應完整別名，第二組預置舊版完整工項規格別名。要求兩組均保留四列348000元、兩混合列未確認不得 contributesQuantityHistory，無active draft history。僅測試，不修改產品。未測人工核定/Publish及真實兩案C#。
+- commit 4e00643e7688b2ee937768a04cc5eeb140796a69新增.github/workflows/d147-bundled-scope.yml，Ubuntu24.04/.NET10/隔離PostgreSQL16，無私有資料或正式憑證；待核實實際CI結果，若失敗定位（預期舊別名可能繞過守門，不預先宣稱bug）。不改量價規則或門檻直到取得證據。
+- 下一步收束同一專項，真實兩案同口徑及日期仍不足，E02/E03 BLOCKED、#5 OPEN，正式a73d6ff、DB、337草稿、圖面不動。
+
 ## 2026-12-04 — D145 私有名稱正規化及兩案量價口徑診斷（PARTIAL）
 
 - 本機重讀2A_Real_Bids.zip及建案條件清冊，CRC PASS；沿D144 NFKC/去非字詞及三案名欄、至少4字、前60列40欄，加台/臺正規化，13檔中8唯一清冊ID候選（61.54%，原6/13 46.15%），5未匹配；未核定版本身份，不是材料Auto率。
