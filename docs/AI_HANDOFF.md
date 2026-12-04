@@ -1,3 +1,9 @@
+## 2026-12-04 — D133 D130實際瀏覽器PASS及介面溢出專項
+
+- 最新D132固定Ubuntu24.04 commit9add2d576e12d05151bf87a74b678e324e068e28及main交接已存在，未重複修改。CI47297457799/job144920414915 SUCCESS，47297457881 Docker smoke SUCCESS；D130合成草稿真實瀏覽器專項通過，逐筆確認及暫存帶入非批次DB寫入，併發仍未驗。
+- 6178389e59122d70619cbedb6f2101b1ad1228a2新增frontend/tests/d133-workbook-layout.mjs：真實API預檢決標頁1366px、分析新版modal1366/1024px，檢查11欄/最右注意事項完整可水平捲到、scroller及dialog不超出視窗、modal body不水平溢出，取消不建立新版本。5b049269e045d1b942b8cf6c9b024a91627726c5新增.github/workflows/d133-workbook-layout.yml獨立Ubuntu24.04/Playwright1.56.1/合成PostgreSQL；CI47297824647及47297824484尚執行中，未取得layout結果。未變更產品碼。
+- 下一步核對layout實際日誌、必要時修正；確認部署版本及回滾、併發限制，仍須真實估算/異常準確率獨立驗收。正式a73d6ff、DB、337草稿、圖面不動，E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D132 固定瀏覽器CI作業系統
 
 - f211014 CI47296957817/job144918753820 FAILURE；實際log合成匯入、五列及金額保留、兩同來源Pending鋼筋皆PASS，Playwright套件已安裝，但 runner Image ubuntu-26.04 不支援 playwright@1.56.1 Chromium；未開始瀏覽器斷言。47296957780 workbook/metric/smoke三job SUCCESS。
