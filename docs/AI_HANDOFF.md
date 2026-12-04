@@ -1,3 +1,9 @@
+## 2026-12-04 — D131 D130瀏覽器測試環境缺件修正
+
+- bc92cad CI47296358943/job144916770942 FAILURE，實際log D130 synthetic import、five source lines conserved price、two same-source pending steel rows皆PASS，ASP.NET health live；Node ERR_MODULE_NOT_FOUND Cannot find package playwright，尚未執行任何D130瀏覽器斷言。47296358807 workbook/metric-unit/smoke三job均SUCCESS。
+- 查已成功E04 job144905557604的實際安裝命令，f2110149543c6ad4a9331df521e6246768424305修正.github/workflows/d130-core-review-browser.yml，在下載Chromium之前加入npm install --no-save --package-lock=false playwright@1.56.1。僅CI環境修正，不改產品依賴、業務碼或測試斷言；新版結果待核對。
+- 下一步確認D130完整瀏覽器斷言及先前UI截斷修正專項；併發未驗證，不能宣稱部署驗收完成。正式a73d6ff、DB、337草稿、圖面未改，E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D130 D129專項24項PASS，新增實際瀏覽器核定測試
 
 - 71591f6 CI47294069627/job144909190950 SUCCESS；實際log D129 CORE REVIEW POSTGRES PASS:24 checks。含兩身份候選維持Pending、未確認/錯物理單位拒絕且資料未變、兩筆確認Manual保原量價且無字典學習、重複確認Conflict、兩筆工資排除、Draft無有效歷史、正式發布1000kg/100m3及完整348000元、Reopen後原五核准案不變。47294069382 workbook/metric/smoke全部SUCCESS。隔離合成資料服務級測試，非正式資料寫入、HTTP併發或獨立準確率。
