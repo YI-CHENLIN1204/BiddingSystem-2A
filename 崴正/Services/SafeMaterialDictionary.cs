@@ -403,6 +403,33 @@ public sealed class SafeMaterialDictionary
         return family is null ? prior : MatchCatalog(name,spec,unit,quantity,null,canConvert,family) ?? prior;
     }
 
+    // D112 research only: explicit separated specification and bounded location.
+    // Never authorizes automatic mapping or publication; retain original decision.
+    private static readonly Regex D112Location = new(
+        @"\s+(?:[1-9][0-9]?F(?:柱牆|梁版|樑版)|基礎底版|屋頂女兒牆)$");
+    private static readonly Regex D112RebarSpec = new(
+        @"^SD(?:280|420W?|490W?)\s+D[0-9]{1,2}(?:/D[0-9]{1,2})?$");
+
+    public CoreReviewEvidence? ReviewSeparatedCoreLocation(string? name, string? spec,
+        string? unit, decimal? quantity, Func<string?, int, bool> canConvert)
+    {
+        var n = Normalize(name);
+        var sp = Normalize(spec);
+        if (quantity is null or <= 0 || !D112Location.IsMatch(n) ||
+            CoreVeto.IsMatch(n + " " + sp) ||
+            TwoAScopePolicy.ExcludesMaterialQuantity(name, spec)) return null;
+        var materialName = D112Location.Replace(n, "");
+        string? family = materialName == "竹節鋼筋材料" && D112RebarSpec.IsMatch(sp)
+            ? "鋼筋"
+            : materialName == "預拌混凝土" && Regex.IsMatch(sp, "^" + StrengthToken + "$")
+                ? "混凝土" : null;
+        if (family is null) return null;
+        var key = QualifiedKeyword(name, spec);
+        var result = MatchCatalog(name, spec, unit, quantity, key, canConvert, family);
+        return result?.Match is { } match && result.Code == "QUANTITY_REVIEW_REQUIRED"
+            ? new CoreReviewEvidence(match.MaterialId, "MATERIAL_SCOPE_UNCONFIRMED") : null;
+    }
+
     public int? SuggestForReview(string? name, string? spec, string? unit, decimal? quantity,
         Func<string?, int, bool> canConvert)
     {
