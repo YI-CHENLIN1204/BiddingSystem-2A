@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { readFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
 const id=(await readFile('/tmp/e04-workbooks/d130-draft-id.txt','utf8')).trim()
 const base='http://127.0.0.1:19973'
 const browser=await chromium.launch({headless:true})
@@ -74,6 +75,14 @@ try{
  // Independent HTTP request contexts emulate two clients confirming the same remaining candidate.
  const target=rows.find(x=>x.coreIdentityReview)
  assert.ok(target && target.finalBidItemId && target.coreIdentityReview.materialId)
+ // Inspect only the disposable CI PostgreSQL database, not an application or production connection.
+ const auditCount=()=>{
+   assert.match(String(target.finalBidItemId),/^\d+$/)
+   const sql="SELECT count(*) FROM audit_log WHERE entity_type='FinalBidItem' AND action_type='UpdateMapping' AND entity_id='"+target.finalBidItemId+"'"
+   return Number(execFileSync('psql',['-X','-h','127.0.0.1','-p','5432','-U','e04_http_fixture','-d','e04_http_fixture','-v','ON_ERROR_STOP=1','-Atc',sql],{encoding:'utf8',env:{...process.env,PGPASSWORD:'e04_http_fixture'}}).trim())
+ }
+ const beforeAudit=auditCount()
+ assert.equal(beforeAudit,0,'untouched candidate has no mapping audit')
  const clients=await Promise.all([browser.newContext(),browser.newContext()])
  try{
    const results=await Promise.all(clients.map(c=>c.request.post(base+'/api/Estimation/update-material-mapping',{
@@ -87,6 +96,8 @@ try{
    assert.equal(after.filter(x=>x.coreIdentityReview).length,0)
    assert.deepEqual(after.map(x=>[x.finalBidItemId,x.qty,x.amount]).sort((a,b)=>a[0]-b[0]),rows.map(x=>[x.finalBidItemId,x.qty,x.amount]).sort((a,b)=>a[0]-b[0]))
    console.log('D135 CONCURRENT HTTP PASS: one success, one conflict, source quantities and amounts preserved')
+   assert.equal(auditCount(),beforeAudit+1,'only successful confirmation writes an audit record')
+   console.log('D137 AUDIT PASS: one mapping audit for two concurrent requests')
  }finally{await Promise.all(clients.map(c=>c.close()))}
 
 }finally{await browser.close()}
