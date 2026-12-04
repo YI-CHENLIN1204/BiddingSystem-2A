@@ -430,6 +430,45 @@ public sealed class SafeMaterialDictionary
             ? new CoreReviewEvidence(match.MaterialId, "MATERIAL_SCOPE_UNCONFIRMED") : null;
     }
 
+    // D122 research only: bounded annotations and prefix thickness. Never
+    // interprets placement, thickness or a service as approved material quantity.
+    private static readonly Regex D122ConcreteAnnotation = new(
+        @"\((?:[梁樑]下(?:基腳)?回填|(?:室內|廁所|浴室|走道)地坪(?:加築|回填))\)$");
+    private static readonly Regex D122RebarAnnotation = new(@"\((?:一筆箍|閉合箍|箍筋)\)$");
+    private static readonly Regex D122ThicknessPrefix = new(@"^[0-9]+(?:\.[0-9]+)?\s*(?:MM|CM)\s*TH\s+");
+
+    public CoreReviewEvidence? ReviewBoundedCoreAnnotation(string? name, string? spec,
+        string? unit, decimal? quantity, Func<string?, int, bool> canConvert)
+    {
+        var n=Normalize(name);
+        var sp=Normalize(spec);
+        if (quantity is null or <=0 || (sp.Length!=0 && sp!=n) ||
+            !Informative(n) || n.Contains('|') || CoreVeto.IsMatch(n) ||
+            ResearchServiceVeto.IsMatch(n) || TwoAScopePolicy.ExcludesMaterialQuantity(name,spec))
+            return null;
+        string? family=null;
+        if (n.Contains("混凝土") && !Regex.IsMatch(n,"鋼筋|鋼骨"))
+        {
+            var a=D122ConcreteAnnotation.Replace(n,"",1);
+            a=D122ThicknessPrefix.Replace(a,"",1);
+            if(a==n) return null;
+            var rest=RemoveSingleToken(a,StrengthEvidence,true);
+            if(rest is not null && ResearchLocationConcrete.IsMatch(CompactMaterialText(rest))) family="混凝土";
+        }
+        else if(n.Contains("鋼筋") && !Regex.IsMatch(n,"混凝土|鋼骨"))
+        {
+            var a=D122RebarAnnotation.Replace(n,"",1);
+            if(a==n) return null;
+            var rest=RemoveSingleToken(a,GradeEvidence,true);
+            if(rest is not null) rest=RemoveSingleToken(rest,ResearchRebarSize,true);
+            if(rest is not null && ResearchLocationRebar.IsMatch(CompactMaterialText(rest))) family="鋼筋";
+        }
+        if(family is null) return null;
+        var result=MatchCatalog(name,spec,unit,quantity,null,canConvert,family);
+        return result?.Match is { } match && result.Code=="QUANTITY_REVIEW_REQUIRED"
+            ? new CoreReviewEvidence(match.MaterialId,"MATERIAL_SCOPE_UNCONFIRMED") : null;
+    }
+
     public int? SuggestForReview(string? name, string? spec, string? unit, decimal? quantity,
         Func<string?, int, bool> canConvert)
     {
