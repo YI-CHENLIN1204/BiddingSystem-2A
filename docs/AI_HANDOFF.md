@@ -1,3 +1,9 @@
+## 2026-12-04 — D123 五組比較及18項註記契約PASS
+
+- da886eb CI47287439770/job144887422025 SUCCESS，實際log 1/2/3/4/5 matches and no non-identity authorization；47287439897/job144887422360 SUCCESS，D122 ANNOTATION REVIEW CONTRACT PASS:18 checks（5正向13拒絕）；47287439883 workbook/metric-unit/smoke三job皆SUCCESS。
+- 研究commit51c1265036c913d41e03e4443caeb94aaff254e4新增scripts/run_d123_frozen_replay.sh，沿用已主機驗證的D119掛載方式，固定da886eb、核對原10206列及SHA256 59d458c06502e90c0246ec3a9e298d846992d106059a2fafb2d9c8d2d61a39ab，唯讀重播後檢查D117原匹配逐列不變、新候選全部identity/QUANTITY_REVIEW_REQUIRED，輸出新候選P/N/U/OutsideReview/結構P聚合。新版腳本尚未主機執行，144/158及50/50仍預期而非實測。須使用者於既有主機執行一次。OutsideReview新候選需額外人工確認，不視為正確或錯誤。
+- 正式a73d6ff/DB/337草稿/圖面均未改；UI待部署、E02/E03 BLOCKED、#5 OPEN。下一步取得實際重播後停止無限追逐狹義規則，優先安全候選呈現與量核定流程。
+
 ## 2026-12-04 — D122 剩餘19列原因分類及有限註記候選
 
 - 使用者主機以SHA核對及row key join取得19暫定P未匹配，全部MAPPING_CONTEXT_REQUIRED且規格欄空白，3 exact_structural。文字初步分類：混凝土位置附註2、厚度/施工尺寸6、雙強度3、鋼筋尺寸用途3、等級與位置3、SD280W變體2。原始私有列不提交公開repo。分類是文字診斷，非每列根因實驗。
