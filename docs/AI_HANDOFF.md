@@ -1,3 +1,10 @@
+## 2026-12-04 — D117 四組累積真實資料重播比較
+
+- 使用者再次貼出D115相同161列結果，數值一致，非新增獨立樣本。
+- 找回交接中E01 R04私有10206列實際C#重播既有證據：Original/R01/R02匹配19/94/139，226核心詞覆蓋8.41/41.59/61.50%，158暫定P覆蓋12.03/59.49/87.97%，50結構P覆蓋28/70/94%，54N與14U均0匹配；非盲測準確率。
+- 研究commit80b941d79b3e8dc20af2458620d8edc65386ebd6修改tests/WorkbookParserTests/FrozenIdentityReplay.cs新增D117累積比較，保留R02已有match及非NO_DICTIONARY_MATCH/MAPPING_CONTEXT_REQUIRED的拒絕，新增候選僅identity、QUANTITY_REVIEW_REQUIRED；合成契約擴充1/2/3/4匹配、負例及R02保留斷言。尚未執行新契約或真實重播。Project/Library搜尋原標單未找到原始xlsx；舊私有2A_E01_R04_private_replay.zip需在授權主機確認是否仍存在，不上傳公開GitHub。
+- 下一步確認CI及原私有凍結輸入是否可用，執行同分母四組重播；仍需獨立盲標，不把開發樣本當獨立驗證。正式DB/部署a73d6ff/圖面未改，337不發布，UI修正待部署，E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D116 正式草稿161列唯讀重播成功
 
 - 使用者AI-Lab-PC1終端實際執行固定腳本7d00e69、程式cda0b36，D115 REPLAY COMPLETE。JSON ProjectId337 Rows161 Terms67 Catalog104 StoredAuto0 OriginalMatches0 CandidateMatches20 ExpectedCore20 CoreCorrect20 UnexpectedCandidates0 IncorrectCore0。已知草稿核心組成鋼筋10、混凝土10，因此本開發樣本核心身份候選覆蓋0/20→20/20、全表0/161→20/161（12.42%），正式Auto仍0；標籤依開發樣本規則，非獨立真實準確率、非材料量核定、非正式發布。
