@@ -1,3 +1,9 @@
+## 2026-12-04 — D136 同筆併發雙200實證及資料列鎖修正
+
+- D135 CI47300529628/job144930647392 FAILURE：實際log原D130暫存/取消/兩筆逐筆核定PASS，新增同筆兩獨立HTTP並行請求回[200,200]而非[200,409]，已重現競態；未到後續量價斷言，尚無重複稽核筆數證據。47300529623 workbook/metric-unit/smoke均SUCCESS。
+- 研究commit 748b8573714bc99f35fb05d249a3c6d9ba9e99f4 僅修改崴正/Services/MaterialMappingService.cs，在原交易內、讀取明細之前，以參數化SELECT final_bid_item_id FROM final_bid_item WHERE final_bid_item_id = ... FOR UPDATE取得PostgreSQL資料列鎖。保持原候選重判/409、量價與字典守門；不新增欄位或migration。預期同筆核定序列化，尚無新版CI實測。未宣稱解決發布、其他寫入路徑或跨列字典競態。
+- 下一步核對新版D130 HTTP 200/409及原契約，另查隔離稽核筆數和發布交錯；E02/E03獨立真實準確率仍BLOCKED。正式a73d6ff、DB、337草稿、圖面不動，#5 OPEN。
+
 ## 2026-12-04 — D135 介面專項PASS及同筆併發HTTP測試
 
 - 固定8d47dc0，CI47299130581/job144925953011 SUCCESS，實際log決標1366末欄1282.5/可視1283，modal1366末欄1290.5/可視1291、body1316/1316，modal1024末欄948.5/可視949、body974/974，取消無新增版本；D133 WORKBOOK LAYOUT PASS。47299130477及47299130491共四job SUCCESS。
