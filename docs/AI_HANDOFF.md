@@ -1,3 +1,9 @@
+## 2026-12-04 — D116 正式草稿161列唯讀重播成功
+
+- 使用者AI-Lab-PC1終端實際執行固定腳本7d00e69、程式cda0b36，D115 REPLAY COMPLETE。JSON ProjectId337 Rows161 Terms67 Catalog104 StoredAuto0 OriginalMatches0 CandidateMatches20 ExpectedCore20 CoreCorrect20 UnexpectedCandidates0 IncorrectCore0。已知草稿核心組成鋼筋10、混凝土10，因此本開發樣本核心身份候選覆蓋0/20→20/20、全表0/161→20/161（12.42%），正式Auto仍0；標籤依開發樣本規則，非獨立真實準確率、非材料量核定、非正式發布。
+- 終端三既有nullable warning：TenderNumericEvidence.cs26 CS8600、TenderExcelParser.cs257/258 CS8602，非此次執行失敗。唯讀交易回滾，無正式DB寫入、無字典新增、無服務切換。
+- 下一步優先獨立真實標單驗證及安全候選呈現/人工核定流程，模板8/52歧義不強制映射；勿以提高Auto率為由放寬安全條件。337不發布。正式a73d6ff、圖面不動，UI修正待部署，E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D115 重播入口編譯回歸通過、主機唯讀執行腳本
 
 - cda0b36 CI47282602518 identity及47282602658 smoke/metric/workbook三job均completed SUCCESS；重播入口已編譯，但未實際執行337資料。
