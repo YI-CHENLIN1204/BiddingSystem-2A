@@ -331,6 +331,30 @@ function stageReviewGroup(item: BidItem) {
   }
 }
 
+function coreReviewGroup(item: BidItem) {
+  const evidence = item.coreIdentityReview
+  if (!evidence || item.isIgnored || item.mappingStatus !== 'Pending' || item.materialId != null) return []
+  if (!item.sourceFileName || !item.sheetName || !item.spec || !item.unit || !projectId.value) return [item]
+  return items.value.filter(row => !row.isIgnored && row.mappingStatus === 'Pending' &&
+    row.materialId == null && row.projectId === item.projectId &&
+    row.sourceFileName === item.sourceFileName && row.sheetName === item.sheetName &&
+    row.itemName === item.itemName && row.spec === item.spec && row.unit === item.unit &&
+    row.coreIdentityReview?.materialId === evidence.materialId)
+}
+
+function stageCoreReview(item: BidItem) {
+  const candidate = materialOptions.value.find(option => option.materialId === item.coreIdentityReview?.materialId)
+  if (!candidate?.category) return
+  for (const row of coreReviewGroup(item)) {
+    // Do not overwrite a different manual selection.
+    if (selectedMaterial.value[row.finalBidItemId] != null &&
+        selectedMaterial.value[row.finalBidItemId] !== candidate.materialId) continue
+    selectedCategory.value[row.finalBidItemId] = candidate.category
+    selectedMaterial.value[row.finalBidItemId] = candidate.materialId
+  }
+  message.value = '候選已帶入選擇欄位，尚未儲存；請逐筆確認實際材料用量。'
+}
+
 async function updateMapping(item: BidItem) {
   const materialId = selectedMaterial.value[item.finalBidItemId]
   if (materialId === '__NEW__') {
@@ -338,11 +362,16 @@ async function updateMapping(item: BidItem) {
     return
   }
   if (!materialId) { error.value = '請先選擇標準材料。'; return }
+  const confirmCoreQuantity = !!item.coreIdentityReview
+  if (confirmCoreQuantity && !window.confirm(
+    '確認本筆材料及實際用量？\n\n請確認所選材料、單位、工料範圍及是否重複計量。核定後仍須正式發布才會成為歷史基準。本次不學習通用字典。'
+  )) return
   busyId.value = item.finalBidItemId
   try {
     const form = new FormData()
     form.append('finalBidItemId', String(item.finalBidItemId))
     form.append('materialId', String(materialId))
+    if (confirmCoreQuantity) form.append('confirmCoreQuantity', 'true')
     const result = await apiForm<{ dictionaryWarning?: string }>('/Estimation/update-material-mapping', form)
     await refreshMappings(result.dictionaryWarning ?? '材料對應已更新。')
   } catch (caught) {
@@ -573,7 +602,8 @@ watch([status, majorCategoryFilter, issueCode, category, unit], resetAndLoad)
           <div v-if="!item.isIgnored && item.coreIdentityReview" class="small border rounded p-2 mb-2">
             <strong>核心材料身份候選（尚未核定）：</strong>
             {{ materialOptions.find(option => option.materialId === item.coreIdentityReview?.materialId)?.materialName || ('材料編號 ' + item.coreIdentityReview.materialId) }}
-            <div class="text-warning-emphasis">僅辨識材料身份。請確認工料計價範圍、實際材料用量及重複計量，再自行選擇材料核定；本提示不會自動帶入或發布歷史。</div>
+            <div class="text-warning-emphasis">僅辨識材料身份。請確認工料計價範圍、實際材料用量及重複計量，再自行選擇材料核定；本提示不會自動儲存或發布歷史。</div>
+            <button v-if="materialOptions.some(option => option.materialId === item.coreIdentityReview?.materialId && option.category)" type="button" class="btn btn-sm btn-outline-secondary mt-2" :disabled="busyId !== null" @click="stageCoreReview(item)">帶入本頁同來源候選（{{ coreReviewGroup(item).length }} 筆，逐筆核定）</button>
           </div>
           <p v-if="item.quantityIdentityOnly && !item.isIgnored" class="small text-warning-emphasis mb-2">
             已自動對應材料身份；實際材料數量待核定，不會自動納入數量歷史。
