@@ -1048,7 +1048,7 @@ onMounted(loadCase)
     </template>
 
     <div v-if="showAddVersion" class="modal-backdrop-custom" @mousedown.self="showAddVersion = false">
-      <div class="modal-dialog modal-lg" role="dialog" aria-modal="true">
+      <div class="modal-dialog modal-xl" role="dialog" aria-modal="true">
         <form class="modal-content" @submit.prevent="addVersion">
           <div class="modal-header">
             <div>
@@ -1154,12 +1154,14 @@ onMounted(loadCase)
 .source-option span { color: var(--muted); font-size: 13px; line-height: 1.5; }
 .source-option.active { color: var(--wz-primary); border-color: var(--wz-primary); background: var(--blue-soft); }
 .source-option.unavailable, .source-option:disabled { opacity: .55; cursor: not-allowed; background: #f7f8fa; }
-.modal-backdrop-custom { position: fixed; inset: 0; z-index: 1080; display: grid; place-items: center; padding: 1.5rem; background: rgba(0,0,0,.5); }
-.modal-backdrop-custom .modal-dialog { width: min(760px, 100%); margin: auto; min-width: 0; }
+.modal-backdrop-custom { position: fixed; inset: 0; z-index: 1080; display: grid; place-items: center; padding: 1.5rem; overflow-y: auto; background: rgba(0,0,0,.5); }
+.modal-backdrop-custom .modal-dialog { width: min(1440px, calc(100vw - 48px)); max-width: none; margin: auto; min-width: 0; }
 .modal-backdrop-custom .modal-content { max-height: calc(100vh - 3rem); min-width: 0; overflow: hidden; }
-.modal-backdrop-custom .modal-body { min-height: 0; min-width: 0; overflow: auto; }
+.modal-backdrop-custom .modal-body { min-height: 0; min-width: 0; width: 100%; max-width: 100%; overflow-x: hidden; overflow-y: auto; }
 .modal-backdrop-custom .modal-header, .modal-backdrop-custom .modal-footer { flex-shrink: 0; }
-.modal-backdrop-custom :deep(.table-responsive) { max-width: 100%; overflow-x: auto; }
+.modal-backdrop-custom :deep(.table-responsive) { width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; }
+.modal-backdrop-custom :deep(section) { min-width: 0; max-width: 100%; }
+@media (max-width: 640px) { .modal-backdrop-custom { padding: 8px; } .modal-backdrop-custom .modal-dialog { width: calc(100vw - 16px); } .modal-backdrop-custom .modal-content { max-height: calc(100dvh - 16px); } }
 @media (max-width: 1100px) {
   .analysis-actions { align-items: stretch; flex-direction: column; }
   .action-controls { width: 100%; grid-template-columns: 1fr 1fr; }
