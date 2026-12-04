@@ -220,6 +220,12 @@ if(Environment.GetEnvironmentVariable("D130_CORE_BROWSER_FIXTURE")=="1")
 if(Environment.GetEnvironmentVariable("D147_BUNDLED_SCOPE_FIXTURE")=="1")
 {
     var startChecks=checks;
+    Check(TwoAScopePolicy.IsExplicitSupplyAndInstall("鋼筋及綁紮","SD420"),"D148 explicit steel bundle");
+    Check(TwoAScopePolicy.IsExplicitSupplyAndInstall("預拌混凝土及壓送搗築","3500psi"),"D148 explicit concrete bundle");
+    Check(!TwoAScopePolicy.IsExplicitSupplyAndInstall("鋼筋及綁紮分開計價","SD420"),"D148 separate billing not bundled");
+    Check(!TwoAScopePolicy.IsExplicitSupplyAndInstall("預拌混凝土","不含混凝土及壓送搗築"),"D148 negated bundle");
+    Check(!TwoAScopePolicy.IsExplicitSupplyAndInstall("鋼筋材料","SD420"),"D148 material-only unchanged");
+    Check(!TwoAScopePolicy.IsExplicitSupplyAndInstall("鋼筋綁紮工資",""),"D148 bare labor not bundled");
     const string steelName="鋼筋及綁紮", steelSpec="SD420 D19";
     const string concreteName="預拌混凝土及壓送搗築", concreteSpec="3500psi";
     byte[] ScopeWorkbook()
