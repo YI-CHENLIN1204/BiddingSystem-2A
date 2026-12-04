@@ -1,3 +1,9 @@
+## 2026-12-04 — D148 完整字典旁路實證及窄幅守門修正（待回歸）
+
+- D147固定4e00643，CI47320446422/job144998270476實際FAIL：無別名兩列Pending quantity=False；有完整別名兩列Auto quantity=True；兩組原結構價格348000元保留、Draft無active歷史。47320446356 Docker smoke SUCCESS。確認候選旁路，不宣稱已實際錯誤發布或污染正式DB。
+- 實讀FinalBidService/FinalBidQueryService/ProjectManagementService/MaterialMappingService：共用TwoAScopePolicy.ExcludesMaterialQuantity，Auto另重查Decide。研究commit f12402cee5e56409a99c2b9320bd0c37d31d9e2e 僅擴充TwoAScopePolicy.cs既有明示供料施工規則，加入混凝土及/與壓送搗築、鋼筋及/與綁紮兩種通用表述，沿既有否定/分開計價例外；不改價格、不全面匹配施工詞。此為沿既有排除政策的保守修正，不等於物理量必然無效；人工核定/發布與舊Approved歷史影響仍待驗。
+- commit 5d7e61ddf642c4f305c2cfd1cc071da5113fc16b 在E04BrowserFixture加入正例、否定、分開計價、純材料、單獨工資6項守門回歸，觸發D147及其他既有CI；未確認新CI結果，不宣稱修正已驗收。下一步看實際log，確認2組量價與原有回歸，必要時補發布測試；E02/E03 BLOCKED、#5 OPEN。未動正式a73d6ff/DB/337草稿/圖面，無Migration。
+
 ## 2026-12-04 — D147 施工混合工項字典旁路隔離驗證（執行待驗）
 
 - D146實讀SafeMaterialDictionary及E04PrivateReplay，後者僅逐表parser不驗量價歷史。D147研究commit091ef355a3633144f31bfce8bbb95e36d3765bc7新增tests/E04BrowserFixture/Program.cs選用D147_BUNDLED_SCOPE_FIXTURE，以通用施工混合命名及合成數值重建兩組Excel Draft，實際Import/GetMappingItems；第一組無對應完整別名，第二組預置舊版完整工項規格別名。要求兩組均保留四列348000元、兩混合列未確認不得 contributesQuantityHistory，無active draft history。僅測試，不修改產品。未測人工核定/Publish及真實兩案C#。
