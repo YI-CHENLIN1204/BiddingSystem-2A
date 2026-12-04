@@ -309,6 +309,36 @@ Check(blocked, "多工作表且未選取時必須拒絕匯入");
 
 var names = parser.GetSheetNames(new MemoryStream(content), "test.xlsx");
 Check(names.Count == 3, "預覽保留全部工作表供確認");
+var preview = parser.PreviewSheets(new MemoryStream(content), "test.xlsx");
+Check(preview.Select(x => x.Name).SequenceEqual(names), "D161 preview preserves sheet order and names");
+foreach (var entry in preview)
+{
+    var oldRows = parser.Parse(new MemoryStream(content), "test.xlsx", new[] { entry.Name }, maxScanCells: 250_000);
+    Check(entry.Warning == null && entry.ItemCount == oldRows.Count &&
+        entry.SampleItems.SequenceEqual(oldRows.Take(3).Select(x => x.ItemName)),
+        "D161 same preview count and samples: " + entry.Name);
+}
+using (var mixed = new XLWorkbook())
+{
+    mixed.Worksheets.Add("too-wide").Cell(1000, 300).Value = "limit";
+    var good = mixed.Worksheets.Add("good");
+    string[] h = { "項次", "工項名稱", "單位", "數量", "單價", "複價" };
+    for (int i = 0; i < h.Length; i++) good.Cell(1, i + 1).Value = h[i];
+    good.Cell(2,1).Value=1; good.Cell(2,2).Value="fixture"; good.Cell(2,3).Value="kg";
+    good.Cell(2,4).Value=2; good.Cell(2,5).Value=3; good.Cell(2,6).Value=6;
+    using var data = new MemoryStream();
+    mixed.SaveAs(data);
+    var result = parser.PreviewSheets(data, "mixed.xlsx");
+    Check(result.Count == 2 && result[0].Warning?.Contains("掃描上限") == true &&
+        result[1].ItemCount == 1 && result[1].Warning == null, "D161 isolates scan limit from other sheets");
+    using var canceled = new CancellationTokenSource();
+    canceled.Cancel();
+    bool canceledObserved = false;
+    try { parser.PreviewSheets(data, "mixed.xlsx", canceled.Token); }
+    catch (OperationCanceledException) { canceledObserved = true; }
+    Check(canceledObserved, "D161 canceled preview stops rather than returning partial success");
+}
+
 var selected = parser.Parse(new MemoryStream(content), "test.xlsx", new[] { "建築工程-預算單" });
 Check(selected.Count == 3, "只解析選定工作表的有效工程明細，含小數點項次");
 Check(selected.Any(x => x.ItemCode == "2.01" && x.Qty == 214m && x.Amount == 502900m),
