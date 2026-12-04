@@ -366,6 +366,10 @@ async function updateMapping(item: BidItem) {
   if (confirmCoreQuantity && !window.confirm(
     '確認本筆材料及實際用量？\n\n請確認所選材料、單位、工料範圍及是否重複計量。核定後仍須正式發布才會成為歷史基準。本次不學習通用字典。'
   )) return
+  // Refresh after a save must not discard untouched staged candidates on the same page.
+  const staged = new Map(items.value.filter(row => row.finalBidItemId !== item.finalBidItemId &&
+    row.coreIdentityReview && selectedMaterial.value[row.finalBidItemId] === row.coreIdentityReview.materialId)
+    .map(row => [row.finalBidItemId, row]))
   busyId.value = item.finalBidItemId
   try {
     const form = new FormData()
@@ -374,6 +378,19 @@ async function updateMapping(item: BidItem) {
     if (confirmCoreQuantity) form.append('confirmCoreQuantity', 'true')
     const result = await apiForm<{ dictionaryWarning?: string }>('/Estimation/update-material-mapping', form)
     await refreshMappings(result.dictionaryWarning ?? '材料對應已更新。')
+    for (const row of items.value) {
+      const previous = staged.get(row.finalBidItemId)
+      const candidate = row.coreIdentityReview && materialOptions.value.find(option => option.materialId === row.coreIdentityReview?.materialId)
+      if (!previous || !candidate?.category || row.isIgnored || row.mappingStatus !== 'Pending' ||
+          row.materialId != null || selectedMaterial.value[row.finalBidItemId] != null ||
+          row.projectId !== previous.projectId || row.sourceFileName !== previous.sourceFileName ||
+          row.sheetName !== previous.sheetName || row.itemName !== previous.itemName ||
+          row.spec !== previous.spec || row.unit !== previous.unit || row.qty !== previous.qty ||
+          row.unitPrice !== previous.unitPrice || row.amount !== previous.amount ||
+          row.coreIdentityReview?.materialId !== previous.coreIdentityReview?.materialId) continue
+      selectedCategory.value[row.finalBidItemId] = candidate.category
+      selectedMaterial.value[row.finalBidItemId] = candidate.materialId
+    }
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : '材料對應失敗'
   } finally { busyId.value = null }
