@@ -1,3 +1,9 @@
+## 2026-12-04 — D161 正式UI預覽等待超過一分鐘，窄幅效能/逾時修正待驗
+
+- 使用者目視決標頁選擇xlsx後持續「正在預覽工作表」超過一分鐘；未取得Network timing、主機log或該檔位元組，根因未證實。實讀5d7e61d：TenderImportController preview逐表重複buffer.ToArray及XLWorkbook開啟（N+1次），前端WorkbookSheetPicker無timeout。
+- 研究分支79a732c將原ParseWorkbook抽出，新增PreviewSheets單次開啟、逐表原250000格及錯誤隔離保留、逐列取消檢查；50d3683 controller改呼叫新方法，回應shape不變；9baa2c2 picker使用AbortController，45秒顯示明確錯誤、換檔/離頁取消；ea310f3050de0d47be04572188f45a11d648bb76新增原預覽同名/順序/筆數/樣本、超限隔離、取消測試。未變更正式解析規則、價格/量估算、DB schema；未重新部署。XLWorkbook載入與舊格式轉換本身仍非可中斷，45秒僅前端界限非後端SLA。新CI尚未驗收，不能宣稱卡住已修復。
+- 下一步取ea310f3 CI實際結果及使用者Network/容器狀態；僅在通過後做窄幅stage與更新，重試同一檔確認速度。正式仍5d7e61d，337草稿/9974不動，E02/E03 BLOCKED、#5 OPEN，不增加其他功能。
+
 ## 2026-12-04 — D160 正式9973切換實際PASS，待使用者UI驗收
 
 - 使用者貼回學校Linux主機D159實際輸出：BASELINE/CANDIDATE均337案、336有效結構價參考/最低5/ReadyForEstimation；兩容器啟動1.3/1.4s、Docker split routing and request guards PASS、D159 CUTOVER PASS 5d7e61ddf642c4f305c2cfd1cc071da5113fc16b。正式版本由a73d6ff更新至5d7e61d，舊compose及images保留，回滾未觸發。無migration/seed/業務資料寫入操作，9974未操作。證據為使用者實際輸出，非自行SSH或完整DB逐表稽核。
