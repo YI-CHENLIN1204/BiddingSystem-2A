@@ -1,3 +1,9 @@
+## 2026-12-04 — D118 四組重播契約PASS及私有主機執行入口
+
+- 80b941d CI47284206013/job144876841573、47284206110、47284206095三job皆SUCCESS；實際log PASS frozen replay actual matcher 1/2/3/4 matches and no non-identity authorization; duplicate/invalid/unsupported label rejected。真實10206列尚未重播。
+- 研究commit b76e0ad5d7b9052eff60a7b06711ccd0ae798c3d scripts/run_d118_frozen_replay.sh，固定80b941d、要求原10206列JSON、唯讀掛載、既有授權連線不輸出、一次性SDK容器、私有輸出0700本機目錄，無部署或DB寫入。腳本未在主機實跑；使用者先查找舊凍結輸入，不提交原始資料至公開repo；若找不到須恢復私有備份，不能以合成資料替代。
+- 下一步取得聚合JSON及InputSha256，確認同分母及與舊基線可比，獨立盲標仍缺。正式a73d6ff、337不發布、圖面不動、UI修正待部署、E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D117 四組累積真實資料重播比較
 
 - 使用者再次貼出D115相同161列結果，數值一致，非新增獨立樣本。
