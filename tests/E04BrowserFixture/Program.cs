@@ -186,3 +186,31 @@ if(Environment.GetEnvironmentVariable("D129_CORE_REVIEW_FIXTURE")=="1")
         await db.ProjectMasters.CountAsync(x=>x.HistoryStatus=="Approved")==5,"D129 reopened, original five approved remain");
     Console.WriteLine($"D129 CORE REVIEW POSTGRES PASS: {checks-startChecks} checks");
 }
+
+
+// D130 browser-only fixture: two identical source material rows, distinct
+// quantities, and one independent concrete candidate. No production data.
+if(Environment.GetEnvironmentVariable("D130_CORE_BROWSER_FIXTURE")=="1")
+{
+    using var input=new MemoryStream(Workbook("d130-review",1));
+    using var book=new XLWorkbook(input);
+    var ws=book.Worksheet("結構體工程");
+    ws.Cell(2,2).Value="竹節鋼筋材料 2F柱牆";
+    ws.Cell(2,3).Value="SD420 D19/D22";
+    ws.Cell(4,2).Value="預拌混凝土 2F柱牆";
+    ws.Cell(4,3).Value="3500psi";
+    ws.Row(2).CopyTo(ws.Row(6));
+    ws.Cell(6,1).Value="5";
+    ws.Cell(6,5).Value=500m;
+    ws.Cell(6,7).FormulaA1="E6*F6";
+    using var stream=new MemoryStream();
+    book.SaveAs(stream,new SaveOptions{EvaluateFormulasBeforeSaving=true});
+    var req=new FinalBidImportRequest{ExcelBytes=stream.ToArray(),FileName="d130-review.xlsx",ProjectName="TEST D130 browser review",ProjectType="住宅",StructureType="RC",City="臺中市",ProjectMonth="",CloseDate=today.AddYears(-1).ToString("yyyy-MM-dd",CultureInfo.InvariantCulture),TotalFloorArea=1000,SiteArea=500,FloorCount=4,BasementFloorCount=0,IncludedSheetNames=["結構體工程"]};
+    Check(importer.Import(req,"fixture").Success,"D130 synthetic import");
+    db.ChangeTracker.Clear();
+    var draft=await db.ProjectMasters.SingleAsync(x=>x.ProjectName==req.ProjectName);
+    var rows=await db.FinalBidItems.AsNoTracking().Where(x=>x.ProjectMasterId==draft.ProjectId).ToListAsync();
+    Check(rows.Count==5 && rows.Sum(x=>x.Amount)==363000m && draft.HistoryStatus=="Draft","D130 five source lines, conserved price");
+    Check(rows.Count(x=>x.ItemName.StartsWith("竹節鋼筋材料") && x.MappingStatus=="Pending" && x.MaterialId==null)==2,"D130 two same-source pending steel rows");
+    File.WriteAllText(Path.Combine(dir,"d130-draft-id.txt"),draft.ProjectId.ToString(CultureInfo.InvariantCulture));
+}
