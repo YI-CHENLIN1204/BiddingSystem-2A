@@ -1,3 +1,8 @@
+## 2026-12-04 — D158 固定最後候選與部署前唯讀stage
+
+- 實際GitHub compare 正式a73d6ff→候選5d7e61ddf642c4f305c2cfd1cc071da5113fc16b ahead41/behind0、23檔，無migration/schema/Program.cs/compose變更。產品差異8檔：WorkbookSheetPicker.vue、AnalysisCaseDetailView.vue、FinalBidView.vue、EstimationController.cs、FinalBidQueryService.cs、MaterialMappingService.cs、SafeMaterialDictionary.cs、TwoAScopePolicy.cs；其餘測試/腳本/CI。實讀候選picker overflow:auto、scrollbar-gutter:auto及末欄wrap，包含已驗證D134修正。重新查六組Actions全SUCCESS（47324540705/735/720/662/698/676），未另重跑。
+- main新增 scripts/stage_2a_final_20261204.sh，commit0284f2f3b9bebc975375dbe221938487dd87ad85。釘5d7e61d、核對目前兩a73d6ff images與compose project、沿用連線與public host不印憑證、19973 loopback獨立stage、既有routing smoke、backend無port mapping、projects/readiness前後相等及正式image未改；stage結束移除容器保留候選images/目錄。不含migration、seed、正式cutover或9974操作。共享DB僅既有啟動與唯讀探測，勿在stage做寫入。尚未在主機執行，不能宣稱stage PASS。下一步取得實際stage輸出，再安排回滾可用性/正式切換及使用者目視預覽。E02/E03 BLOCKED、#5 OPEN，不再新增研究。
+
 ## 2026-12-04 — D157 既有凍結結果再彙總及停止模型擴張
 
 - 實讀main docs/2A_SHOWCASE_EVIDENCE_2026-12-03.md及研究tests/D067TraceableAccuracy/README.md、tests/D079EvidenceStress/{README.md,results.json}。D067同樣本現行三scope平均MAPE11.85%、普通中位數11.91%，差0.06百分點（四捨五入）；配對區間皆跨0，受控15%達標不代表真實E02達標。保留現行模型，不再同族調參。
