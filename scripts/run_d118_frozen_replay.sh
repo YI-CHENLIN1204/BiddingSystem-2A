@@ -23,5 +23,17 @@ trap 'unset ConnectionStrings__DefaultConnection; rm -rf "$dir"' EXIT
 curl -fsSL "https://codeload.github.com/YI-CHENLIN1204/BiddingSystem-2A/tar.gz/$rev" -o "$dir/source.tar.gz"
 tar -xzf "$dir/source.tar.gz" --strip-components=1 -C "$dir"
 rm "$dir/source.tar.gz"
-docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e DOTNET_CLI_HOME=/tmp -e ConnectionStrings__DefaultConnection -e DOTNET_CLI_TELEMETRY_OPTOUT=1 -v "$dir:/src" -v "$input:/private/input.json:ro" -v "$out:/private/out" -w /src mcr.microsoft.com/dotnet/sdk:10.0 dotnet run --project tests/WorkbookParserTests/WorkbookParserTests.csproj -c Release -- --frozen-identity-replay /private/input.json /private/out/result.json
+test -r "$dir/tests/WorkbookParserTests/WorkbookParserTests.csproj"
+echo "Host project path PASS"
+# Default SDK container user matches the previously successful D115 runner.
+# The private output directory is mode 0700; only its owner may traverse it.
+docker run --rm -e ConnectionStrings__DefaultConnection -e DOTNET_CLI_TELEMETRY_OPTOUT=1 -v "$dir:/src" -v "$input:/private/input.json:ro" -v "$out:/private/out" -w /src mcr.microsoft.com/dotnet/sdk:10.0 sh -ec '
+    test -r /src/tests/WorkbookParserTests/WorkbookParserTests.csproj || { echo "Container project path FAIL"; exit 3; }
+    test -r /private/input.json || { echo "Container input path FAIL"; exit 4; }
+    test -w /private/out || { echo "Container output path FAIL"; exit 5; }
+    echo "Container project/input/output paths PASS"
+    dotnet run --project /src/tests/WorkbookParserTests/WorkbookParserTests.csproj -c Release -- --frozen-identity-replay /private/input.json /private/out/result.json
+    chmod 644 /private/out/result.json
+'
+test -r "$out/result.json"
 echo "D118 REPLAY COMPLETE; private output retained locally: $out"
