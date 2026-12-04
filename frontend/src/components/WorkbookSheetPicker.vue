@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { TenderColumnSelection, TenderRowClassification } from '../types/tenderColumns'
-import { apiForm } from '../services/api'
+import { api, apiForm } from '../services/api'
 import TenderImportError from './TenderImportError.vue'
 
 interface SheetPreview {
@@ -121,6 +121,7 @@ const inspection = ref<InspectionResult | null>(null)
 const inspectionError = ref('')
 const inspecting = ref(false)
 const filter = ref<'All' | 'Rebar' | 'Concrete' | 'Review'>('All')
+let previewAbort: AbortController | null = null
 let requestId = 0
 let inspectionRequestId = 0
 
@@ -139,8 +140,11 @@ const shownRows = computed(() => {
   return rows.filter(row => row.candidateType === filter.value)
 })
 
+onBeforeUnmount(() => { ++requestId; previewAbort?.abort() })
 watch(() => props.file, async (file) => {
   const id = ++requestId
+  previewAbort?.abort()
+  previewAbort = null
   ++inspectionRequestId
   manual.value = []
   confirmed.value = {}
@@ -156,10 +160,14 @@ watch(() => props.file, async (file) => {
   if (!file) return
 
   loading.value = true
+  const controller = new AbortController()
+  previewAbort = controller
+  let timedOut = false
+  const timer = window.setTimeout(() => { timedOut = true; controller.abort() }, 45000)
   try {
     const data = new FormData()
     data.append('excelFile', file)
-    const result = await apiForm<PreviewResult>('/tender-import/preview', data)
+    const result = await api<PreviewResult>('/tender-import/preview', { method: 'POST', body: data, signal: controller.signal })
     if (id !== requestId) return
     sheets.value = result.sheets
     // 多工作表不自動選取；單工作表仍須確認來源。
@@ -168,9 +176,10 @@ watch(() => props.file, async (file) => {
     emit('update:ready', true)
   } catch (caught) {
     if (id === requestId)
-      error.value = caught instanceof Error ? caught.message : '無法預覽 Excel 工作表'
+      error.value = timedOut ? '工作表預覽超過 45 秒，請重新選取檔案；若仍失敗，請聯絡管理員。' : caught instanceof Error ? caught.message : '無法預覽 Excel 工作表'
   } finally {
-    if (id === requestId) loading.value = false
+    window.clearTimeout(timer)
+    if (id === requestId) { loading.value = false; previewAbort = null }
   }
 }, { immediate: true })
 
