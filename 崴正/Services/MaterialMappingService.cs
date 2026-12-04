@@ -41,7 +41,8 @@ namespace 崴正.Services
         public ServiceResult UpdateMaterialMapping(
             long finalBidItemId,
             int materialId,
-            string actionUser)
+            string actionUser,
+            bool confirmCoreQuantity = false)
         {
             using var transaction =
                 _context.Database.BeginTransaction();
@@ -93,6 +94,23 @@ namespace 崴正.Services
                     );
                 }
 
+                // Re-evaluate on the server: displaying/staging identity evidence is not approval.
+                var coreReview = SafeMaterialDictionary.Load(_context).ReviewPendingCoreIdentity(
+                    bidItem.ProjectMaster.HistoryStatus == "Draft", bidItem.IsIgnored,
+                    bidItem.MappingStatus, bidItem.MaterialId, bidItem.MappingIssueCode,
+                    bidItem.ItemName, bidItem.Spec, bidItem.Unit, bidItem.Qty,
+                    _finalBidService.CanUseMaterialUnit);
+                if (confirmCoreQuantity && coreReview is null)
+                    return ServiceResult.Conflict("材料候選已變更，請重新載入審核資料。");
+                if (coreReview is not null)
+                {
+                    if (!confirmCoreQuantity)
+                        return ServiceResult.Validation("請先確認本筆實際材料用量、工料範圍及重複計量。");
+                    if (bidItem.Qty is null or <= 0 || ! _finalBidService.CanUseMaterialUnit(bidItem.Unit, material.UnitId) ||
+                        TwoAScopePolicy.ExcludesMaterialQuantity(bidItem.ItemName, bidItem.Spec))
+                        return ServiceResult.Validation("本筆不符合材料數量核定條件，請修正或僅排除數量歷史。");
+                }
+
                 int? oldMaterialId =
                     bidItem.MaterialId;
 
@@ -102,7 +120,13 @@ namespace 崴正.Services
                 string? keyword = SafeMaterialDictionary.QualifiedKeyword(bidItem.ItemName, bidItem.Spec);
                 string? dictionaryWarning = null;
 
-                if (keyword is not null && bidItem.Qty > 0 &&
+                if (coreReview is not null)
+                {
+                    // A reviewed row does not establish a reusable qualified alias.
+                    keyword = null;
+                    dictionaryWarning = "已儲存本筆人工核定；身份候選不學習通用字典。";
+                }
+                else if (keyword is not null && bidItem.Qty > 0 &&
                     _finalBidService.CanUseMaterialUnit(bidItem.Unit, material.UnitId))
                 {
                     dictionaryWarning = UpdateDictionary(keyword, bidItem, material);
@@ -195,7 +219,8 @@ namespace 崴正.Services
 
                             mappingStatus =
                                 "Manual",
-                            dictionaryWarning
+                            dictionaryWarning,
+                            coreQuantityConfirmed = coreReview is not null
                         }
                 );
 
