@@ -1,3 +1,10 @@
+## 2026-12-04 — D125 核心身份研究候選接入決標草稿唯讀呈現
+
+- 研究分支b839984 SafeMaterialDictionary.ReviewPendingCoreIdentity：僅Draft、未忽略、Pending、MaterialId null、指定context/no-match/unverified-spec issue；沿用R02、D117及D122累積辨識和原決策守門。只回CoreReviewEvidence，不改Decide、import、人工寫入、學習或歷史發布。
+- 78ecedd FinalBidQueryService.cs mapping-items新增獨立coreIdentityReview欄位，不覆蓋reviewCandidateMaterialId或candidateSuggestion、不改量價歷史；cb5a381 frontend/src/views/FinalBidView.vue以materialOptions名稱/ID fallback呈現身份及工料、實量、重複計量待核定提示，不自動預填、不進批次核定。
+- 046e075 tests/WorkbookParserTests/ExperimentalIdentityChecks.cs新增17項專項契約（5候選、9狀態拒絕、3物理單位/人工/衝突），尚未取得CI結果；隔離API、瀏覽器及核定後歷史驗證未執行。既有研究144/158及50/50不能視為產品候選率或獨立準確率。下一步查CI及實際API/DB無寫入測試，337合成草稿唯讀驗收後才考慮部署；批次核定另行驗證，不允許身份提示直接發布。
+- 正式a73d6ff、DB、337草稿、圖面未改，UI修正待部署、E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D124 D123真實重播達成核心身份候選目標
 
 - 使用者於AI-Lab-PC1執行51c1265固定da886eb腳本，SHA256/10206列/host及container path PASS，D123 REPLAY COMPLETE；私有輸出/home/grpe/2a-frozen-result.30TNWC/result.json，SHA256 59d458c06502e90c0246ec3a9e298d846992d106059a2fafb2d9c8d2d61a39ab，67字典/104主檔。三既有nullable警告，無執行失敗。
