@@ -1,3 +1,9 @@
+## 2026-12-04 — D128 核心候選同來源帶入與逐筆明確核定
+
+- 研究分支28399e4 MaterialMappingService.cs：現行Pending核心候選於服務重新判讀，要求confirmCoreQuantity=true，候選消失時拒絕確認請求；數量正值、單位相容及既有排除政策守門。此類人工核定不學習字典，稽核記錄coreQuantityConfirmed。一般非候選人工對應既有行為保留。e4bf4fb EstimationController.cs新增選填confirmCoreQuantity表單參數。未變更歷史發布策略；不宣稱解決併發或全部人工對應路徑。
+- 3e969d5 FinalBidView.vue新增核心候選同頁同建案/來源檔/工作表/名稱/規格/單位/候選ID的暫存帶入，無規格等來源條件不足時只帶本筆，不覆蓋不同手動選擇；逐筆confirm後才POST。d7580a5修正單筆儲存refresh後保留同頁其他未變更候選選擇（檢查來源、名稱、規格、單位、量價及候選）。非批次寫入，尚未瀏覽器驗收。
+- 固定d7580a57066c39117da6dbcbbea3b700d345b5ae，CI47292968848/47292968880/47292968839查詢均in_progress；尚無新實際核定/歷史發布證據。下一步核對CI並在獨立合成PostgreSQL測試未確認拒絕、確認後Manual、無字典學習、Draft無有效歷史、發布後量價資格、排除數量仍保價格、候選失效及UI逐筆流程。不使用337正式草稿作寫入/發布。正式a73d6ff/DB/圖面未改，UI修正待部署，E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D127 D126隔離HTTP實際驗收PASS
 
 - 使用者AI-Lab-PC1終端實際執行9dfc6f2腳本、固定046e075候選，兩image 2a-api/web:d126-046e075建置成功、2a-d126-review-stage容器及網路啟動成功，D126 API JSON Rows161 Expected20 Candidates20 Correct20 Unexpected0 Pending161 QuantityHistoryCandidates0 BaselineFieldsUnchanged true；D126 API REVIEW PASS，stage兩容器及網路移除，D126 COMPLETE production unchanged no cutover。
