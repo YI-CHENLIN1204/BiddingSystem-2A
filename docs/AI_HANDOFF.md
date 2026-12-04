@@ -1,3 +1,10 @@
+## 2026-12-04 — D103 正式9973切換成功（使用者主機實際終端證據）
+
+- 正式候選 a73d6fffdce993fb15e085b4cc528b479e7dab96，使用者執行固定腳本 d81b5d3。實際2a-web:a73d6ff及2a-api:a73d6ff build成功；loopback staging routing/guards PASS、PROJECT COUNT:336、ANALYSIS POLICY PASS、STAGING PASS；stage兩容器及network已移除。
+- 正式2a-split-backend-1及frontend-1啟動，routing/guards PASS、PROJECT COUNT:336、ANALYSIS POLICY PASS，最終2A UPGRADE PASS a73d6fffdce993fb15e085b4cc528b479e7dab96；RELEASE_DIRECTORY=/home/grpe/2a-split/update.CU8SoE。腳本未要求DB寫入，未操作9974；9977亦不在範圍。原Supabase、公開入口http://140.125.111.220:9973不變。此為使用者終端證據，尚未由助手獨立查主機/外網。
+- 前一階段正式migration成功、336核定/117952歷史明細/9789分析明細/101922交易筆數一致；備份及020a40c舊映像保留，回退應用優先、保留nullable欄位，不做破壞性還原。
+- 下一步正式網站使用者驗收：免上傳估算（結構價格、鋼筋/混凝土、大宗材料）、歷史建案參考、既有待偵錯及歷次結果、人工審核與上傳以受控資料驗證；避免將測試資料發布入正式歷史。外部瀏覽器與實際正式量價/異常結果仍未驗收；E02/E03真實準確率BLOCKED、#5 OPEN，不得將部署PASS視為準確率達標。共享分支與main產品碼未整合，正式版本以此SHA為準。圖面系統不變。
+
 ## 2026-12-04 — D102 正式DB migration PASS、固定部署候選
 
 - a73d6fffdce993fb15e085b4cc528b479e7dab96 CI47172970985三job及E01 CI47172971003 identity全部SUCCESS；前端/量價先前54e7111等產品一致，後續僅測試與CI修改。
