@@ -1,3 +1,9 @@
+## 2026-12-04 — D122 剩餘19列原因分類及有限註記候選
+
+- 使用者主機以SHA核對及row key join取得19暫定P未匹配，全部MAPPING_CONTEXT_REQUIRED且規格欄空白，3 exact_structural。文字初步分類：混凝土位置附註2、厚度/施工尺寸6、雙強度3、鋼筋尺寸用途3、等級與位置3、SD280W變體2。原始私有列不提交公開repo。分類是文字診斷，非每列根因實驗。
+- 研究4f065ec新增SafeMaterialDictionary.ReviewBoundedCoreAnnotation，僅明確位置括註、箍筋括註及前置厚度，沿用原安全守門；不改Decide、非Auto、非量核定。0881ab8新增18合成正反斷言（5正向/13拒絕）；da886eb擴充FrozenIdentityReplay第五組D122及累積保留/負例契約。預期覆蓋3結構列及2厚度列（待驗證），不承諾剩餘14列；雙強度、SD280W與其他複雜格式暫不放寬。CI及真實重播未完成。下一步一次確認新CI及同份10206列重播；若無明顯實用收益，停止狹義規則追逐並轉候選人工核定整合。
+- 正式a73d6ff、DB、337草稿、圖面不動，UI待部署，E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D121 剩餘19列定位及候選整合邊界
 
 - D120凍結重播158 P未辨識19（50 exact_structural剩3、其他scope 108剩16）；使用者主機既有frozen_input.json及2a-frozen-result.irbGBR/result.json可依FileIndex/SheetIndex/RowNumber精確join。下一步使用本機Python校驗InputSha256及19列/3結構列，只取名稱規格單位/原因，避免分享工程名、價格、數量等非必要資料；助手無SSH，未取得這19列原文，未推定原因。
