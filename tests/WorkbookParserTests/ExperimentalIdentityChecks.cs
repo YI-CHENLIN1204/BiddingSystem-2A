@@ -189,6 +189,41 @@ internal static class ExperimentalIdentityChecks
         Check(new SafeMaterialDictionary([], [catalog[1] with {IsActive=false}])
             .ReviewBoundedCoreAnnotation(annotation,null,"m3",3,LocationUnit) is null,"D122 inactive");
         Console.WriteLine($"D122 ANNOTATION REVIEW CONTRACT PASS: {count-d122Start} checks");
+        var d125Start=count;
+        foreach(var (name,spec,unit,id) in new (string,string?,string,int)[]{
+            ("3250 PSI 預拌混凝土含澆灌",null,"m3",52),
+            ("回填 3750 PSI 混凝土",null,"m3",52),
+            ("預拌混凝土 1F柱牆","3500psi","m3",52),
+            ("竹節鋼筋材料 1F柱牆","SD420 D19/D22","kg",51),
+            ("7CMTH 2750 PSI 混凝土",null,"m3",52)})
+        {
+            var before=d.Decide(name,spec,unit,3,LocationUnit);
+            var e=d.ReviewPendingCoreIdentity(true,false,"Pending",null,
+                before.Code,name,spec,unit,3,LocationUnit);
+            Check(before.Match is null && e?.MaterialId==id &&
+                before==d.Decide(name,spec,unit,3,LocationUnit),"D125 pending evidence "+count);
+        }
+        foreach(var (draft,ignored,status,material,code) in new (bool,bool,string,int?,string?)[]{
+            (false,false,"Pending",null,"MAPPING_CONTEXT_REQUIRED"),
+            (true,true,"Pending",null,"MAPPING_CONTEXT_REQUIRED"),
+            (true,false,"Auto",null,"MAPPING_CONTEXT_REQUIRED"),
+            (true,false,"Manual",null,"MAPPING_CONTEXT_REQUIRED"),
+            (true,false,"Pending",52,"MAPPING_CONTEXT_REQUIRED"),
+            (true,false,"Pending",null,"DICTIONARY_CONFLICT"),
+            (true,false,"Pending",null,"MAPPING_UNIT_MISMATCH"),
+            (true,false,"Pending",null,"COMPOSITE_QUANTITY_EXCLUDED"),
+            (true,false,"Pending",null,null)})
+            Check(d.ReviewPendingCoreIdentity(draft,ignored,status,material,code,
+                annotation,null,"m3",3,LocationUnit) is null,"D125 state gate "+count);
+        Check(d.ReviewPendingCoreIdentity(true,false,"Pending",null,"MAPPING_CONTEXT_REQUIRED",
+            annotation,null,"kg",3,LocationUnit) is null,"D125 physical unit");
+        Check(d.ReviewPendingCoreIdentity(true,false,"Pending",null,"MAPPING_CONTEXT_REQUIRED",
+            annotation+" 純工資",null,"m3",3,LocationUnit) is null,"D125 labor veto");
+        Check(new SafeMaterialDictionary([new("預拌混凝土",51,10,true)],catalog)
+            .ReviewPendingCoreIdentity(true,false,"Pending",null,"MAPPING_CONTEXT_REQUIRED",
+            annotation,null,"m3",3,LocationUnit) is null,"D125 conflict");
+        Console.WriteLine($"D125 DISPLAY ONLY CONTRACT PASS: {count-d125Start} checks");
+
 
 
     }
