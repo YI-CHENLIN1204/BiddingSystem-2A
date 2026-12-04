@@ -1,3 +1,9 @@
+## 2026-12-04 — D102 正式DB migration PASS、固定部署候選
+
+- a73d6fffdce993fb15e085b4cc528b479e7dab96 CI47172970985三job及E01 CI47172971003 identity全部SUCCESS；前端/量價先前54e7111等產品一致，後續僅測試與CI修改。
+- 正式Supabase已於2026-12-04執行 migration two_a_close_date_and_source_evidence，工具success=true，獨立SQL確認3欄nullable型態正確；前後project336/approved336/final117952/analysis9789/transaction101922，三新欄非NULL皆0。僅新增欄，無DML/回填；計數非逐列hash。既有備份6,899,724 bytes，SHA256 2a1d729e096681837051bb1a6e1ec27598c03ce0de65f1af6a384bd12fbcb371，未做正式還原。
+- main部署腳本commit d81b5d3ee8dc13d2d8ea6dd31cb345019484adbf固定a73d6ff，新增原備份SHA守門；既有2a-split 020a40c/9973、原compose及回滾映像、loopback staging與回退保留。尚未實際在主機執行，需使用者SSH下載固定腳本執行；原站migration後HTTP未驗，先GET確認。若失敗回退舊應用保留新欄。9974/9977不動，E02/E03 BLOCKED、#5 OPEN。無新演算法。
+
 ## 2026-12-04 — D101 標單回歸剩警示數量舊契約
 
 - CI47171763014 smoke144486717339、metric-unit-postgres144486717379 SUCCESS；E01 CI47171762963 identity144486716719 SUCCESS；workbook144486716913 FAILURE，已執行通過公式解析與缺快取拒絕等前段，停Program.cs416舊15列fixture要求所有WarningRows=4。
