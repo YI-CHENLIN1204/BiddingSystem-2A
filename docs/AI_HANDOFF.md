@@ -1,3 +1,9 @@
+## 2026-12-04 — D129 既有回歸PASS及核心核定隔離PostgreSQL契約
+
+- 固定d7580a5，CI47292968848/job144905557650、47292968880三job及47292968839/job144905557604全部SUCCESS。實際live browser log確認五個合成建案20列匯入、Draft無量歷史、10筆人工對應與10筆工資排除、五案發布後各1000kg/100m3，正常/異常V1/V2量價、歷次Run及歷史頁HTTP/瀏覽器通過；為既有回歸，非D128新增確認及批次帶入的專項驗收。
+- 研究commit db03221b16a4349e9442cafd29419d3afdc0bf36 擴充tests/E04BrowserFixture/Program.cs，僅D129_CORE_REVIEW_FIXTURE=1啟用，固定本機e04_http_fixture新建隔離DB，不使用正式連線。另建四列合成草稿（兩材料、兩工資）；測試唯讀候選、未確認拒絕、錯物理單位拒絕、拒絕不變更、確認Manual及原始量價保留、不學習字典、重複確認拒絕、排除工資數量保留價格、Draft無有效歷史、發布後1000kg/100m3與348000元、Reopen後回到原五核准建案。71591f61c576af48ec0a6c8a410ee3774a757566新增.github/workflows/d129-core-review-postgres.yml。尚未取得新專項執行結果；不是實際HTTP或D128批次帶入瀏覽器操作，併發亦待驗。
+- 下一步確認D129 CI真實日誌，若失敗修正；再完成新功能HTTP及瀏覽器測試。正式a73d6ff/DB/337草稿/圖面不動，UI修正待部署，E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D128 核心候選同來源帶入與逐筆明確核定
 
 - 研究分支28399e4 MaterialMappingService.cs：現行Pending核心候選於服務重新判讀，要求confirmCoreQuantity=true，候選消失時拒絕確認請求；數量正值、單位相容及既有排除政策守門。此類人工核定不學習字典，稽核記錄coreQuantityConfirmed。一般非候選人工對應既有行為保留。e4bf4fb EstimationController.cs新增選填confirmCoreQuantity表單參數。未變更歷史發布策略；不宣稱解決併發或全部人工對應路徑。
