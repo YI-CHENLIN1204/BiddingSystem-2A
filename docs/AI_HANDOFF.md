@@ -1,3 +1,9 @@
+## 2026-12-04 — D127 D126隔離HTTP實際驗收PASS
+
+- 使用者AI-Lab-PC1終端實際執行9dfc6f2腳本、固定046e075候選，兩image 2a-api/web:d126-046e075建置成功、2a-d126-review-stage容器及網路啟動成功，D126 API JSON Rows161 Expected20 Candidates20 Correct20 Unexpected0 Pending161 QuantityHistoryCandidates0 BaselineFieldsUnchanged true；D126 API REVIEW PASS，stage兩容器及網路移除，D126 COMPLETE production unchanged no cutover。
+- 337合成開發草稿GET API實際20/20預期身份、0額外、全161 Pending，指定before/stage/after欄位逐列一致；Npgsql預設唯讀設定連線可用但未獨立SHOW確認生效，非全DB無寫入證明。未作實際瀏覽器操作、獨立盲標、人工核定或歷史發布驗收；不能將20/20作真實準確率或Auto率。
+- 下一步查MaterialMappingService及現有UI核定/批次流程，建立隔離資料庫人工確認、供料施工/純工/重複計量排除、價格與數量分開的發布回歸；以提示為主不自動寫入，批次需明確逐列確認。337不得發布。正式a73d6ff、圖面未改，UI待部署，E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D126 顯示整合契約PASS及本機HTTP驗收入口
 
 - 046e075 CI47288495926/job144890896520 SUCCESS，實際log D125 DISPLAY ONLY CONTRACT PASS:17 checks（5候選、9狀態拒絕、3物理單位/人工/衝突）；47288496328 smoke144890897858/workbook144890898315/metric144890898440全SUCCESS。原Docker smoke用placeholder連線，非實際資料庫候選API驗收。
