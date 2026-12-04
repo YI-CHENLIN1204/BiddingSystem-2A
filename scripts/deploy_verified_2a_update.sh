@@ -2,12 +2,14 @@
 # Upgrade only the existing 2A split deployment. No database migration and no port 9974 changes.
 set -euo pipefail
 set +x
-rev=0db9b489b6617923c379d11bbd36ae41505e49b5
+rev=a73d6fffdce993fb15e085b4cc528b479e7dab96
 tag=${rev:0:7}
 old="$HOME/2a-split/docker.TB9gyL"
 oldtag=020a40c
 stage_project=2a-release-stage
 test -f "$old/deploy/docker/compose.yaml"
+test -s "$HOME/2a-split/backups/2a-before-upgrade-20261204-014854.dump"
+printf '%s  %s\n' '2a1d729e096681837051bb1a6e1ec27598c03ce0de65f1af6a384bd12fbcb371' "$HOME/2a-split/backups/2a-before-upgrade-20261204-014854.dump" | sha256sum -c -
 for service in backend frontend; do
     test "$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "2a-split-$service-1")" = 2a-split
 done
