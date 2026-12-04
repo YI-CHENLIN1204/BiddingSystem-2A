@@ -559,6 +559,10 @@ namespace 崴正.Services
                         : x.mappingIssueMessage,
                     draftAutoNeedsReview = needsReview,
                     quantityIdentityOnly = identityOnly,
+                    coreIdentityReview = x.isDraft && !x.isIgnored && x.mappingStatus == "Pending" && !x.materialId.HasValue
+                        ? Dictionary().ReviewPendingCoreIdentity(x.isDraft,x.isIgnored,x.mappingStatus,x.materialId,
+                            x.mappingIssueCode,x.itemName,x.spec,x.unit,x.qty,_unitConversionService.CanConvert)
+                        : null,
                     reviewCandidateMaterialId = x.isDraft && !x.isIgnored &&
                         (needsReview || (x.mappingStatus == "Pending" &&
                             x.mappingIssueCode is "UNVERIFIED_SPEC" or "NO_DICTIONARY_MATCH" or "MAPPING_REVIEW_REQUIRED"))
