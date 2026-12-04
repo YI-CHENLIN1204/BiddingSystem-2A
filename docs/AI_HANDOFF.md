@@ -1,3 +1,9 @@
+## 2026-12-04 — D137 同筆併發修正PASS及稽核專項
+
+- 固定748b857，CI47302427956/job144937041848 SUCCESS，實際log D130原瀏覽器契約PASS、D135 concurrent same-row HTTP statuses [200,409]、D135 CONCURRENT HTTP PASS（原量價逐列不變）。47302428151/job144937042547實際24 checks PASS；47302428046及47302428494三job均SUCCESS，共6 jobs。
+- 研究commit 383b798f278603a7787952c81139f442fc055795 擴充frontend/tests/d130-core-review-browser.mjs，使用psql明確連CI本機e04_http_fixture隔離庫，依目標數字ID及UpdateMapping/FinalBidItem計數，要求未核定0筆、並行後恰1筆稽核。尚未取得新CI結果，psql可用性亦待驗。無產品碼變更。
+- 下一步核對稽核CI；發布交錯及跨列字典競態未驗，不宣稱全面併發安全。避免無限擴張，收尾後優先E02/E03獨立真實準確率。正式a73d6ff、DB、337草稿、圖面不動，#5 OPEN。
+
 ## 2026-12-04 — D136 同筆併發雙200實證及資料列鎖修正
 
 - D135 CI47300529628/job144930647392 FAILURE：實際log原D130暫存/取消/兩筆逐筆核定PASS，新增同筆兩獨立HTTP並行請求回[200,200]而非[200,409]，已重現競態；未到後續量價斷言，尚無重複稽核筆數證據。47300529623 workbook/metric-unit/smoke均SUCCESS。
