@@ -1,3 +1,8 @@
+## 2026-12-04 — D160 正式9973切換實際PASS，待使用者UI驗收
+
+- 使用者貼回學校Linux主機D159實際輸出：BASELINE/CANDIDATE均337案、336有效結構價參考/最低5/ReadyForEstimation；兩容器啟動1.3/1.4s、Docker split routing and request guards PASS、D159 CUTOVER PASS 5d7e61ddf642c4f305c2cfd1cc071da5113fc16b。正式版本由a73d6ff更新至5d7e61d，舊compose及images保留，回滾未觸發。無migration/seed/業務資料寫入操作，9974未操作。證據為使用者實際輸出，非自行SSH或完整DB逐表稽核。
+- 下一步僅使用者目視驗收既有標單預覽（決標頁及待偵錯新增版本modal，右側末欄、橫向捲動、1024/1366視窗、取消不寫入）；非必要不再修改。勿發布337草稿以做UI測試。預覽尚未由使用者驗收，不能宣布所有需求已完成。D067受控估算達階段目標，D153真實目標條件式MAPE51.77%、異常門檻未達，正式E02/E03 BLOCKED、#5 OPEN；部署PASS不等於準確率PASS。依D156停止擴張，不再開新研究。
+
 ## 2026-12-04 — D159 主機stage實際PASS，準備最後切換
 
 - 使用者貼回D158主機實際輸出：5d7e61d兩images建置7.6s、routing/request guards PASS、337案/336可用/最低5/ReadyForEstimation、stage清除及D158 STAGE PASS，正式舊images不變。釘候選目錄由主機輸出取得。非新精度驗收。
