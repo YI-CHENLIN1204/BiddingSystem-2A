@@ -394,7 +394,7 @@ function typeName(type: CandidateType) {
 
 <style scoped>
 .workbook-inspection { min-width: 0; max-width: 100%; box-sizing: border-box; }
-.inspection-scroll { display: block; width: 100%; max-width: 100%; min-width: 0; max-height: 480px; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.inspection-scroll { display: block; width: 100%; max-width: 100%; min-width: 0; max-height: 480px; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: auto; }
 .inspection-scroll table { width: max-content; max-width: none; }
 .inspection-scroll th:last-child, .inspection-scroll td:last-child { min-width: 270px; white-space: normal; overflow-wrap: anywhere; }
 </style>
