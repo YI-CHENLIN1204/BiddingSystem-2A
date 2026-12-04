@@ -1,3 +1,8 @@
+## 2026-12-04 — D121 剩餘19列定位及候選整合邊界
+
+- D120凍結重播158 P未辨識19（50 exact_structural剩3、其他scope 108剩16）；使用者主機既有frozen_input.json及2a-frozen-result.irbGBR/result.json可依FileIndex/SheetIndex/RowNumber精確join。下一步使用本機Python校驗InputSha256及19列/3結構列，只取名稱規格單位/原因，避免分享工程名、價格、數量等非必要資料；助手無SSH，未取得這19列原文，未推定原因。
+- 檢查80b941d FinalBidQueryService.cs既有reviewCandidateMaterialId來自SuggestForReview及candidateSuggestion批次；FinalBidService.cs歷史Auto守門排除IDENTITY標記與原Decide不一致。整合優先以只讀候選，不變更Auto或發布授權；需額外核對批次及人工量核定守門後才修改。此輪未修改產品程式/DB/正式a73d6ff，337不發布、圖面不動，E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D120 真實10206列四組重播完成，D117零增益
 
 - 使用者AI-Lab-PC1實際執行72dc366修正版腳本，Host project path PASS、Container project/input/output paths PASS、D118 REPLAY COMPLETE。InputSha256 59d458c06502e90c0246ec3a9e298d846992d106059a2fafb2d9c8d2d61a39ab，67字典/104主檔，私有輸出/home/grpe/2a-frozen-result.irbGBR/result.json；三既有nullable warnings非失敗。D119掛載問題已排除，但UID確切根因未獨立證實。
