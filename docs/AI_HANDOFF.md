@@ -1,3 +1,9 @@
+## 2026-12-04 — D163 使用者確認全部UI驗收成功，正式展示版本封存
+
+- 使用者明確回覆「驗收都成功了 可以繼續」。D162兩截圖及本輪使用者確認作為人工驗收證據；六項UI清單完成，最右欄及取消操作依使用者確認，非助手獨立重播。正式5d7e61ddf642c4f305c2cfd1cc071da5113fc16b維持不變，重新查六組GitHub Actions均SUCCESS；D158/D159主機stage/cutover實際PASS，337/336/5/ReadyForEstimation一致。
+- 新增docs/2A_FINAL_RELEASE_2026-12-04.md（commit346133bb6180c950cf0828b109a0226dc659c6cc），集中固定版本、驗收證據、研究限制及維護邊界。本輪無新程式修改、部署、DB/337/9974操作；D161未部署。回滾未觸發、MTU暫時設定非網路根因永久修復。以固定SHA交付，不直接以main或共享分支替代。
+- 依使用者停止擴張要求，展示版功能及部署驗收結束，後續僅具體故障或新授權需求才開發。E02/E03正式獨立精度仍BLOCKED、#5 OPEN；D067受控三項MAPE平均11.85%，D153條件式真實價格51.77%，異常Recall/FPR未達門檻。不可將UI PASS當真實研究達標。
+
 ## 2026-12-04 — D162 使用者實際恢復上傳，停止額外修正
 
 - 正式5d7e61d：使用者提供瀏覽器ERR_CONNECTION_RESET、nginx多次preview POST 400空body，後端CPU0.01%/195.1MiB（事後快照）；主機本地CSV preview HTTP200/0.402487s；Windows同xlsx curl reset/19.481567s，SCP及限速SCP均reset、主機收到0 bytes，不能用空檔400判定xlsx解析失敗。Windows DF ping1472 payload全失、1400/1300/1000全成功；實際路由Wi-Fi 2 ifIndex12 MTU1500，以ActiveStore改1400後使用者貼兩處預覽成功截圖並確認好了。強烈支持路徑MTU/傳輸問題，未確認網路設備根因或永久修復。
