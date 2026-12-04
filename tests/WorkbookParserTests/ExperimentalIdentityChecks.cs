@@ -157,6 +157,39 @@ internal static class ExperimentalIdentityChecks
         Check(new SafeMaterialDictionary([], [catalog[1] with {IsActive=false}])
             .ReviewSeparatedCoreLocation(d112Name,"3500psi","m3",3,LocationUnit) is null,"D112 inactive catalog");
         Console.WriteLine($"D112 SEPARATED LOCATION CONTRACT PASS: {count-d112Start} checks; identity only, not automatic mapping or accuracy");
+        var d122Start=count;
+        foreach(var (name,unit,id) in new[]{
+            ("3250 PSI 預拌混凝土及壓送搗築(梁下回填)","m3",52),
+            ("3750 PSI 預拌混凝土含澆置(浴室地坪加築)","m3",52),
+            ("SD490高拉力鋼筋及綁紮-#4~#6 (閉合箍)","kg",51),
+            ("7CMTH 2750 PSI 混凝土","m3",52),
+            ("8 CM TH 2250 PSI 混凝土","m3",52)})
+        {
+            var before=d.Decide(name,null,unit,3,LocationUnit);
+            var e=d.ReviewBoundedCoreAnnotation(name,null,unit,3,LocationUnit);
+            Check(before.Match is null && e?.MaterialId==id && before==d.Decide(name,null,unit,3,LocationUnit),"D122 review only "+count);
+        }
+        foreach(var (name,spec,unit,qty) in new (string,string?,string?,decimal?)[]{
+            ("3250 PSI 預拌混凝土及壓送搗築(梁下回填) 純工資",null,"m3",3),
+            ("3250 PSI 預拌混凝土及壓送搗築(梁下回填)",null,"kg",3),
+            ("3250 PSI 預拌混凝土及壓送搗築(梁下回填)",null,"m3",0),
+            ("3250 PSI 預拌混凝土及壓送搗築(未知位置)",null,"m3",3),
+            ("3250 PSI 4500 PSI 預拌混凝土及壓送搗築(梁下回填)",null,"m3",3),
+            ("3250 PSI 預拌混凝土及壓送搗築(梁下回填)","不同規格","m3",3),
+            ("SD490高拉力鋼筋及綁紮-#4~#6 (閉合箍) 續接器",null,"kg",3),
+            ("SD490 SD420高拉力鋼筋及綁紮-#4~#6 (閉合箍)",null,"kg",3),
+            ("SD490高拉力鋼筋及綁紮-#4~#6 (閉合箍)",null,"m3",3),
+            ("7CMTH 2750 PSI 混凝土或砂",null,"m3",3)})
+            Check(d.ReviewBoundedCoreAnnotation(name,spec,unit,qty,LocationUnit) is null,"D122 abstain "+count);
+        const string annotation="3250 PSI 預拌混凝土及壓送搗築(梁下回填)";
+        Check(new SafeMaterialDictionary([new("預拌混凝土",51,10,true)],catalog)
+            .ReviewBoundedCoreAnnotation(annotation,null,"m3",3,LocationUnit) is null,"D122 conflict");
+        Check(new SafeMaterialDictionary([], [catalog[1],catalog[1] with {MaterialId=53}])
+            .ReviewBoundedCoreAnnotation(annotation,null,"m3",3,LocationUnit) is null,"D122 ambiguity");
+        Check(new SafeMaterialDictionary([], [catalog[1] with {IsActive=false}])
+            .ReviewBoundedCoreAnnotation(annotation,null,"m3",3,LocationUnit) is null,"D122 inactive");
+        Console.WriteLine($"D122 ANNOTATION REVIEW CONTRACT PASS: {count-d122Start} checks");
+
 
     }
 }
