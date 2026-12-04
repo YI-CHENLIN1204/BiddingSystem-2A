@@ -1,3 +1,10 @@
+## 2026-12-04 — D156 使用者明確收斂範疇與保留既有預覽UI修正
+
+- 使用者要求停止擴張專案，僅處理既有鋼筋/混凝土數量、結構體工程價格的估算與異常準確率，以及先前已要求的標單預覽UI修正。停止D154/D155擴充完整構件、基礎/地下室生成器、新工項、字典新增規則及非必要介面；不重建336案、不事後校正兩案、不降低門檻、不碰圖面。
+- D154靜態稽核main tools/graduation-synthetic/generate_full_project_dataset.py及prepare_training_seed.py、GraduationSeed/Program.cs：共用單位價格帶、示意數量及工項隨機係數、植入數量異常保留BOQ金額；不能推斷低估唯一根因。D155實讀研究tests/TraceableRcBoq/{README.md,sources.json,generate.py}：既有96情境僅局部RC地上柱梁版、公開預算代理、history_eligible=false，不適合作完整結構體價格基準；不再擴展此原型。兩輪未改產品、未新跑生成。
+- UI保留D134/D133已驗收修正：研究8d47dc0，CI47299130581/job144925953011實際PASS，決標1366、版本modal1366/1024末欄不截斷、body無溢出、取消不新增版本；後續5d7e61d六CI亦SUCCESS。正式a73d6ff尚未套用，使用者未做最終目視驗收；其他具體預覽需求未取得完整清單，不假定完成。最終部署候選須保留WorkbookSheetPicker.vue修正與既有契約，不重做已PASS測試，除非受影響。
+- 下一主要實驗：先以既有凍結D067參考/測試資料及現有估算與異常方法做同樣本比較，不能更動測試集或用兩真實案調參；如無足夠獨立真值，量化限制後停止該方向而不是擴張範疇。E02/E03 BLOCKED、#5 OPEN，正式DB/9973/337/9974不變。本輪僅交接與範疇決策，無新精度實驗。
+
 ## 2026-12-04 — D153 正式服務兩真實目標價格條件式診斷（未達研究目標，非正式E02）
 
 - 使用者授權Linux主機實際GET readiness：336/336可用、最低5；POST /api/major-category-price/range 初始403，正式a73d6ff Program.cs要求X-2A-Request:1；補現有前端標頭後兩案成功。使用2026-12-04估算日期、UseCloseDate=false、無ObservedAmount、沿現行TopK，非歷史回溯。兩案各210候選、8參考，ESS 6.57/6.09；參考名稱均明示SYNTHETIC。重新唯讀核對私有清冊兩案城市/結構/面積/基地/樓層與送出值一致，住宅大類合併透天及集合住宅；原章節小計為比較值而非已核定同口徑真值。
