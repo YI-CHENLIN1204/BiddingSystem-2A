@@ -1,3 +1,9 @@
+## 2026-12-04 — D124 D123真實重播達成核心身份候選目標
+
+- 使用者於AI-Lab-PC1執行51c1265固定da886eb腳本，SHA256/10206列/host及container path PASS，D123 REPLAY COMPLETE；私有輸出/home/grpe/2a-frozen-result.30TNWC/result.json，SHA256 59d458c06502e90c0246ec3a9e298d846992d106059a2fafb2d9c8d2d61a39ab，67字典/104主檔。三既有nullable警告，無執行失敗。
+- Original/R01/R02/D117/D122匹配19/94/139/139/144；全10206列0.1862/0.9210/1.3619/1.3619/1.4109%；226核心D122 144/226=63.72%；158暫定P 19→144（12.03→91.14%，未辨識14/158=8.86%，增加79.11百分點）；50結構P 14→50（28→100%）；46一般編號結構P 11→46（23.91→100%）。54N及14U始終0候選；全部144 IdentityOnly、NonIdentity=0。D123 INCREMENTAL NewCandidates5 Positive5 Negative0 Unknown0 OutsideReview0 StructuralPositive3 PriorMatchesPreserved true。
+- 達到事前D122目標；結束本輪核心名稱規則研究，保留14未辨識暫定P待人工；不再追逐同一開發資料100%。結果非獨立準確率、非正式自動對應率、非量核定，IndependentAccuracy及QuantityApprovalRate=null；9980未審閱列不算負例。下一步整合R02/D117/D122至唯讀候選呈現，核對既有批次及人工核定守門、實際API/隔離DB回歸，再部署。正式a73d6ff、DB、337草稿、圖面未改，UI待部署，E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D123 五組比較及18項註記契約PASS
 
 - da886eb CI47287439770/job144887422025 SUCCESS，實際log 1/2/3/4/5 matches and no non-identity authorization；47287439897/job144887422360 SUCCESS，D122 ANNOTATION REVIEW CONTRACT PASS:18 checks（5正向13拒絕）；47287439883 workbook/metric-unit/smoke三job皆SUCCESS。
