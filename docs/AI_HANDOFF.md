@@ -1,3 +1,9 @@
+## 2026-12-04 — D135 介面專項PASS及同筆併發HTTP測試
+
+- 固定8d47dc0，CI47299130581/job144925953011 SUCCESS，實際log決標1366末欄1282.5/可視1283，modal1366末欄1290.5/可視1291、body1316/1316，modal1024末欄948.5/可視949、body974/974，取消無新增版本；D133 WORKBOOK LAYOUT PASS。47299130477及47299130491共四job SUCCESS。
+- 實讀MaterialMappingService.UpdateMaterialMapping一般BeginTransaction後讀取Pending、確認及SaveChanges，未見同列鎖或版本條件；存在併發競態風險，尚未實證。研究commit 24e7893e29535d808e1d8ef8366baac3bec7ba58 擴充frontend/tests/d130-core-review-browser.mjs，使用兩獨立HTTP request context對剩餘合成核心候選同時POST，要求200/409各一、第三筆Manual、候選清空及逐列量價不變；保留原瀏覽器測試。無產品碼變更。尚未取得新CI結果；非強制交易交錯、無稽核筆數及發布交錯保證。
+- 下一步查D135 CI，若雙200或其他錯誤則定位並修正，另考慮確定性交錯與稽核核對。E02/E03獨立真實準確率仍BLOCKED，正式a73d6ff、DB、337草稿及圖面不動，#5 OPEN。
+
 ## 2026-12-04 — D134 預檢右欄捲動截斷修正
 
 - D133 CI47297824647/job144921639433 FAILURE：Chromium 1366px，client949/scroll1740/scrollLeft776，末欄右界1282.5、可視右界1268，截斷14.5px；未進入modal測試。47297824484 workbook/metric-unit/smoke均SUCCESS。
