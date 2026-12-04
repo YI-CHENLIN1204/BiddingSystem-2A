@@ -224,7 +224,8 @@ namespace 崴正.Controllers
         [HttpPost("update-material-mapping")]
         public IActionResult UpdateMaterialMapping(
             [FromForm] long finalBidItemId,
-            [FromForm] int materialId)
+            [FromForm] int materialId,
+            [FromForm] bool confirmCoreQuantity = false)
         {
             string actionUser =
                 User?.Identity?.Name
@@ -235,7 +236,8 @@ namespace 崴正.Controllers
                     .UpdateMaterialMapping(
                         finalBidItemId,
                         materialId,
-                        actionUser
+                        actionUser,
+                        confirmCoreQuantity
                     );
 
             return ToActionResult(result);
