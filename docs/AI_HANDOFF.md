@@ -1,3 +1,9 @@
+## 2026-12-04 — D114 專項65/65 PASS與正式草稿唯讀重播入口
+
+- CI47281239987/job144867083117 SUCCESS，實際日誌 D112 SEPARATED LOCATION CONTRACT PASS:65 checks（20正向、45反例）。仍為合成契約測試，非正式161列重播或獨立準確率。
+- 研究commit4ef0f3158f63901aea197740e2300ba9a676264c新增tests/WorkbookParserTests/DraftLocationReplay.cs；cda0b36193888701731244b72823a04bdd10d733新增Program.cs --d114-draft-replay入口。要求授權連線及TEST草稿161列，repeatable-read READ ONLY，讀實際字典/主檔/UnitConversionService，輸出聚合OriginalMatches/CandidateMatches/CoreCorrect/UnexpectedCandidates等，rollback。未執行或驗證新入口，無正式DB寫入；需在有授權連線的主機執行，勿將密碼傳入對話或CI。
+- 下一步查編譯CI，於既有主機以安全環境變數執行重播，再比較結果；正式Auto未改，337仍不應發布，UI修正待部署，圖面不動，E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D113 分欄規格與施工位置專項測試
 
 - D112 CI47280819238 identity-contract completed SUCCESS，既有R01/R02測試通過，但未直接覆蓋新方法。
