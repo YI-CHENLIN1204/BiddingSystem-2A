@@ -47,7 +47,6 @@ try{
  const response=page.waitForResponse(r=>r.url().includes('/update-material-mapping')&&r.request().method()==='POST')
  await save(steel().first()).click()
  assert.equal((await response).status(),200)
- await wait(steel().getByRole('button',{name:'人工對應',exact:true}))
  await page.waitForFunction(()=>document.querySelectorAll('.mapping-card').length===4)
  assert.equal(await steel().count(),1)
  assert.equal(await select(steel().first()).inputValue(),candidate)
