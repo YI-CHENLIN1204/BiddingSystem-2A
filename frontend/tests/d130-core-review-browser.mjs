@@ -71,4 +71,22 @@ try{
  assert.deepEqual(errors,[])
  await page.screenshot({path:'/tmp/d130-core-review.png',fullPage:true})
  console.log('D130 CORE REVIEW BROWSER PASS: staging, cancel, two individual saves, source price preserved')
+ // Independent HTTP request contexts emulate two clients confirming the same remaining candidate.
+ const target=rows.find(x=>x.coreIdentityReview)
+ assert.ok(target && target.finalBidItemId && target.coreIdentityReview.materialId)
+ const clients=await Promise.all([browser.newContext(),browser.newContext()])
+ try{
+   const results=await Promise.all(clients.map(c=>c.request.post(base+'/api/Estimation/update-material-mapping',{
+     headers:{'X-2A-Request':'1'},form:{finalBidItemId:String(target.finalBidItemId),materialId:String(target.coreIdentityReview.materialId),confirmCoreQuantity:'true'}
+   })))
+   const statuses=results.map(r=>r.status()).sort((a,b)=>a-b)
+   console.log('D135 concurrent same-row HTTP statuses '+JSON.stringify(statuses))
+   assert.deepEqual(statuses,[200,409],'one confirmation must succeed and the other must conflict')
+   const after=await get()
+   assert.equal(after.filter(x=>x.mappingStatus==='Manual').length,3)
+   assert.equal(after.filter(x=>x.coreIdentityReview).length,0)
+   assert.deepEqual(after.map(x=>[x.finalBidItemId,x.qty,x.amount]).sort((a,b)=>a[0]-b[0]),rows.map(x=>[x.finalBidItemId,x.qty,x.amount]).sort((a,b)=>a[0]-b[0]))
+   console.log('D135 CONCURRENT HTTP PASS: one success, one conflict, source quantities and amounts preserved')
+ }finally{await Promise.all(clients.map(c=>c.close()))}
+
 }finally{await browser.close()}
