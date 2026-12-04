@@ -294,7 +294,7 @@ function typeName(type: CandidateType) {
         <span class="small text-muted">唯讀檢查，不建立案件、不回寫歷史，也不需填寫建案基本資料。</span>
       </div>
       <TenderImportError :message="inspectionError" />
-      <div v-if="inspection" class="mt-2 bg-white rounded border p-3">
+      <div v-if="inspection" class="mt-2 bg-white rounded border p-3 workbook-inspection">
         <h6 class="fw-bold mb-2">候選量價明細與數量預檢</h6>
         <p class="small text-warning-emphasis mb-3">{{ inspection.notice }}</p>
         <div class="row g-2 mb-3">
@@ -329,8 +329,9 @@ function typeName(type: CandidateType) {
           <button type="button" class="btn btn-sm btn-outline-primary" @click="confirmSuggested"
             :disabled="!inspection.rows.some(r=>r.rowToken && r.suggestedMajorCategory && ['Candidate','Provisional'].includes(r.classificationState ?? '') && !confirmed[rowKey(r)]?.majorCategory)">確認全部未確認的分類建議</button>
         </div>
-        <div class="table-responsive" style="max-height: 480px; overflow: auto;">
-          <table class="table table-sm table-striped table-bordered align-middle small" style="min-width: 1500px; table-layout: auto;">
+        <p class="small text-muted mb-1">表格可左右捲動，最右欄為注意事項；可使用下方水平捲軸查看完整內容。</p>
+        <div class="table-responsive inspection-scroll" tabindex="0" aria-label="候選明細表，可左右及上下捲動">
+          <table class="table table-sm table-striped table-bordered align-middle small" style="min-width: 1740px; table-layout: auto; margin-bottom: 0;">
             <thead class="table-light" style="position: sticky; top: 0; z-index: 1;">
               <tr>
                 <th>來源</th><th>工項／規格</th><th>目前工程大項</th><th>標準工項／工程大項確認</th><th>辨識</th>
@@ -390,3 +391,10 @@ function typeName(type: CandidateType) {
     </div>
   </section>
 </template>
+
+<style scoped>
+.workbook-inspection { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.inspection-scroll { display: block; width: 100%; max-width: 100%; min-width: 0; max-height: 480px; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.inspection-scroll table { width: max-content; max-width: none; }
+.inspection-scroll th:last-child, .inspection-scroll td:last-child { min-width: 270px; white-space: normal; overflow-wrap: anywhere; }
+</style>
