@@ -71,32 +71,20 @@ public class TenderImportController : ControllerBase
             using var buffer = new MemoryStream();
             await excelFile.CopyToAsync(buffer, cancellationToken);
             var parser = new TenderExcelParser();
-            using var nameStream = new MemoryStream(buffer.ToArray());
-            var names = parser.GetSheetNames(nameStream, excelFile.FileName);
-            // Listing sheets must not depend on parsing success, especially for unselected sheets.
-            var sheets = names.Select(name =>
+            var previews = parser.PreviewSheets(buffer, excelFile.FileName, cancellationToken);
+            var sheets = previews.Select(preview =>
             {
-                var parsed = new List<崴正.Models.TenderImportRowDto>();
-                string? parseWarning = null;
-                try
-                {
-                    using var parseStream = new MemoryStream(buffer.ToArray());
-                    parsed = parser.Parse(parseStream, excelFile.FileName, new[] { name }, maxScanCells: 250_000);
-                }
-                catch (Exception ex) when (ex is InvalidDataException || ex is ArgumentException || ex is NotSupportedException || ex is IOException)
-                {
-                    parseWarning = ex.Message;
-                }
+                var name = preview.Name;
                 bool summary = name.Contains("總表");
                 bool notDetails = summary || new[] { "詢價", "廠商", "比較表", "報價", "管銷",
                     "說明", "餘白", "備註", "漏列" }.Any(x => name.Contains(x, StringComparison.OrdinalIgnoreCase));
                 return new
                 {
                     name,
-                    itemCount = parsed.Count,
-                    sampleItems = parsed.Take(3).Select(x => x.ItemName).ToArray(),
+                    itemCount = preview.ItemCount,
+                    sampleItems = preview.SampleItems,
                     recommendation = "Review",
-                    reason = parseWarning ?? (summary ? "疑似彙總表，請核對是否含明細，避免重複計價" :
+                    reason = preview.Warning ?? (summary ? "疑似彙總表，請核對是否含明細，避免重複計價" :
                         notDetails ? "可能是詢價、比較或附屬資料，需人工核對是否屬本建案" :
                         "請確認是否為本建案的實際工程明細，及其價格是否已定案")
                 };
@@ -105,7 +93,7 @@ public class TenderImportController : ControllerBase
             return Ok(new
             {
                 fileName = excelFile.FileName,
-                requiresSelection = names.Count > 1,
+                requiresSelection = previews.Count > 1,
                 sheets,
                 message = "請明確勾選屬於同一建案的工程明細工作表。未勾選的工作表不會匯入；無法辨識的列不會推測數量／單價。"
             });
