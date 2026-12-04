@@ -1,3 +1,9 @@
+## 2026-12-04 — D119 私有重播主機掛載讀取失敗修正
+
+- 使用者主機找到 /home/grpe/2A_E01_R04_private_replay.zip 及 /home/grpe/2a-research/e01-r04/frozen_input.json；D118腳本實測 Frozen input row count:10206，後續dotnet workload警告及 provided file path does not exist: tests/WorkbookParserTests/WorkbookParserTests.csproj。未執行實際辨識；GitHub固定80b941d該csproj存在。
+- 研究commit72dc366bdae5a0a5dc3ad9b900bfdc6a42b6ed8a，scripts/run_d118_frozen_replay.sh恢復D115成功的SDK預設容器使用者（移除--user及HOME覆蓋），新增主機和容器三路讀寫檢查、絕對專案路徑；輸出檔位於0700私有目錄，檔案644供主機目錄所有者讀取，不公開。UID/權限問題為待驗證假設，非確認根因。新腳本尚未主機實跑。
+- 需使用者重跑固定72dc366腳本取得聚合JSON及InputSha256，若掛載檢查失敗依訊息定位，不重建或上傳私有資料。正式DB、網站a73d6ff、337草稿、圖面均不動；E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D118 四組重播契約PASS及私有主機執行入口
 
 - 80b941d CI47284206013/job144876841573、47284206110、47284206095三job皆SUCCESS；實際log PASS frozen replay actual matcher 1/2/3/4 matches and no non-identity authorization; duplicate/invalid/unsupported label rejected。真實10206列尚未重播。
