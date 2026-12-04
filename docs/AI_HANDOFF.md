@@ -1,3 +1,9 @@
+## 2026-12-04 — D134 預檢右欄捲動截斷修正
+
+- D133 CI47297824647/job144921639433 FAILURE：Chromium 1366px，client949/scroll1740/scrollLeft776，末欄右界1282.5、可視右界1268，截斷14.5px；未進入modal測試。47297824484 workbook/metric-unit/smoke均SUCCESS。
+- 研究commit 8d47dc041a75f7f8787572734d589bf15e746276 僅 frontend/src/components/WorkbookSheetPicker.vue 將 scrollbar-gutter: stable 改為 auto，保留表格寬度、雙軸捲動及原斷言。預留捲軸空間是待驗證根因。新CI47299130581/47299130477執行中、47299130491排隊，尚無新版PASS。
+- 下一步核對新CI實際日誌（決標1366、modal1366/1024、取消不建版本），必要時修正；併發及E02/E03獨立真實準確率仍待驗。正式a73d6ff、DB、337草稿、圖面不動，#5 OPEN。無migration或部署。
+
 ## 2026-12-04 — D133 D130實際瀏覽器PASS及介面溢出專項
 
 - 最新D132固定Ubuntu24.04 commit9add2d576e12d05151bf87a74b678e324e068e28及main交接已存在，未重複修改。CI47297457799/job144920414915 SUCCESS，47297457881 Docker smoke SUCCESS；D130合成草稿真實瀏覽器專項通過，逐筆確認及暫存帶入非批次DB寫入，併發仍未驗。
