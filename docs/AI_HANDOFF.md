@@ -1,3 +1,8 @@
+## 2026-12-04 — D159 主機stage實際PASS，準備最後切換
+
+- 使用者貼回D158主機實際輸出：5d7e61d兩images建置7.6s、routing/request guards PASS、337案/336可用/最低5/ReadyForEstimation、stage清除及D158 STAGE PASS，正式舊images不變。釘候選目錄由主機輸出取得。非新精度驗收。
+- main新增scripts/cutover_2a_final_20261204.sh，commit8e11c89e8a278a01a47e38e5983bcc36308448a4。重用已stage images不重建/拉取、核對兩舊images與四個本機images及舊compose存在、沿用既有public host/連線不輸出憑證；僅2a-split 9973切換、routing smoke、337/336等readiness前後比較、後端無port mapping。失敗trap使用原compose/舊images回滾並查smoke及baseline。請使用者暫停操作後執行，回滾分支尚未實際觸發驗證，正式切換尚未執行；不執行migration/seed/業務資料寫入、不碰9974。下一步取得D159 CUTOVER PASS或失敗實際輸出，再由使用者驗收預覽UI。E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D158 固定最後候選與部署前唯讀stage
 
 - 實際GitHub compare 正式a73d6ff→候選5d7e61ddf642c4f305c2cfd1cc071da5113fc16b ahead41/behind0、23檔，無migration/schema/Program.cs/compose變更。產品差異8檔：WorkbookSheetPicker.vue、AnalysisCaseDetailView.vue、FinalBidView.vue、EstimationController.cs、FinalBidQueryService.cs、MaterialMappingService.cs、SafeMaterialDictionary.cs、TwoAScopePolicy.cs；其餘測試/腳本/CI。實讀候選picker overflow:auto、scrollbar-gutter:auto及末欄wrap，包含已驗證D134修正。重新查六組Actions全SUCCESS（47324540705/735/720/662/698/676），未另重跑。
