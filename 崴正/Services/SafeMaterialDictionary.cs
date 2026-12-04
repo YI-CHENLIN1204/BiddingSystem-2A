@@ -469,6 +469,27 @@ public sealed class SafeMaterialDictionary
             ? new CoreReviewEvidence(match.MaterialId,"MATERIAL_SCOPE_UNCONFIRMED") : null;
     }
 
+    // D125: display-only integration of the validated cumulative identity rules.
+    // Do not call from import, manual mapping, alias learning or history publication.
+    public CoreReviewEvidence? ReviewPendingCoreIdentity(bool isDraft, bool isIgnored,
+        string? mappingStatus, int? materialId, string? issueCode,
+        string? name, string? spec, string? unit, decimal? quantity,
+        Func<string?, int, bool> canConvert)
+    {
+        if (!isDraft || isIgnored || mappingStatus!="Pending" || materialId.HasValue ||
+            issueCode is not ("MAPPING_CONTEXT_REQUIRED" or "NO_DICTIONARY_MATCH" or "UNVERIFIED_SPEC"))
+            return null;
+        var prior=DecideExperimentalIdentityV2(name,spec,unit,quantity,canConvert);
+        if(prior.Match is { } match)
+            return IsIdentityOnly(match.Keyword) && prior.Code=="QUANTITY_REVIEW_REQUIRED"
+                ? new CoreReviewEvidence(match.MaterialId,"MATERIAL_SCOPE_UNCONFIRMED") : null;
+        if(prior.Code is not ("NO_DICTIONARY_MATCH" or "MAPPING_CONTEXT_REQUIRED")) return null;
+        var separated=ReviewSeparatedCoreLocation(name,spec,unit,quantity,canConvert);
+        if(separated is not null) return separated;
+        return prior.Code=="MAPPING_CONTEXT_REQUIRED"
+            ? ReviewBoundedCoreAnnotation(name,spec,unit,quantity,canConvert) : null;
+    }
+
     public int? SuggestForReview(string? name, string? spec, string? unit, decimal? quantity,
         Func<string?, int, bool> canConvert)
     {
