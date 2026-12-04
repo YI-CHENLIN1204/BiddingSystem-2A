@@ -19,6 +19,7 @@ interface BidItem {
   arithmeticReview?: ArithmeticReview | null
   amount?: number | null
   quantityIdentityOnly?: boolean
+  coreIdentityReview?: { materialId: number; scope: string } | null
   billingScopeAdvice?: { scope: string; label: string; quantityReviewRequired: boolean; message: string }
   candidateSuggestion?: CandidateSuggestion | null
   finalBidItemId: number; category1?: string | null; category2?: string | null; category3?: string | null
@@ -569,6 +570,11 @@ watch([status, majorCategoryFilter, issueCode, category, unit], resetAndLoad)
           <p v-if="!item.isIgnored && item.billingScopeAdvice" class="small mb-2" :class="item.billingScopeAdvice.quantityReviewRequired ? 'text-warning-emphasis' : 'text-muted'">
             計價口徑（文字判讀）：{{ item.billingScopeAdvice.label }}<span v-if="item.billingScopeAdvice.quantityReviewRequired"> ｜ {{ item.billingScopeAdvice.message }}</span>
           </p>
+          <div v-if="!item.isIgnored && item.coreIdentityReview" class="small border rounded p-2 mb-2">
+            <strong>核心材料身份候選（尚未核定）：</strong>
+            {{ materialOptions.find(option => option.materialId === item.coreIdentityReview?.materialId)?.materialName || ('材料編號 ' + item.coreIdentityReview.materialId) }}
+            <div class="text-warning-emphasis">僅辨識材料身份。請確認工料計價範圍、實際材料用量及重複計量，再自行選擇材料核定；本提示不會自動帶入或發布歷史。</div>
+          </div>
           <p v-if="item.quantityIdentityOnly && !item.isIgnored" class="small text-warning-emphasis mb-2">
             已自動對應材料身份；實際材料數量待核定，不會自動納入數量歷史。
           </p>
