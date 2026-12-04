@@ -49,6 +49,10 @@ namespace 崴正.Services
 
             try
             {
+                // Serialize same-row mapping requests before reading the current candidate.
+                // PostgreSQL holds this row lock until transaction completion.
+                _context.Database.ExecuteSqlInterpolated($"SELECT final_bid_item_id FROM final_bid_item WHERE final_bid_item_id = {finalBidItemId} FOR UPDATE");
+
                 var bidItem =
                     _context.FinalBidItems
                         .Include(x =>
