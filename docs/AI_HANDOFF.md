@@ -1,3 +1,9 @@
+## 2026-12-04 — D115 重播入口編譯回歸通過、主機唯讀執行腳本
+
+- cda0b36 CI47282602518 identity及47282602658 smoke/metric/workbook三job均completed SUCCESS；重播入口已編譯，但未實際執行337資料。
+- 研究commit7d00e691e5aabca8758aca6f819d8cee7e336f6d scripts/run_d114_draft_replay.sh：檢查正式a73d6ff後端，於主機內取現有連線環境變數，不輸出憑證，下載固定cda0b36原始碼，使用一次性.NET10 SDK容器執行337 read-only repeatable-read重播，無port mapping、無compose修改，清除暫存。腳本尚未實際主機執行；目前助手無SSH執行能力，使用者需執行一次並回傳聚合JSON。
+- 正式DB未改、337不得發布、UI修正待部署、正式a73d6ff維持，E02/E03 BLOCKED、#5 OPEN、圖面不動。下一步依實際CandidateMatches/CoreCorrect/UnexpectedCandidates決定是否繼續安全候選整合。
+
 ## 2026-12-04 — D114 專項65/65 PASS與正式草稿唯讀重播入口
 
 - CI47281239987/job144867083117 SUCCESS，實際日誌 D112 SEPARATED LOCATION CONTRACT PASS:65 checks（20正向、45反例）。仍為合成契約測試，非正式161列重播或獨立準確率。
