@@ -1,3 +1,8 @@
+## 2026-12-04 — D162 使用者實際恢復上傳，停止額外修正
+
+- 正式5d7e61d：使用者提供瀏覽器ERR_CONNECTION_RESET、nginx多次preview POST 400空body，後端CPU0.01%/195.1MiB（事後快照）；主機本地CSV preview HTTP200/0.402487s；Windows同xlsx curl reset/19.481567s，SCP及限速SCP均reset、主機收到0 bytes，不能用空檔400判定xlsx解析失敗。Windows DF ping1472 payload全失、1400/1300/1000全成功；實際路由Wi-Fi 2 ifIndex12 MTU1500，以ActiveStore改1400後使用者貼兩處預覽成功截圖並確認好了。強烈支持路徑MTU/傳輸問題，未確認網路設備根因或永久修復。
+- 截圖決標及新增版本預覽皆載入161候選、34注意，橫縱捲軸可見；第二張鋼筋48300kg/混凝土392m3（測試標單候選非正式真值），未捲至最右端或人工取消實證。D134自動化契約仍PASS。正式版本維持5d7e61d、9973；D161額外效能修正ea310f3不部署（Docker smoke SUCCESS、E01 identity contract FAILURE R02 case31，專項未驗），不為此擴張研究。Windows ActiveStore臨時設定，重開機後需重查；如需長期解決由網管排查。DB/337草稿/9974不變。正式E02/E03 BLOCKED，#5 OPEN。使用者未要求其他修改，停止本輪開發。
+
 ## 2026-12-04 — D161 正式UI預覽等待超過一分鐘，窄幅效能/逾時修正待驗
 
 - 使用者目視決標頁選擇xlsx後持續「正在預覽工作表」超過一分鐘；未取得Network timing、主機log或該檔位元組，根因未證實。實讀5d7e61d：TenderImportController preview逐表重複buffer.ToArray及XLWorkbook開啟（N+1次），前端WorkbookSheetPicker無timeout。
