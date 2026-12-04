@@ -1,3 +1,10 @@
+## 2026-12-04 — D120 真實10206列四組重播完成，D117零增益
+
+- 使用者AI-Lab-PC1實際執行72dc366修正版腳本，Host project path PASS、Container project/input/output paths PASS、D118 REPLAY COMPLETE。InputSha256 59d458c06502e90c0246ec3a9e298d846992d106059a2fafb2d9c8d2d61a39ab，67字典/104主檔，私有輸出/home/grpe/2a-frozen-result.irbGBR/result.json；三既有nullable warnings非失敗。D119掛載問題已排除，但UID確切根因未獨立證實。
+- Original/R01/R02/D117：全10206列19/94/139/139（0.1862/0.9210/1.3619/1.3619%）；226核心19/94/139/139（8.41/41.59/61.50/61.50%）；158暫定P 19/94/139/139（12.03/59.49/87.97/87.97%）；50結構P 14/35/47/47（28/70/94/94%）；46一般編號結構P 11/32/43/43（23.91/69.57/93.48/93.48%）。54 N、14 U各版本0匹配，全部match為IdentityOnly，NonIdentity=0，IndependentAccuracy及QuantityApprovalRate=null。舊基準統計可重現；D117相較R02零增益。真實凍結開發資料非獨立盲標或原始Excel解析驗收。
+- 技術決策：停止針對同類施工位置規則反覆調整，保留D117作合成格式安全候選的回歸證據；優先盤點19未辨識暫定P（其中3結構P）、確認人工量核定及安全候選呈現，再研究非核心材料覆蓋。9980未審閱列不得視為負例或據以計算準確率。原始私有資料不提交公開repo。
+- 正式DB及網站a73d6ff未改，337不得發布，UI修正待部署，圖面不動，E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-04 — D119 私有重播主機掛載讀取失敗修正
 
 - 使用者主機找到 /home/grpe/2A_E01_R04_private_replay.zip 及 /home/grpe/2a-research/e01-r04/frozen_input.json；D118腳本實測 Frozen input row count:10206，後續dotnet workload警告及 provided file path does not exist: tests/WorkbookParserTests/WorkbookParserTests.csproj。未執行實際辨識；GitHub固定80b941d該csproj存在。
