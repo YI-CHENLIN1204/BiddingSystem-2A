@@ -102,3 +102,87 @@ File.WriteAllBytes(Path.Combine(dir,"normal.xlsx"),Workbook("target-normal",1));
 File.WriteAllBytes(Path.Combine(dir,"high.xlsx"),Workbook("target-high",1.5m));
 File.WriteAllText(Path.Combine(dir,"history-id.txt"),refs[0].ToString(CultureInfo.InvariantCulture));
 Console.WriteLine("HTTP fixture seeded; five approved projects, ten transactions, no analysis cases");
+
+
+// D129 optional dedicated workflow. The connection above is hard-coded to the
+// disposable CI database; never pass production credentials to this fixture.
+if(Environment.GetEnvironmentVariable("D129_CORE_REVIEW_FIXTURE")=="1")
+{
+    var startChecks=checks;
+    using var source=new MemoryStream(Workbook("d129-review",1));
+    using var wb=new XLWorkbook(source);
+    var sheet=wb.Worksheet("結構體工程");
+    sheet.Cell(2,2).Value="竹節鋼筋材料 1F柱牆";
+    sheet.Cell(2,3).Value="SD420 D19/D22";
+    sheet.Cell(4,2).Value="預拌混凝土 1F柱牆";
+    sheet.Cell(4,3).Value="3500psi";
+    using var output=new MemoryStream();
+    wb.SaveAs(output,new SaveOptions{EvaluateFormulasBeforeSaving=true});
+    var req=new FinalBidImportRequest{ExcelBytes=output.ToArray(),FileName="d129-review.xlsx",ProjectName="TEST D129 core review",ProjectType="住宅",StructureType="RC",City="臺中市",ProjectMonth="",CloseDate=today.AddYears(-1).ToString("yyyy-MM-dd",CultureInfo.InvariantCulture),TotalFloorArea=1000,SiteArea=500,FloorCount=4,BasementFloorCount=0,IncludedSheetNames=["結構體工程"]};
+    var import=importer.Import(req,"fixture");
+    Check(import.Success,"D129 synthetic import: "+import.ErrorMessage);
+    db.ChangeTracker.Clear();
+    var project=await db.ProjectMasters.SingleAsync(x=>x.ProjectName==req.ProjectName);
+    var id=project.ProjectId;
+    var lines=await db.FinalBidItems.AsNoTracking().Where(x=>x.ProjectMasterId==id).OrderBy(x=>x.FinalBidItemId).ToListAsync();
+    Check(lines.Count==4 && lines.Sum(x=>x.Amount)==348000m && project.HistoryStatus=="Draft","D129 draft and source amount");
+    var steel=lines.Single(x=>x.ItemName.StartsWith("竹節鋼筋材料"));
+    var cement=lines.Single(x=>x.ItemName.StartsWith("預拌混凝土"));
+    Check(steel.MappingStatus=="Pending" && cement.MappingStatus=="Pending" && steel.MaterialId==null && cement.MaterialId==null,"D129 candidates remain pending");
+    var dictionaryBefore=await db.ItemDictionaries.CountAsync();
+    var query=new FinalBidQueryService(db,units);
+    var json=new JsonSerializerOptions(JsonSerializerDefaults.Web);
+    JsonElement Items()
+    {
+        var response=query.GetMappingItems(id,"All",null,null,null,null,null,1,200);
+        Check(response.Success,"D129 mapping query success");
+        return JsonSerializer.SerializeToElement(response.Data,json).GetProperty("items");
+    }
+    var candidates=Items().EnumerateArray().Where(x=>x.GetProperty("coreIdentityReview").ValueKind!=JsonValueKind.Null).ToArray();
+    Check(candidates.Length==2 && candidates.All(x=>x.GetProperty("materialId").ValueKind==JsonValueKind.Null),"D129 two display-only candidates");
+    var denied=mapping.UpdateMaterialMapping(steel.FinalBidItemId,material.MaterialId,"fixture");
+    Check(!denied.Success && denied.ErrorType==ServiceErrorType.Validation,"D129 missing explicit confirmation rejected");
+    db.ChangeTracker.Clear();
+    var wrong=mapping.UpdateMaterialMapping(steel.FinalBidItemId,concrete.MaterialId,"fixture",true);
+    Check(!wrong.Success && wrong.ErrorType==ServiceErrorType.Validation,"D129 incompatible physical unit rejected");
+    db.ChangeTracker.Clear();
+    Check(await db.FinalBidItems.AsNoTracking().CountAsync(x=>x.ProjectMasterId==id && x.MappingStatus=="Pending")==4 &&
+        await db.ItemDictionaries.CountAsync()==dictionaryBefore && !await db.HistoricalTransactions.AnyAsync(x=>x.ProjectMasterId==id),"D129 rejected requests leave mapping dictionary history unchanged");
+    foreach(var (line,master) in new[]{(steel,material),(cement,concrete)})
+    {
+        var approved=mapping.UpdateMaterialMapping(line.FinalBidItemId,master.MaterialId,"fixture",true);
+        Check(approved.Success,"D129 confirmed material: "+approved.ErrorMessage);
+        db.ChangeTracker.Clear();
+        var saved=await db.FinalBidItems.AsNoTracking().SingleAsync(x=>x.FinalBidItemId==line.FinalBidItemId);
+        Check(saved.MappingStatus=="Manual" && saved.MaterialId==master.MaterialId && saved.MatchedKeyword==null &&
+            saved.Qty==line.Qty && saved.Amount==line.Amount && saved.UnitPrice==line.UnitPrice,"D129 manual preserves source and does not create alias");
+    }
+    var stale=mapping.UpdateMaterialMapping(steel.FinalBidItemId,material.MaterialId,"fixture",true);
+    Check(!stale.Success && stale.ErrorType==ServiceErrorType.Conflict,"D129 stale repeat confirmation rejected");
+    db.ChangeTracker.Clear();
+    foreach(var line in lines.Where(x=>x.ItemName.Contains("工資")))
+    {
+        Check(final.ExcludeQuantityHistory(line.FinalBidItemId,"fixture").Success,"D129 labor exclusion");
+        db.ChangeTracker.Clear();
+    }
+    Check(await db.ItemDictionaries.CountAsync()==dictionaryBefore,"D129 no dictionary learning");
+    Check(!await db.HistoricalTransactions.AnyAsync(x=>x.ProjectMasterId==id&&!x.IsDeleted),"D129 Draft no active quantity history");
+    var mapped=Items().EnumerateArray().ToArray();
+    Check(mapped.Count(x=>x.GetProperty("contributesQuantityHistory").GetBoolean())==2 &&
+        mapped.All(x=>x.GetProperty("contributesStructuralPrice").GetBoolean()) &&
+        mapped.All(x=>x.GetProperty("coreIdentityReview").ValueKind==JsonValueKind.Null),"D129 confirmed quantity and retained price candidates separated");
+    var publication=await manager.PublishHistoryAsync(id,"fixture",Guid.NewGuid());
+    Check(publication.Success,"D129 actual publication: "+publication.ErrorMessage);
+    db.ChangeTracker.Clear();
+    var transactions=await db.HistoricalTransactions.AsNoTracking().Where(x=>x.ProjectMasterId==id&&!x.IsDeleted).ToListAsync();
+    Check(transactions.Count==2 && transactions.Single(x=>x.MaterialId==material.MaterialId).ActualQuantity==1000m &&
+        transactions.Single(x=>x.MaterialId==concrete.MaterialId).ActualQuantity==100m,"D129 published exact physical quantity; no labor");
+    var summary=await manager.GetTwoASummaryAsync(id);
+    Check(summary.Success && JsonSerializer.SerializeToElement(summary.Data,json).GetProperty("structuralAmount").GetDecimal()==348000m,"D129 published full structural price retained");
+    var reopen=await manager.ReopenHistoryReviewAsync(id,"fixture",Guid.NewGuid());
+    Check(reopen.Success,"D129 reopen isolated project: "+reopen.ErrorMessage);
+    db.ChangeTracker.Clear();
+    Check(!await db.HistoricalTransactions.AnyAsync(x=>x.ProjectMasterId==id&&!x.IsDeleted) &&
+        await db.ProjectMasters.CountAsync(x=>x.HistoryStatus=="Approved")==5,"D129 reopened, original five approved remain");
+    Console.WriteLine($"D129 CORE REVIEW POSTGRES PASS: {checks-startChecks} checks");
+}
