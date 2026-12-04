@@ -214,3 +214,58 @@ if(Environment.GetEnvironmentVariable("D130_CORE_BROWSER_FIXTURE")=="1")
     Check(rows.Count(x=>x.ItemName.StartsWith("竹節鋼筋材料") && x.MappingStatus=="Pending" && x.MaterialId==null)==2,"D130 two same-source pending steel rows");
     File.WriteAllText(Path.Combine(dir,"d130-draft-id.txt"),draft.ProjectId.ToString(CultureInfo.InvariantCulture));
 }
+
+ 
+// D147: synthetic labels/values only; exercise actual import and qualified dictionary.
+if(Environment.GetEnvironmentVariable("D147_BUNDLED_SCOPE_FIXTURE")=="1")
+{
+    var startChecks=checks;
+    const string steelName="鋼筋及綁紮", steelSpec="SD420 D19";
+    const string concreteName="預拌混凝土及壓送搗築", concreteSpec="3500psi";
+    byte[] ScopeWorkbook()
+    {
+        using var input=new MemoryStream(Workbook("d147",1));
+        using var book=new XLWorkbook(input);
+        var ws=book.Worksheet("結構體工程");
+        ws.Cell(2,2).Value=steelName; ws.Cell(2,3).Value=steelSpec;
+        ws.Cell(4,2).Value=concreteName; ws.Cell(4,3).Value=concreteSpec;
+        using var output=new MemoryStream();
+        book.SaveAs(output,new SaveOptions{EvaluateFormulasBeforeSaving=true});
+        return output.ToArray();
+    }
+    async Task<int> ImportScope(string tag)
+    {
+        var req=new FinalBidImportRequest{ExcelBytes=ScopeWorkbook(),FileName="d147.xlsx",ProjectName="TEST D147 "+tag,ProjectType="住宅",StructureType="RC",City="臺中市",ProjectMonth="",CloseDate=today.AddYears(-1).ToString("yyyy-MM-dd",CultureInfo.InvariantCulture),TotalFloorArea=1000,SiteArea=500,FloorCount=4,BasementFloorCount=0,IncludedSheetNames=["結構體工程"]};
+        Check(importer.Import(req,"fixture").Success,"D147 import "+tag);
+        db.ChangeTracker.Clear();
+        return (await db.ProjectMasters.AsNoTracking().SingleAsync(x=>x.ProjectName==req.ProjectName)).ProjectId;
+    }
+    var query=new FinalBidQueryService(db,units);
+    var json=new JsonSerializerOptions(JsonSerializerDefaults.Web);
+    JsonElement[] Inspect(int id,string tag)
+    {
+        var response=query.GetMappingItems(id,"All",null,null,null,null,null,1,200);
+        Check(response.Success,"D147 query "+tag);
+        var all=JsonSerializer.SerializeToElement(response.Data,json).GetProperty("items").EnumerateArray().ToArray();
+        Check(all.Length==4 && all.Sum(x=>x.GetProperty("amount").GetDecimal())==348000m &&
+            all.All(x=>x.GetProperty("contributesStructuralPrice").GetBoolean()),"D147 preserved structural amount "+tag);
+        var bundled=all.Where(x=>x.GetProperty("itemName").GetString() is steelName or concreteName).ToArray();
+        Check(bundled.Length==2,"D147 both combined rows "+tag);
+        foreach(var row in bundled)
+            Console.WriteLine("D147 scope "+tag+" "+row.GetProperty("mappingStatus").GetString()+" quantity="+row.GetProperty("contributesQuantityHistory").GetBoolean());
+        return bundled;
+    }
+    var without=await ImportScope("without alias");
+    var first=Inspect(without,"without alias");
+    Check(first.All(x=>!x.GetProperty("contributesQuantityHistory").GetBoolean()),"D147 no unreviewed bundle quantity without alias");
+    // Simulate pre-existing qualified aliases from an older dictionary.
+    db.ItemDictionaries.AddRange(
+        new ItemDictionary{Keyword=SafeMaterialDictionary.Normalize(steelName)+" | "+SafeMaterialDictionary.Normalize(steelSpec),Material_Id=material.MaterialId},
+        new ItemDictionary{Keyword=SafeMaterialDictionary.Normalize(concreteName)+" | "+SafeMaterialDictionary.Normalize(concreteSpec),Material_Id=concrete.MaterialId});
+    await db.SaveChangesAsync(); db.ChangeTracker.Clear();
+    var withAlias=await ImportScope("with alias");
+    var second=Inspect(withAlias,"with alias");
+    Check(!await db.HistoricalTransactions.AnyAsync(x=>(x.ProjectMasterId==without||x.ProjectMasterId==withAlias)&&!x.IsDeleted),"D147 no active draft history");
+    Check(second.All(x=>!x.GetProperty("contributesQuantityHistory").GetBoolean()),"D147 legacy exact alias must not bypass bundle quantity review");
+    Console.WriteLine($"D147 BUNDLED SCOPE PASS: {checks-startChecks} checks");
+}
