@@ -1,3 +1,9 @@
+## 2026-12-04 — D130 D129專項24項PASS，新增實際瀏覽器核定測試
+
+- 71591f6 CI47294069627/job144909190950 SUCCESS；實際log D129 CORE REVIEW POSTGRES PASS:24 checks。含兩身份候選維持Pending、未確認/錯物理單位拒絕且資料未變、兩筆確認Manual保原量價且無字典學習、重複確認Conflict、兩筆工資排除、Draft無有效歷史、正式發布1000kg/100m3及完整348000元、Reopen後原五核准案不變。47294069382 workbook/metric/smoke全部SUCCESS。隔離合成資料服務級測試，非正式資料寫入、HTTP併發或獨立準確率。
+- 研究f61f0ac tests/E04BrowserFixture/Program.cs新增D130_CORE_BROWSER_FIXTURE選用合成五列草稿（兩同來源同名規格鋼筋、不同數量，一混凝土、兩工資，總363000），fd9e2e2/446f461 frontend/tests/d130-core-review-browser.mjs新增真實瀏覽器契約：同頁兩筆帶入不寫DB、取消不寫、逐筆確認POST及剩餘候選保留、兩Manual/其餘候選不誤填、價格全保留。bc92cadee423ff3cd40ce92a59518b8641fca0e0新增.github/workflows/d130-core-review-browser.yml（獨立本機Postgres及實際ASP.NET/Vue）。尚待新CI結果，不宣稱批次核定或UI已驗收；同名不同量為合成測試用途，非證明實際工程沒有重複計量。
+- 下一步讀D130專項CI，修正實際失敗後再考慮部署。併發及UI右側截斷修正專項仍待確認。正式a73d6ff/DB/337草稿/圖面未改，E02/E03 BLOCKED、#5 OPEN；不發布337。
+
 ## 2026-12-04 — D129 既有回歸PASS及核心核定隔離PostgreSQL契約
 
 - 固定d7580a5，CI47292968848/job144905557650、47292968880三job及47292968839/job144905557604全部SUCCESS。實際live browser log確認五個合成建案20列匯入、Draft無量歷史、10筆人工對應與10筆工資排除、五案發布後各1000kg/100m3，正常/異常V1/V2量價、歷次Run及歷史頁HTTP/瀏覽器通過；為既有回歸，非D128新增確認及批次帶入的專項驗收。
