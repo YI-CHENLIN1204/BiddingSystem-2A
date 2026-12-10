@@ -1,3 +1,9 @@
+## 2026-12-10 — D176 紙本研究修訂審查副本（尚非送印版）
+
+- 依正式5d7e61d核對ProjectSimilarityService、MajorCategoryPriceRangeService、BidLineAmountPolicy、HistoricalCloseDatePolicy、ReferenceWeightDiagnostics、DetectionCategoryRangeService、TwoAQuantityAnalysisService、BulkMaterialRangeCalculator、TwoAScopePolicy、TwoAPreprocessService、TargetQuantityReview、FinalBidService。明確複價含零與負數；歷史價格大項缺價排除；量價正式比較兩位小數；補充概算另四位顯示/原精度判斷。數量合列保守排除，target人工不能覆越；歷史量略過無法換算/離群，不保證完整量。時間權重非價格校正，選用歷史時點限制非所有模式，SRC同構造限制，分位區間非信賴區間。
+- 本輪實際重新開啟臺南市工務局115/1/22土木預算PDF，成功擷取印刷3、4、8、9頁影像並目視確認D062四價；D175對此查核的記載此前證據不足，今以本輪實際結果為準。原外部工程文獻全部引文仍需逐項核驗。
+- 實取12/10最新紙本Word原始檔至本機，建立獨立審查副本，35項修改（含表4-20五格），保留72表、原封面/授權書及CAD內容；原SharePoint未覆寫，未將文件或私有資料上傳GitHub。新增住宅與廠房生成差異、D062/D067/D079/D124及條件式真實價格診斷，非正式盲測；輸出DOCX ZIP CRC及前1006原段落文字一致，渲染112頁，縮圖巡查全部及變更區；非全頁100%印刷校對。仍需目錄頁碼、詳細引文、公式與表格整理、私有統計公開許可/授權書確認，及最終排版逐頁核定。未重跑實驗、未改產品/DB、不改CAD。E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-10 — D175 紙本研究證據查核：D062/D067
 
 - 實讀正式5d7e61d tests/TraceableRcBoq/{generate.py,sources.json,README.md}及D067TraceableAccuracy/{prepare.py,metrics.py}。D062矩形地上梁柱板、16構件組/28量價列每案，96情境非實際設計；無基礎、牆、樓梯、錨定/耐震校核或全合約。D067幾何群組固定切分24 train/24 test（12 test groups），24鏡像及24兄弟排除；同用途12參考線性分位數基線，現行Top8；同地同月固定價格故不能證明市場/時間外推。注入8:1的precision非實務；以全部控制/注入分母計recall/FPR，Gray不算正常。
