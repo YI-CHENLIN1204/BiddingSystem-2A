@@ -1,3 +1,8 @@
+## 2026-12-11 — D177 會前正式估算適用邊界唯讀查核
+
+- 實讀正式5d7e61d之ProjectSimilarityService、MajorCategoryPriceRangeService、DetectionCategoryRangeService及main的D159 cutover腳本；確認同用途/SRC同構造、TopK、最低有效參考筆數、加權分位數、ESS與最大權重僅診斷、價格缺價整案排除及數量無法換算略過。readiness非每個目標足夠樣本或實務精度；時間權重非物價校正。
+- 下一步在授權Linux主機唯讀檢查2a-split兩容器運行與image tag、9973 /health/live、/api/projects筆數及價格readiness；基準337/336/5/ReadyForEstimation。未取得本日主機輸出或重跑實驗；E02/E03 BLOCKED、#5 OPEN。無產品/DB/migration修改，不碰9974，不降低門檻。
+
 ## 2026-12-10 — D176 紙本研究修訂審查副本（尚非送印版）
 
 - 依正式5d7e61d核對ProjectSimilarityService、MajorCategoryPriceRangeService、BidLineAmountPolicy、HistoricalCloseDatePolicy、ReferenceWeightDiagnostics、DetectionCategoryRangeService、TwoAQuantityAnalysisService、BulkMaterialRangeCalculator、TwoAScopePolicy、TwoAPreprocessService、TargetQuantityReview、FinalBidService。明確複價含零與負數；歷史價格大項缺價排除；量價正式比較兩位小數；補充概算另四位顯示/原精度判斷。數量合列保守排除，target人工不能覆越；歷史量略過無法換算/離群，不保證完整量。時間權重非價格校正，選用歷史時點限制非所有模式，SRC同構造限制，分位區間非信賴區間。
