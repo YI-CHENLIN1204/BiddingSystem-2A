@@ -1,3 +1,8 @@
+## 2026-12-10 — D168 隔離工料合列基準契約
+
+- 由正式5d7e61d建立fix/2a-bundled-quantity-review-20261210，不混入D161。新增WorkbookParserTests/BundledQuantityBaseline.cs及Program.cs專用入口、.github/workflows/d168-bundled-quantity-baseline.yml，固定commit7abd0ad7db2c356797ac617949e6ab8e05bbf7e4；15項預期斷言覆蓋兩合列目前無自動及人工材料選項、三純服務拒絕、兩純材料與零量。這是現況契約，非修正後驗收。CI結果尚未確認。
+- D166/D167實讀正式FinalBidService/MaterialMappingService/AnalysisCaseService/TwoAPreprocessService：目標決策存在SourceEvidenceJson，前處理仍拒絕Excluded，歷史Manual不代表物理量核定；若將來允許合列，需同時綁定材料類別/單位/數量/人工確認、阻擋舊Manual及Auto自動納入、保留價格。未取得公司合列可核定口徑，暫不修改產品規則。下一步查專項CI實際結果，確認是否能沿用既有人工流程而不擴功能；無確認則維持保守規則，轉價格口徑診斷。DB/9973/9974不動、#5 OPEN。
+
 ## 2026-12-10 — D165 合併料工數量口徑實際私有文件核查
 
 - 實讀正式5d7e61d TwoAScopePolicy、TargetQuantityReview、TenderImportInspectionService、SafeMaterialDictionary、MaterialMappingService、FinalBidService：明示合併料工目前不僅阻擋Auto，目標人工Options僅Exclude，歷史IsInTwoAHistoryScope亦拒絕，即使人工對應亦不會進量歷史；價格不依此數量資格。D148原本防止未核定混合明細自動流入的安全意圖正確，但無法表達已確認的物理量。
