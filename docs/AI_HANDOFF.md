@@ -1,3 +1,10 @@
+## 2026-12-10 — D164 12/15產學前既有功能及指標改善盤點（不擴功能）
+
+- 使用者確認畢專展示已結束，12/15前只檢查既有功能缺陷及是否值得優化數字，不新增功能。實讀main交接/README/FINAL_RELEASE/EXPERIMENT_TRACKER，正式展示基準仍5d7e61d（依D159輸出，未重查主機）；GitHub compare研究HEAD相對正式ahead4/behind0，僅D161四檔預覽修改，未部署。無新部署/DB操作/模型實驗。
+- 實讀正式MajorCategoryPriceRangeService：TopK、ESS僅診斷、最低樣本門檻後P分位直接紅綠；D067受控平均MAPE11.85%與普通密度11.91%無穩定優勢，D079既有替代法皆未達90/90/5，不能事後放寬界限或把灰燈算正常。真實兩案51.77%優先核對同口徑資料，不用兩案校正；無獨立真值則不重跑同族調參。
+- 實讀正式TwoAScopePolicy、TenderImportInspectionService、TenderRowClassification、MaterialMappingService及TargetQuantityReview：合併料工明示詞被排除自動量，MaterialMappingService人工量核定亦有ExcludesMaterialQuantity拒絕條件，需優先查核是否與公司可確認實際物理量的工料合列規則相符，以及目標預檢與歷史核定是否同口徑；純工資/重複量不可進歷史，價格仍保留。此為待驗決策非已證實bug，不直接放寬規則。
+- 12/15前優先一個專項：以既有核定流程和私有標單查量價口徑/合併料工，必要才修正並回歸；其次核對真實價格比較口徑，再依獨立證據決定是否重啟異常校準；字典只查具體錯配或漏配，不追Auto數字而放寬安全閘門。原門檻維持，#5 OPEN、E02/E03 BLOCKED；正式展示版凍結，9974不碰。不保證五天達標。
+
 ## 2026-12-04 — D163 使用者確認全部UI驗收成功，正式展示版本封存
 
 - 使用者明確回覆「驗收都成功了 可以繼續」。D162兩截圖及本輪使用者確認作為人工驗收證據；六項UI清單完成，最右欄及取消操作依使用者確認，非助手獨立重播。正式5d7e61ddf642c4f305c2cfd1cc071da5113fc16b維持不變，重新查六組GitHub Actions均SUCCESS；D158/D159主機stage/cutover實際PASS，337/336/5/ReadyForEstimation一致。
