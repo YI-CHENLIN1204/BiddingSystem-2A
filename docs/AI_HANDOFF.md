@@ -1,3 +1,8 @@
+## D169 — D168 基準測試通過，保留工料合列現行規則
+
+- 固定7abd0ad7db2c356797ac617949e6ab8e05bbf7e4之Actions run48548061946/job149157386503 completed/success。現況15項契約通過，非新規則或精度驗收。未有公司核定合列物理量及避免重複計量的證據；不單方面放寬自動/人工及歷史發布規則，將本專項列為待公司確認，避免在12/15前反覆修改。正式5d7e61d不變。
+- 下一優先：既有D153價格低估的口徑診斷，沿用已固定兩案及既有實驗結果，不新增功能或依兩案調參；若無同口徑真值則明示阻塞。無產品碼/DB/部署變更；#5 OPEN。
+
 ## 2026-12-10 — D168 隔離工料合列基準契約
 
 - 由正式5d7e61d建立fix/2a-bundled-quantity-review-20261210，不混入D161。新增WorkbookParserTests/BundledQuantityBaseline.cs及Program.cs專用入口、.github/workflows/d168-bundled-quantity-baseline.yml，固定commit7abd0ad7db2c356797ac617949e6ab8e05bbf7e4；15項預期斷言覆蓋兩合列目前無自動及人工材料選項、三純服務拒絕、兩純材料與零量。這是現況契約，非修正後驗收。CI結果尚未確認。
