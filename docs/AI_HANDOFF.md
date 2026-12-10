@@ -1,3 +1,8 @@
+## 2026-12-11 — D178 正式主機會前唯讀健康檢查 PASS
+
+- 使用者貼回AI-Lab-PC1實際終端輸出：2a-split-backend-1及frontend-1均running，image tag分別2a-api:5d7e61d、2a-web:5d7e61d；9973 /health/live status=live；/api/projects items=337；/api/major-category-price/readiness eligibleMetadataProjectCount=336、availableProjectCount=336、minimumSampleCount=5、missingProjectCount=0、status=ReadyForEstimation。與D159/D163基準一致。依使用者輸出核定健康檢查PASS，非助手SSH、非image digest驗證或DB逐列稽核，336仍為合成展示歷史，不代表正式精度驗收。
+- 本輪無產品修改、部署、migration、業務資料寫入或9974操作。下一步僅用合成標單確認正式UI決標/待偵錯預覽、最右欄與取消，禁止發布337草稿；取消後核對筆數及readiness。E02/E03 BLOCKED、E01暫緩、#5 OPEN，原門檻不變，待12/15公司核定口徑與獨立資料。
+
 ## 2026-12-11 — D177 會前正式估算適用邊界唯讀查核
 
 - 實讀正式5d7e61d之ProjectSimilarityService、MajorCategoryPriceRangeService、DetectionCategoryRangeService及main的D159 cutover腳本；確認同用途/SRC同構造、TopK、最低有效參考筆數、加權分位數、ESS與最大權重僅診斷、價格缺價整案排除及數量無法換算略過。readiness非每個目標足夠樣本或實務精度；時間權重非物價校正。
