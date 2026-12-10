@@ -1,3 +1,9 @@
+## 2026-12-10 — D173 12/15前既有功能檢討收尾與版本回歸證據核查
+
+- 實際compare固定正式5d7e61d：fix/2a-bundled-quantity-review-20261210 ahead3/behind0，僅三測試/CI檔；research/2a-showcase-acceptance-20261202 ahead4/behind0，僅D161四檔未部署。重新查原六組Actions與八job均success，未重跑；D168新15項契約已PASS。D129 24項為PostgreSQL人工核定契約，D130另為瀏覽器測試。未連主機核對今日運行SHA/DB，不宣稱新live回歸。
+- 新增docs/2A_INDUSTRY_REVIEW_2026-12-15.md，commit221f193706b60c3b3577eda5dbdd2786e67aa558，整理現有量價/異常/字典指標及12/15三項待公司決策（工料物理量、歷史工程範圍與真實核定資料、異常及字典獨立真值）。D165既有比例本輪未獨立重讀原始標單，不作正式漏判率。無新程式修改、部署或DB變更，不降低門檻，E01暫緩/E02/E03 BLOCKED、#5 OPEN。
+- 下一步僅會前授權主機唯讀健康/版本確認及使用合成標單預覽取消；不發布337或其他草稿、不碰9974。不擴功能，不在同一開發集反覆調參；若公司提供核定規則或新資料，再按具體缺陷啟動最小修正。
+
 ## 2026-12-10 — D172 字典改善成果及剩餘阻塞收斂
 
 - 實讀正式5d7e61d SafeMaterialDictionary.Decide/ReviewPendingCoreIdentity/SuggestForReview及D124/D125/D127/D130交接。既有D124授權C#凍結10206列重播Original/R01/R02/D122為19/94/139/144；暫定158 P身份12.03→59.49→87.97→91.14%，增加79.11百分點；50結構P 14→50，226核心詞19→144。144全部IdentityOnly，非Auto、非核定用量、非獨立盲標。剩14 P非新確認錯配，54N/14U零候選不能當獨立precision。
