@@ -1,0 +1,19 @@
+name: D168 bundled quantity baseline
+on:
+  push:
+    branches: [fix/2a-bundled-quantity-review-20261210]
+    paths:
+      - '崴正/**'
+      - 'tests/WorkbookParserTests/**'
+      - '.github/workflows/d168-bundled-quantity-baseline.yml'
+  workflow_dispatch:
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/WorkbookParserTests/WorkbookParserTests.csproj -c Release -- --bundled-quantity-baseline
