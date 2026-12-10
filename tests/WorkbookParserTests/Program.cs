@@ -1,6 +1,12 @@
 using ClosedXML.Excel;
 using 崴正.Services;
 
+if (args is ["--bundled-quantity-baseline"])
+{
+    BundledQuantityBaseline.Run();
+    return;
+}
+
 if (args is ["--d114-draft-replay", var projectIdText])
 {
     DraftLocationReplay.Run(int.Parse(projectIdText));
