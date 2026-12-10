@@ -1,3 +1,9 @@
+## 2026-12-10 — D175 紙本研究證據查核：D062/D067
+
+- 實讀正式5d7e61d tests/TraceableRcBoq/{generate.py,sources.json,README.md}及D067TraceableAccuracy/{prepare.py,metrics.py}。D062矩形地上梁柱板、16構件組/28量價列每案，96情境非實際設計；無基礎、牆、樓梯、錨定/耐震校核或全合約。D067幾何群組固定切分24 train/24 test（12 test groups），24鏡像及24兄弟排除；同用途12參考線性分位數基線，現行Top8；同地同月固定價格故不能證明市場/時間外推。注入8:1的precision非實務；以全部控制/注入分母計recall/FPR，Gray不算正常。
+- 本日重新開啟臺南市政府工務局115/1/22土木範例原始PDF並成功擷取印刷頁3、4、8、9影像，核對SD280每1000kg 26769.65、SD420 27818.02、280混凝土3416.50/m3、甲種模板550.50/m2；與sources.json相符。鋼筋材料charge含5/6%耗用因子，非物理用量；模板木料沿111.02物價指數，非住宅決標價。原始PDF查核不等於工程適用性核定。
+- 紙本採住宅/廠房/D067分開記載，保留原研究並明示缺點；未重跑生成器或C#、未改Word/產品/DB，不新增資料或調門檻。下一步核對D067實際CI指標及報告3.2公式與正式碼，開始可核對修訂稿。正式E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-10 — D173 12/15前既有功能檢討收尾與版本回歸證據核查
 
 - 實際compare固定正式5d7e61d：fix/2a-bundled-quantity-review-20261210 ahead3/behind0，僅三測試/CI檔；research/2a-showcase-acceptance-20261202 ahead4/behind0，僅D161四檔未部署。重新查原六組Actions與八job均success，未重跑；D168新15項契約已PASS。D129 24項為PostgreSQL人工核定契約，D130另為瀏覽器測試。未連主機核對今日運行SHA/DB，不宣稱新live回歸。
