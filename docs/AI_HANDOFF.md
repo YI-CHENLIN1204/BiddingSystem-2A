@@ -1,3 +1,9 @@
+## 2026-12-11 — D183 專題光碟原始碼交付包整理與完整性驗證
+
+- 使用者提供固定正式5d7e61ddf642c4f305c2cfd1cc071da5113fc16b之原始GitHub ZIP；實讀CRC及ZIP註記，480原始檔中438逐檔位元組相同保留，排除42（含舊course-version.zip、內部交接、特定主機重播腳本及舊README），新增交付README、Windows隔離DB安裝說明、合成測試資料、驗證紀錄及SHA256清冊。最終ZIP 451檔、972604 bytes，CRC PASS、450項清冊逐一核對PASS；SHA256 2b36fa456cf281f83a3cf5c109999c5a57ba21f5ba4c02fc20f04575eb4d5203。交付包僅在對話提供，不上傳GitHub。
+- 實際重跑原D062生成與驗證PASS（96情境/1536構件組/2688量價列）、D079 Node.js重播與原results.json解析後相等PASS、UI smoke Excel生成/CRC/真值清冊SHA256 PASS。Python啟動附帶非致命環境warmup錯誤，生成器退出0；非正式C#精度新驗收。憑證格式靜態掃描未命中正式憑證，保留本機fixture帳密，不是完整資安/授權審計。
+- npm ci --offline 因vue-tsc 3.1.1快取缺失ENOTCACHED停止，未執行前端編譯；環境無.NET/Docker/psql，後端/DB/瀏覽器/新增安裝步驟未重驗。原包有SQL異動及EF模型但無完整EF Migration歷史；說明以既有E04BrowserFixture建立隔離合成DB，非正式336案資料庫。未附私有標單、正式DB、CAD或完整CI artifacts，保密授權及實際燒錄由使用者確認。未修改產品、DB、部署或研究門檻；正式5d7e61d、E01暫緩/E02/E03 BLOCKED、#5 OPEN。
+
 ## 2026-12-11 — D182 本組交付書面報告修訂審查副本
 
 - 實取SharePoint 12/10紙本裝訂合併版原始DOCX，另存獨立副本；9段替換、7段補充、2格表格修訂，保留72表，前900段文字一致。更新材料安全對應、工料合列、複價政策、ESS限制、D062/D067/D079/D124及D178/D179證據。DOCX ZIP CRC PASS、重新讀取成功，渲染110頁並目視巡查全部縮圖，非逐頁原尺寸印刷校對；目錄頁碼、外部文獻及授權仍需核定。未覆寫SharePoint原稿，不上傳私有報告或標單至GitHub。
