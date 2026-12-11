@@ -1,3 +1,8 @@
+## 2026-12-11 — D179 正式建案筆數及估算準備狀態再次複核 PASS
+
+- 使用者貼回AI-Lab-PC1實際唯讀終端輸出：9973 /api/projects items=337；/api/major-category-price/readiness eligibleMetadataProjectCount=336、availableProjectCount=336、minimumSampleCount=5、missingProjectCount=0、status=ReadyForEstimation，與D178完全一致。筆數/readiness複核PASS；未取得本輪UI預覽及取消操作明確確認，不能推定已執行或無任何DB欄位異動。
+- 下一步只需使用者確認決標及待偵錯新增版本預覽、右欄捲動與取消是否成功，若有具體故障再處理。無新產品修改、部署、migration或業務資料寫入，不碰9974；E01暫緩、E02/E03 BLOCKED、#5 OPEN，原門檻不變，待12/15公司確認。
+
 ## 2026-12-11 — D178 正式主機會前唯讀健康檢查 PASS
 
 - 使用者貼回AI-Lab-PC1實際終端輸出：2a-split-backend-1及frontend-1均running，image tag分別2a-api:5d7e61d、2a-web:5d7e61d；9973 /health/live status=live；/api/projects items=337；/api/major-category-price/readiness eligibleMetadataProjectCount=336、availableProjectCount=336、minimumSampleCount=5、missingProjectCount=0、status=ReadyForEstimation。與D159/D163基準一致。依使用者輸出核定健康檢查PASS，非助手SSH、非image digest驗證或DB逐列稽核，336仍為合成展示歷史，不代表正式精度驗收。
