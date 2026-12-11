@@ -1,3 +1,8 @@
+## 2026-12-11 — D180 產學會前成果及決策文件更新
+
+- 實讀main交接、README、2A_INDUSTRY_REVIEW及2A_FINAL_RELEASE；更新docs/2A_INDUSTRY_REVIEW_2026-12-15.md，commit027ed1db220c4d891aa5631a5bcab5a9947b35ac，補D178–D179主機實證、D067基準差異、D079全情境指標與公司三項決議待填。12/04 UI已PASS，12/11 UI複驗仍待明確確認；公司尚未核定，不宣稱結案或精度驗收。未重跑實驗或操作主機。
+- 保留正式5d7e61d及原門檻，無產品/DB/migration/部署修改，不碰9974。E01暫緩、E02/E03 BLOCKED、#5 OPEN。下一步會議決議及具體新證據；無新證據不重複調參或測試，若UI有具體故障再處理。
+
 ## 2026-12-11 — D179 正式建案筆數及估算準備狀態再次複核 PASS
 
 - 使用者貼回AI-Lab-PC1實際唯讀終端輸出：9973 /api/projects items=337；/api/major-category-price/readiness eligibleMetadataProjectCount=336、availableProjectCount=336、minimumSampleCount=5、missingProjectCount=0、status=ReadyForEstimation，與D178完全一致。筆數/readiness複核PASS；未取得本輪UI預覽及取消操作明確確認，不能推定已執行或無任何DB欄位異動。
