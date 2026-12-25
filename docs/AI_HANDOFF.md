@@ -1,3 +1,9 @@
+## 2026-12-25 — D186 跨案 TF-IDF 初測完成，正式 A–E 待驗
+
+- tests/D186GroupedRetrieval/pilot.py 31c67d7619a8c8f6f09e1f87856c93815ea4bab8，執行方式與數據見 docs/2A_EXPERIMENT_TRACKER.md d6e9c625c4cabcb7297860145cb38f21f5bbd80b。兩次重跑彙總一致。26 檔暫分 22 組，4 對同組，22 章最終數量欄空白。D076 的 117 列均待確認，僅 19 列連入 D074，勿以交集做測試集。
+- 排除同組後 13 列同名、104 列非同名唯一正分。8 列最高分明示 SD 等級不相交，要求等級相同後 7 列有替代候選、1 列保留待審。不能用分數取代規格確認。無獨立正確率、無正式規則替換、部署、DB 或 migration 變更。
+- 下一步準備未見建案盲標與公共參考詞，獨立驗證工料和數量。正式 A 仍缺匹配基準字典、核定資料及本機 dotnet，勿將本輪代理結果冒充正式比較。
+
 ## 2026-12-22 — D185 原始標單工料線索已盤點，A–E 尚未執行
 
 - tests/D185SourceInventory/inventory.py (30f3f3e16a26b0dc02c0c0e97de13c953f38c0d6)，詳 docs/2A_EXPERIMENT_TRACKER.md D185 (3126aaec78687b18e418f0bf25ade08508090b71)。私有 ZIP CRC、26 檔 129 表文字盤點重跑一致。合成測試初次漏讀 inlineStr，已修復，兩表正反例 PASS。XLS 函數與 XLSX 列印區警告，未核 XLS 公式。原始明細未提交。
