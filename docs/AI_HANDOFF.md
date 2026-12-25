@@ -1,3 +1,9 @@
+## 2026-12-25 — D192 離線歷史對帳
+
+- tests/D192HistoryReconciliation/reconcile.py f99f58e928c0c4a6360572d6418282a61a0ab067，執行方法及測試詳 docs/2A_EXPERIMENT_TRACKER.md f12159cb1293b50a331542d601c76885887af064。合成 288 對照列、3168 擾動 PASS。初版配對假設修正後，16 案等量抵消皆識別，8 案無配對。CSV 兩例、兩輪重跑 PASS。
+- 保留來源 ID 逐列對帳，不能只核總量、筆數或按等量去重。不同來源列同批量需外部證據，版本需同期快照。尚未取得獨立核定來源和交易對照，無線上資料結論，未跑 C# 或 DB、未改正式系統。
+- 下一步 D193 分開驗證材料類別、工料與同批證據。獨立驗證前不可自動補量或刪案。
+
 ## 2026-12-25 — D191 大類用量歷史完整性
 
 - tests/D191QuantitySensitivity/sensitivity.py 8be7bfa501e586a6f8dc5140b80ac265ebb52aea，詳 docs/2A_EXPERIMENT_TRACKER.md a141298f16896908baca1d80ee9999eb72606d63。D067 三檔 SHA、既有簡單基準及重跑一致 PASS，已修正首次捨入差異。未安裝 dotnet，未重跑正式 C#，未改產品、參數、DB 或部署。
