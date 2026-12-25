@@ -1,3 +1,8 @@
+## 2026-12-25 — D191 大類用量歷史完整性
+
+- tests/D191QuantitySensitivity/sensitivity.py 8be7bfa501e586a6f8dc5140b80ac265ebb52aea，詳 docs/2A_EXPERIMENT_TRACKER.md a141298f16896908baca1d80ee9999eb72606d63。D067 三檔 SHA、既有簡單基準及重跑一致 PASS，已修正首次捨入差異。未安裝 dotnet，未重跑正式 C#，未改產品、參數、DB 或部署。
+- 受控合成壓力測試顯示少量重計可能抵消低估，不能僅依 MAPE 評估。下一步先查核定版本應納列和實際歷史交易對帳能力，按案、材料檢查部分漏列和重計；不要憑合成結果直接剔除整案。獨立真實驗證仍待核定資料。
+
 ## 2026-12-25 — D190 大類估算仍以降低誤差為目標
 
 - docs/2A_EXPERIMENT_TRACKER.md 820193f96facadfe9cdd7ea1b91f157a9a92cd54。D189 的大類輸出是樣本量與分規格可靠度間的取捨，不放寬精度。沒有證據證明直接估總量必然更準。
