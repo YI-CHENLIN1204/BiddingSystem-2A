@@ -1,6 +1,42 @@
 using ClosedXML.Excel;
 using 崴正.Services;
 
+if (args is ["--d196"])
+{
+    using var book = new XLWorkbook();
+    var sheet = book.Worksheets.Add("明細");
+    string[] headers = { "項次", "工項名稱", "單位", "數量", "單價", "複價", "備註" };
+    for (int i=0;i<headers.Length;i++) sheet.Cell(1,i+1).Value=headers[i];
+    string[] notes = { "一般", "含運費，詳總表", "數量合計含地下室", "測試股份有限公司", "分區小計見附件", "工程名稱另附", "總計含稅", "一般" };
+    for (int i=0;i<notes.Length;i++)
+    {
+        int r=i+2;
+        sheet.Cell(r,1).Value=i+1;
+        sheet.Cell(r,2).Value=i==7 ? "小計" : "測試材料";
+        sheet.Cell(r,3).Value=i==6 ? "式" : "M3";
+        sheet.Cell(r,4).Value=r;
+        sheet.Cell(r,5).Value=10;
+        sheet.Cell(r,6).Value=r*10;
+        sheet.Cell(r,7).Value=notes[i];
+    }
+    using var bytes=new MemoryStream();
+    book.SaveAs(bytes);
+    int errors=0;
+    foreach(var manualMode in new[]{false,true})
+    {
+        var choice=new TenderColumnSelection { SheetName=sheet.Name, HeaderRow=1, CodeColumn=1, NameColumn=2,
+            UnitColumn=3, QuantityColumn=4, PriceColumn=5, AmountColumn=6, NoteColumn=7 };
+        var rows=new TenderExcelParser().Parse(new MemoryStream(bytes.ToArray()),"synthetic.xlsx",
+            new[]{sheet.Name},columnSelections:manualMode ? new[]{choice}:null);
+        Console.WriteLine($"D196 manual={manualMode}, rows={string.Join(",",rows.Select(x=>x.RowNumber))}");
+        for(int r=2;r<=8;r++)
+            if(rows.Count(x=>x.RowNumber==r && x.Qty==r && x.UnitPrice==10 && x.Amount==r*10 && x.Note!.Contains(notes[r-2]))!=1) errors++;
+        if(rows.Count!=7 || rows.Any(x=>x.RowNumber==9)) errors++;
+    }
+    if(errors>0) throw new Exception($"D196 failures={errors}");
+    return;
+}
+
 if (args is ["--d114-draft-replay", var projectIdText])
 {
     DraftLocationReplay.Run(int.Parse(projectIdText));
