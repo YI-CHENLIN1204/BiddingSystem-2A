@@ -5,8 +5,8 @@ if (args is ["--d196"])
 {
     using var book = new XLWorkbook();
     var sheet = book.Worksheets.Add("明細");
-    string[] headers = { "項次", "工項名稱", "單位", "數量", "單價", "複價", "備註" };
-    for (int i=0;i<headers.Length;i++) sheet.Cell(1,i+1).Value=headers[i];
+    string[] d196Headers = { "項次", "工項名稱", "單位", "數量", "單價", "複價", "備註" };
+    for (int i=0;i<d196Headers.Length;i++) sheet.Cell(1,i+1).Value=d196Headers[i];
     string[] notes = { "一般", "含運費，詳總表", "數量合計含地下室", "測試股份有限公司", "分區小計見附件", "工程名稱另附", "總計含稅", "一般" };
     for (int i=0;i<notes.Length;i++)
     {
@@ -30,7 +30,7 @@ if (args is ["--d196"])
             new[]{sheet.Name},columnSelections:manualMode ? new[]{choice}:null);
         Console.WriteLine($"D196 manual={manualMode}, rows={string.Join(",",rows.Select(x=>x.RowNumber))}");
         for(int r=2;r<=8;r++)
-            if(rows.Count(x=>x.RowNumber==r && x.Qty==r && x.UnitPrice==10 && x.Amount==r*10 && x.Note!.Contains(notes[r-2]))!=1) errors++;
+            if(rows.Count(x=>x.RowNumber==r && x.Qty==r && x.UnitPrice==10 && x.Amount==r*10 && x.ExplicitNote==notes[r-2])!=1) errors++;
         if(rows.Count!=7 || rows.Any(x=>x.RowNumber==9)) errors++;
     }
     if(errors>0) throw new Exception($"D196 failures={errors}");
