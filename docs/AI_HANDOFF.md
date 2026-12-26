@@ -1,3 +1,9 @@
+## 2026-12-26 — D196 只聚焦標單解析
+
+- 使用者分工更新：估算交由組員處理，87% 為轉述、未核實，勿視為解析成績。可用模擬或公開資料。docs/2A_EXPERIMENT_TRACKER.md b6d2a7948e6b87f6aade70fb88d683a0875684ab。
+- fix/d196-parser-notes-20261226 的崴正/Services/TenderExcelParser.cs 08bc56e 修正已辨識備註干擾摘要過濾。tests/WorkbookParserTests/Program.cs、.github/workflows/d196.yml 於 9da8006 修正測試編譯衝突，CI 51946993032 自動/手動各 7 筆及預設回歸 PASS。尚未合併或部署，無 DB 異動。
+- 下一步驗證其他欄摘要、雙數量欄及兩入口端到端同檔一致性，不把合成測試宣稱為真實準確率。
+
 ## 2026-12-26 — D195 建案特徵診斷
 
 - tests/D195FeatureSupport/features.py 7039ac2c54b66d2c2fcfe39870aeebae86b1133e，詳 docs/2A_EXPERIMENT_TRACKER.md 2a8e19907907de9b844ee838651e66ed514886da。D077 檢查及兩次重跑 PASS。9 RC 住宅以 D067 固定權重、忽略日期的輸入排序，移除總樓地板面積有 5 案換首位。2 透天均先配集合住宅，硬切則各剩一筆。非模型準確率，未調權、未改產品或 DB。
