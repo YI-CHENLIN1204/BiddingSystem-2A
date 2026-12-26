@@ -139,8 +139,6 @@ namespace 崴正.Services
                         continue;
                     }
 
-                    string rowText = string.Join("", values);
-                    string normalizedRowText = NormalizeText(rowText);
 
                     // 如果這列是表頭，就辨識欄位位置
                     if (manual != null && row < manual.HeaderRow) continue;
@@ -186,6 +184,16 @@ namespace 崴正.Services
                     string col1 = GetCell(values, itemCodeCol);
                     string col2 = GetCell(values, itemNameCol);
 
+                    // A declared remark may mention totals or a supplier. Preserve the
+                    // original values for numeric evidence, ExplicitNote and Note.
+                    var structuralValues = values;
+                    if (noteCol >= 0 && noteCol < values.Count && noteCol != itemNameCol &&
+                        noteCol != itemCodeCol && noteCol != specCol && noteCol != unitCol)
+                    {
+                        structuralValues = new List<string>(values);
+                        structuralValues[noteCol] = "";
+                    }
+                    string normalizedRowText = NormalizeText(string.Join("", structuralValues));
                     // 過濾常見公司資訊 / 總表說明列
                     if (normalizedRowText.Contains("股份有限公司") ||
                         normalizedRowText.Contains("工程名稱") ||
@@ -291,7 +299,7 @@ namespace 崴正.Services
                     // Numeric parsing is deferred until after summary filters.
 
                     // Known summary headings with a lump-sum unit are not detail rows.
-                    if (NormalizeText(unit) == "式" && IsSummaryOrCategoryRow(itemName, spec, unit, values))
+                    if (NormalizeText(unit) == "式" && IsSummaryOrCategoryRow(itemName, spec, unit, structuralValues))
                     {
                         continue;
                     }
