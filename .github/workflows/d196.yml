@@ -1,0 +1,19 @@
+name: D196 parser
+on:
+  push:
+    branches: [fix/d196-parser-notes-20261226]
+permissions:
+  contents: read
+jobs:
+  parser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/WorkbookParserTests -- --d196
+      - run: dotnet run --project tests/WorkbookParserTests --no-build
