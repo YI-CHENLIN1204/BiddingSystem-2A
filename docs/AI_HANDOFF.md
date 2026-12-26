@@ -1,3 +1,8 @@
+## 2026-12-26 — D193 三層判斷離線驗證
+
+- tests/D193MaterialLayers/layers.py 8c59861b304627f3765463bc1f29266e6ee47c3c，詳 docs/2A_EXPERIMENT_TRACKER.md f751f885cc85c20f71deb12148bed1d227e3cd59。15 斷言及兩輪輸出相同 PASS。117 預選列含鋼筋詞 54、混凝土詞 63，施工線索 73 不等於純工。3 附加項及 1 關聯施工列不直接累加。模板另取 D074 的 23 列。
+- 兩入口共用 Excel 解析，材料判斷仍分流。下步先以共用案例驗證兩入口一致性，未核定量不發布。未整合正式程式、未改 DB 或部署，未測正式 C#，無準確率。勿以關聯清冊當自動去重成效。
+
 ## 2026-12-25 — D192 離線歷史對帳
 
 - tests/D192HistoryReconciliation/reconcile.py f99f58e928c0c4a6360572d6418282a61a0ab067，執行方法及測試詳 docs/2A_EXPERIMENT_TRACKER.md f12159cb1293b50a331542d601c76885887af064。合成 288 對照列、3168 擾動 PASS。初版配對假設修正後，16 案等量抵消皆識別，8 案無配對。CSV 兩例、兩輪重跑 PASS。
