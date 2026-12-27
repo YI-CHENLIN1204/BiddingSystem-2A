@@ -1,3 +1,9 @@
+## 2026-12-27 — D199 兩入口 Excel 解析
+
+- test/d199-upload-parity-20261227 的崴正/Services/FinalBidImportService.cs 50be4f6 抽出解析方法，tests/WorkbookParserTests/Program.cs 與 .github/workflows/d199.yml 最終 8e9389646c81dcbd7e5cb3071ac991bff0c9cc09。詳 docs/2A_EXPERIMENT_TRACKER.md 8bc17d58e6213f70b9bb631897953b0e8cbf0c19。未合併、部署或更動資料庫。
+- 52080024798 預設回歸、--d196、--d199 PASS。合成檔 16 組核對一致，另 4 組歧義拒絕一致。淘汰多量欄自動選最左假設，唯一複價公式或人工指定可定位。先前失敗及修正見實驗紀錄。
+- 16 組另測待偵錯結構檢查因未確認工程大項未通過。下一步驗證工程大項確認前後、兩入口實際保存與工料資格。尚未測 HTTP、寫庫或真實精度。
+
 ## 2026-12-27 — D198 解析獨立驗證與整合驗收
 
 - tests/D198QuantityRecovery/recovery.py 09ced671fd8b83166c7aaeb96818a1db2c2b75ba，詳 docs/2A_EXPERIMENT_TRACKER.md 8834b2a77fc834a8b99ebf1312e3df68f89c1f8b。D067 固定合成留出 24 案 × 2 材料 × 7 情境，--fixture split.json raw/boq.csv 兩輪一致及 CSV 邊界測試 PASS。漏最大筆較漏最小筆影響大，等量工料錯置可完全抵消。改用分案總量誤差並列逐列漏算、多算，捨棄單一列數或總量驗收。
