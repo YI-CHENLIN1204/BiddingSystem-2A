@@ -738,6 +738,36 @@ static class ScopeAuditD200
         Console.WriteLine($"D200 targetWrong={targetWrong} historyWrong={historyWrong} blockedBundle={blockedBundle}");
         if(targetWrong!=4 || historyWrong!=6 || blockedBundle!=2)
             throw new Exception("unexpected baseline; review evidence");
+        // The two ambiguous note-only rows can be corrected at the existing target review gate.
+        foreach(var confirm in choice.RowClassifications!.Where(x=>x.RowNumber is 9 or 11))
+            confirm.QuantityDecision="Exclude";
+        var reviewed=Read(new[]{choice});
+        var reviewedVersion=(崴正.Models.AnalysisBidVersion)create.Invoke(null,new object?[]{1,2,data,"D200.xlsx",null,reviewed})!;
+        var reviewedStored=reviewedVersion.Items.ToList();
+        var reviewedSource=(System.Collections.IList)toSource.Invoke(null,new object[]{reviewedStored})!;
+        for(int n=0;n<reviewedStored.Count;n++)
+        {
+            var snap=reviewedStored[n];
+            string? decision=TargetQuantityReview.Read(snap.SourceEvidenceJson);
+            if(snap.Quantity!=stored[n].Quantity || snap.Amount!=stored[n].Amount || snap.UnitPrice!=stored[n].UnitPrice)
+                throw new Exception("quantity review modified source values");
+            if(snap.RowNumber is 9 or 11)
+            {
+                if(decision!="Exclude") throw new Exception("target review evidence lost");
+                var item=build.Invoke(null,new[]{reviewedSource[n],decision})!;
+                if((string)item.GetType().GetProperty("Status")!.GetValue(item)!="Excluded")
+                    throw new Exception("note-only labor not excluded");
+            }
+        }
+        var bundled=choice.RowClassifications.Single(r=>r.RowNumber==7);
+        bundled.QuantityDecision="Rebar";
+        try { Read(new[]{choice}); throw new Exception("bundle unexpectedly allowed"); }
+        catch(InvalidDataException ex) when(ex.Message.Contains("人工材料量確認")) { }
+        bundled.QuantityDecision=null;
+        choice.RowClassifications[0].RowToken="STALE";
+        try { Read(new[]{choice}); throw new Exception("stale row token unexpectedly allowed"); }
+        catch(InvalidDataException ex) when(ex.Message.Contains("人工工程大項確認")) { }
+        Console.WriteLine("D200 manual exclusion saves evidence and source values; bundled inclusion and stale token rejected");
         return 0;
     }
 }
