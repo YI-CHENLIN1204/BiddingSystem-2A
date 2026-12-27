@@ -33,6 +33,9 @@ namespace 崴正.Models
         public string? SourceEvidenceJson { get; set; }
 
 
+        public bool RequiresDetailReview { get; set; }
+        public string? ConfirmedDetailDecision { get; set; }
+
         public string? ConfirmedMajorCategory { get; set; }
         public string? ConfirmedQuantityDecision { get; set; }
 
