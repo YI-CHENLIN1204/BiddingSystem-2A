@@ -559,6 +559,7 @@ static class UploadParity
         const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
         var analysis = typeof(AnalysisCaseService).GetMethod("ParseUpload", flags)!;
         var final = typeof(FinalBidImportService).GetMethod("ParseFinalUpload", flags)!;
+        foreach (bool dual in new[]{false,true})
         foreach (bool priced in new[] {true,false})
         {
             using var book = new XLWorkbook();
@@ -572,13 +573,19 @@ static class UploadParity
             {
                 var sheet=book.Worksheets.Add(names[s]);
                 for (int j=0;j<titles.Length;j++) sheet.Cell(1,j+1).Value=titles[j];
+                if (dual)
+                {
+                    sheet.Cell(1,4).Value="原數量";
+                    sheet.Cell(1,8).Value="決標數量";
+                }
                 for (int j=0;j<items.Length;j++)
                 {
                     int r=j+2, qty=quantities[j]*(s+1);
                     sheet.Cell(r,1).Value=j+1;
                     sheet.Cell(r,2).Value=items[j];
                     sheet.Cell(r,3).Value=units[j];
-                    sheet.Cell(r,4).Value=qty;
+                    sheet.Cell(r,4).Value=dual ? qty+100 : qty;
+                    if(dual) sheet.Cell(r,8).Value=qty;
                     if (priced)
                     {
                         sheet.Cell(r,5).Value=10;
@@ -595,7 +602,7 @@ static class UploadParity
             {
                 var columns=manual ? selected.Select(n=>new TenderColumnSelection {
                     SheetName=n, HeaderRow=1, CodeColumn=1, NameColumn=2, UnitColumn=3,
-                    QuantityColumn=4, PriceColumn=5, AmountColumn=6, NoteColumn=7 }).ToArray() : null;
+                    QuantityColumn=dual ? 8 : 4, PriceColumn=5, AmountColumn=6, NoteColumn=7 }).ToArray() : null;
                 const string file="D199.xlsx";
                 var request=System.Text.Json.JsonSerializer.Deserialize(System.Text.Json.JsonSerializer.Serialize(new {
                     ExcelBytes=data, FileName=file, IncludedSheetNames=selected, ColumnSelections=columns
@@ -604,7 +611,9 @@ static class UploadParity
                 if (tuple[0] is not true) throw new Exception("analysis failed");
                 var a=(List<崴正.Models.TenderImportRowDto>)tuple[1]!;
                 var b=(List<崴正.Models.TenderImportRowDto>)final.Invoke(null,new[]{request})!;
-                Console.WriteLine($"D199 priced={priced} manual={manual} sheets={selected.Length} analysis={a.Count} final={b.Count}");
+                var validation=typeof(AnalysisCaseService).GetMethod("ValidateUploadStructure",flags)!.Invoke(null,new object[]{a});
+                var first=a.Single(x=>x.SheetName==selected[0] && x.RowNumber==2);
+                Console.WriteLine($"D199 dual={dual} first={first.Qty} analysisStructureOK={validation==null} priced={priced} manual={manual} sheets={selected.Length} analysis={a.Count} final={b.Count}");
                 foreach (var rows in new[]{a,b})
                 {
                     if(rows.Count!=selected.Length*4) throw new Exception("count mismatch");
@@ -613,6 +622,8 @@ static class UploadParity
                     {
                         var x=rows.Single(r=>r.SheetName==n && r.RowNumber==i+2);
                         var q=quantities[i]*(Array.IndexOf(names,n)+1);
+                        // Observe current leftmost behavior separately from the scenario's final quantity.
+                        if(dual && !manual) q+=100;
                         if(x.ItemName!=items[i] || x.Unit!=units[i] || x.Qty!=q || x.ExplicitNote!=notes[i]
                            || (priced ? x.UnitPrice!=10 || x.Amount!=10*q : x.UnitPrice!=null || x.Amount!=null))
                             throw new Exception($"unexpected {n} {i+2} {x.ItemName} {x.Unit} {x.Qty} {x.ExplicitNote} {x.UnitPrice} {x.Amount}");
