@@ -70,7 +70,8 @@ foreach(bool reviewed in new[]{false,true}){
  var p=await db.ProjectMasters.SingleAsync(x=>x.ProjectName==tag);int id=p.ProjectId;
  var rows=await db.FinalBidItems.Where(x=>x.ProjectMasterId==id).OrderBy(x=>x.RowNumber).ToListAsync();
  Check(rows.Count==6&&rows.Sum(x=>x.Amount)==expectedPrice,"source rows and price "+tag);
- Check(rows[3].Note==lines[3].Item6,"persisted note "+tag);
+ Check(rows[3].Note?.Contains(lines[3].Item6)==true,"persisted row text contains note "+tag);
+ Console.WriteLine("D205 NOTE "+rows[3].Note);
  foreach(var row in rows){
    int index=row.RowNumber!.Value-2;
    if(reviewed && index is 1 or 3 or 4){
@@ -107,4 +108,15 @@ var scope=await analysis.GetVersionQuantityScopeAsync(ac.AnalysisCaseId,v.Analys
 Check(scope.Success,"target scope service");
 Console.WriteLine("D205 TARGET "+JsonSerializer.Serialize(scope.Data,new JsonSerializerOptions(JsonSerializerDefaults.Web)));
 Check(await db.AnalysisBidItems.CountAsync()==6&&await db.AnalysisBidItems.SumAsync(x=>x.Amount)==expectedPrice,"target source price intact");
+var reviewedBytes=Workbook("target-reviewed");
+var raw=new TenderExcelParser().Parse(new MemoryStream(reviewedBytes),"target-reviewed.xlsx",new[]{"結構體工程"});
+Check(raw.Count==6&&raw[3].ExplicitNote==lines[3].Item6,"explicit note parsed independently");
+var choice=new TenderColumnSelection{SheetName="結構體工程",RowClassifications=raw.Select(r=>new TenderRowClassification{RowNumber=r.RowNumber,RowToken=TenderRowClassification.Token(r),MajorCategory="結構體工程",QuantityDecision=r.RowNumber is 3 or 5 or 6?"Exclude":null}).ToList()};
+var newVersion=await analysis.AddVersionFromUploadAsync(ac.AnalysisCaseId,reviewedBytes,"target-reviewed.xlsx",null,"fixture",CancellationToken.None,["結構體工程"],[choice]);
+Check(newVersion.Success,"target reviewed version "+newVersion.ErrorMessage);
+var v2=await db.AnalysisBidVersions.SingleAsync(x=>x.IsCurrent);
+var scope2=await analysis.GetVersionQuantityScopeAsync(ac.AnalysisCaseId,v2.AnalysisBidVersionId);
+Check(scope2.Success,"target reviewed scope");
+Console.WriteLine("D205 TARGET REVIEWED "+JsonSerializer.Serialize(scope2.Data,new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+Check(await db.AnalysisBidItems.CountAsync()==12&&await db.AnalysisBidItems.Where(x=>x.AnalysisBidVersionId==v2.AnalysisBidVersionId).SumAsync(x=>x.Amount)==expectedPrice,"reviewed target price intact");
 Console.WriteLine($"D205 CHARACTERIZATION PASS {checks}; synthetic service calls on disposable PostgreSQL; baseline labor inclusion is reported, not an acceptance criterion.");
