@@ -21,6 +21,13 @@ namespace 崴正.Services
             _auditLogService = auditLogService;
         }
 
+        private static List<TenderImportRowDto> ParseFinalUpload(FinalBidImportRequest request)
+        {
+            using var stream = new MemoryStream(request.ExcelBytes);
+            return new TenderExcelParser().Parse(stream, request.FileName,
+                request.IncludedSheetNames, columnSelections: request.ColumnSelections);
+        }
+
         public ServiceResult Import(
             FinalBidImportRequest request,
             string actionUser)
@@ -198,16 +205,10 @@ namespace 崴正.Services
 
 
 
-            var parser =
-                new TenderExcelParser();
-
             List<TenderImportRowDto> rows;
             try
             {
-                rows = parser.Parse(
-                    new MemoryStream(request.ExcelBytes),
-                    request.FileName,
-                    request.IncludedSheetNames, columnSelections: request.ColumnSelections);
+                rows = ParseFinalUpload(request);
             }
             catch (Exception ex) when (ex is InvalidDataException ||
                                       ex is ArgumentException ||
