@@ -1585,7 +1585,7 @@ namespace 崴正.Services
 
             var publishBlockingIssues =
                 new List<string>();
-            int pendingBundleCount=structuralItems.Count(x=>!x.IsIgnored&&TargetQuantityReview.HistoryPending(x));
+            int pendingBundleCount=reviewEntities.Count(x=>TwoAScopePolicy.IsQuantityEstimableMajorCategory(TwoAScopePolicy.ResolveEffectiveMajorCategory(x.MajorCategoryOverride,x.Category1,x.Category2,x.Category3))&&TargetQuantityReview.HistoryPending(x));
             if(pendingBundleCount>0) publishBlockingIssues.Add($"連工帶料實際材料用量待核定 {pendingBundleCount} 筆");
 
             if (unclassifiedItemCount > 0)
