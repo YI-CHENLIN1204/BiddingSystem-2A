@@ -1,6 +1,12 @@
 using ClosedXML.Excel;
 using 崴正.Services;
 
+if (args is ["--d200"])
+{
+    Environment.ExitCode=ScopeAuditD200.Run();
+    return;
+}
+
 if (args is ["--d199"])
 {
     Environment.ExitCode=UploadParity.Run();
@@ -648,6 +654,90 @@ static class UploadParity
                     throw new Exception("DTO mismatch");
             }
         }
+        return 0;
+    }
+}
+
+static class ScopeAuditD200
+{
+    // Independent synthetic adjudication. Combined rows in this fixture are
+    // the sole physical supply quantities for separate components.
+    public static int Run()
+    {
+        const System.Reflection.BindingFlags priv = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+        using var wb=new XLWorkbook();
+        var ws=wb.Worksheets.Add("明細");
+        string[] headers={"項次","工項名稱","規格","單位","數量","單價","複價","備註"};
+        for(int j=0;j<headers.Length;j++) ws.Cell(1,j+1).Value=headers[j];
+        (string Name,string Spec,string Unit,decimal Qty,string Note,string Family,string Major,bool Truth)[] cases={
+            (Name:"鋼筋材料",Spec:"SD420",Unit:"KG",Qty:1200m,Note:"一般",Family:"鋼筋",Major:"結構體工程",Truth:true),
+            ("鋼筋加工工資","SD420","KG",1200m,"純工","鋼筋","結構體工程",false),
+            ("鋼筋材料","SD420W","KG",800m,"一般","鋼筋","結構體工程",true),
+            ("預拌混凝土","3500 psi","M3",32m,"一般","混凝土","結構體工程",true),
+            ("混凝土澆置人工","3500 psi","M3",32m,"純工","混凝土","結構體工程",false),
+            ("鋼筋加工連工帶料","SD420W","KG",500m,"本構件唯一供料列","鋼筋","結構體工程",true),
+            ("預拌混凝土連工帶料","3500 psi","M3",10m,"本構件唯一供料列","混凝土","結構體工程",true),
+            ("鋼筋材料","SD420","KG",300m,"本列僅工資，材料另列","鋼筋","結構體工程",false),
+            ("鋼筋材料","SD420","KG",700m,"基礎用","鋼筋","土方及基礎工程",false),
+            ("預拌混凝土","3500 psi","M3",5m,"本列僅工資，材料另列","混凝土","結構體工程",false)
+        };
+        for(int n=0;n<cases.Length;n++)
+        {
+            var z=cases[n]; int r=n+2;
+            ws.Cell(r,1).Value=n+1; ws.Cell(r,2).Value=z.Name; ws.Cell(r,3).Value=z.Spec;
+            ws.Cell(r,4).Value=z.Unit; ws.Cell(r,5).Value=z.Qty;
+            ws.Cell(r,6).Value=10; ws.Cell(r,7).Value=z.Qty*10; ws.Cell(r,8).Value=z.Note;
+        }
+        using var stream=new MemoryStream(); wb.SaveAs(stream); var data=stream.ToArray();
+        List<崴正.Models.TenderImportRowDto> Read(TenderColumnSelection[]? choices=null) =>
+            new TenderExcelParser().Parse(new MemoryStream(data),"D200.xlsx",new[]{"明細"},columnSelections:choices);
+        var raw=Read();
+        if(raw.Count!=cases.Length) throw new Exception("raw row count");
+        var validate=typeof(AnalysisCaseService).GetMethod("ValidateUploadStructure",priv)!;
+        if(validate.Invoke(null,new object[]{raw})==null) throw new Exception("expected unconfirmed major validation");
+        var choice=new TenderColumnSelection{SheetName="明細",RowClassifications=raw.Select(r=>new TenderRowClassification{
+            RowNumber=r.RowNumber,RowToken=TenderRowClassification.Token(r),MajorCategory=cases[r.RowNumber-2].Major}).ToList()};
+        var confirmed=Read(new[]{choice});
+        if(validate.Invoke(null,new object[]{confirmed})!=null) throw new Exception("confirmed category validation");
+        var report=TenderImportInspectionService.Build(confirmed);
+        var create=typeof(AnalysisCaseService).GetMethod("CreateUploadVersionEntity",priv)!;
+        var version=(崴正.Models.AnalysisBidVersion)create.Invoke(null,new object?[]{1,1,data,"D200.xlsx",null,confirmed})!;
+        var stored=version.Items.ToList();
+        var toSource=typeof(AnalysisCaseService).GetMethod("ToPreprocessSourceItems",priv)!;
+        var source=(System.Collections.IList)toSource.Invoke(null,new object[]{stored})!;
+        var build=typeof(TwoAPreprocessService).GetMethod("BuildItem",priv)!;
+        // No context is passed: test only the Manual history gate, never publish.
+        var historyService=new FinalBidService(null!,null!,null!);
+        var historyGate=typeof(FinalBidService).GetMethod("IsHistoryCandidate",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance)!;
+        int targetWrong=0,historyWrong=0,blockedBundle=0;
+        var sums=new Dictionary<string,decimal[]>();
+        for(int n=0;n<cases.Length;n++)
+        {
+            var z=cases[n]; var row=confirmed[n]; var snapshot=stored[n]; var inspected=report.Rows[n];
+            if(row.ItemName!=z.Name || row.Spec!=z.Spec || row.Qty!=z.Qty || row.ExplicitNote!=z.Note ||
+                snapshot.Quantity!=z.Qty || snapshot.Amount!=z.Qty*10 || snapshot.MajorCategory!=z.Major)
+                throw new Exception("independent source check "+n);
+            var item=build.Invoke(null,new[]{source[n],null})!;
+            string status=(string)item.GetType().GetProperty("Status")!.GetValue(item)!;
+            bool target=status=="Included";
+            var bid=new 崴正.Models.FinalBidItem{ItemName=row.ItemName,Spec=row.Spec,Qty=row.Qty,Unit=row.Unit,
+                Note=row.Note,MajorCategoryOverride=row.ConfirmedMajorCategory,MaterialId=1,
+                Material=new 崴正.Models.MaterialMaster{MaterialId=1,MaterialName=z.Family},MappingStatus="Manual"};
+            bool history=(bool)historyGate.Invoke(historyService,new object[]{bid})!;
+            bool permitted=TargetQuantityReview.IsAllowed(row,z.Family=="鋼筋"?"Rebar":"Concrete");
+            if(z.Name.Contains("連工帶料") && !permitted) blockedBundle++;
+            if(target!=z.Truth)targetWrong++;
+            if(history!=z.Truth)historyWrong++;
+            if(!sums.TryGetValue(z.Family,out var sum))sums[z.Family]=sum=new decimal[3];
+            if(z.Truth)sum[0]+=z.Qty;
+            if(target)sum[1]+=z.Qty;
+            if(history)sum[2]+=z.Qty;
+            Console.WriteLine($"D200 row={n+2} {z.Name} {z.Note} expected={z.Truth} candidate={inspected.CandidateType} target={status} reviewInclude={permitted} historyManualGate={history}");
+        }
+        foreach(var (family,sum) in sums) Console.WriteLine($"D200 totals {family} approved={sum[0]} target={sum[1]} manualHistory={sum[2]}");
+        Console.WriteLine($"D200 targetWrong={targetWrong} historyWrong={historyWrong} blockedBundle={blockedBundle}");
+        if(targetWrong!=4 || historyWrong!=6 || blockedBundle!=2)
+            throw new Exception("unexpected baseline; review evidence");
         return 0;
     }
 }
