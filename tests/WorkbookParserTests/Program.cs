@@ -1,6 +1,12 @@
 using ClosedXML.Excel;
 using 崴正.Services;
 
+if (args is ["--d199"])
+{
+    Environment.ExitCode=UploadParity.Run();
+    return;
+}
+
 if (args is ["--d196"])
 {
     using var book = new XLWorkbook();
@@ -544,3 +550,78 @@ BulkMaterialTests.Run();
 if (args.Length == 2 && args[0] == "--bulk-snapshot") BulkMaterialTests.ReplaySnapshot(args[1]);
 if (args.Length == 3 && args[0] == "--factory-workbook") FactoryWorkbookTests.Run(args[1], args[2]);
 Console.WriteLine("WorkbookParserTests: all checks passed.");
+
+
+static class UploadParity
+{
+    public static int Run()
+    {
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+        var analysis = typeof(AnalysisCaseService).GetMethod("ParseUpload", flags)!;
+        var final = typeof(FinalBidImportService).GetMethod("ParseFinalUpload", flags)!;
+        foreach (bool priced in new[] {true,false})
+        {
+            using var book = new XLWorkbook();
+            string[] names = {"甲區明細","乙區明細"};
+            string[] titles = {"項次","工項名稱","單位","數量","單價","複價","備註"};
+            string[] items = {"鋼筋材料SD420","鋼筋加工工資","鋼筋材料SD420W","預拌混凝土","小計"};
+            string[] units = {"KG","KG","KG","M3","式"};
+            string[] notes = {"詳總表","純工","連工帶料","總計含稅","一般"};
+            int[] quantities = {1200,1200,800,32,9999};
+            for (int s=0;s<2;s++)
+            {
+                var sheet=book.Worksheets.Add(names[s]);
+                for (int j=0;j<titles.Length;j++) sheet.Cell(1,j+1).Value=titles[j];
+                for (int j=0;j<items.Length;j++)
+                {
+                    int r=j+2, qty=quantities[j]*(s+1);
+                    sheet.Cell(r,1).Value=j+1;
+                    sheet.Cell(r,2).Value=items[j];
+                    sheet.Cell(r,3).Value=units[j];
+                    sheet.Cell(r,4).Value=qty;
+                    if (priced)
+                    {
+                        sheet.Cell(r,5).Value=10;
+                        sheet.Cell(r,6).Value=10*qty;
+                    }
+                    sheet.Cell(r,7).Value=notes[j];
+                }
+            }
+            using var bytes=new MemoryStream();
+            book.SaveAs(bytes);
+            var data=bytes.ToArray();
+            foreach (bool manual in new[]{false,true})
+            foreach (var selected in new[]{names,names[1..]})
+            {
+                var columns=manual ? selected.Select(n=>new TenderColumnSelection {
+                    SheetName=n, HeaderRow=1, CodeColumn=1, NameColumn=2, UnitColumn=3,
+                    QuantityColumn=4, PriceColumn=5, AmountColumn=6, NoteColumn=7 }).ToArray() : null;
+                const string file="D199.xlsx";
+                var request=System.Text.Json.JsonSerializer.Deserialize(System.Text.Json.JsonSerializer.Serialize(new {
+                    ExcelBytes=data, FileName=file, IncludedSheetNames=selected, ColumnSelections=columns
+                }),final.GetParameters()[0].ParameterType);
+                var tuple=(System.Runtime.CompilerServices.ITuple)analysis.Invoke(null,new object?[]{data,file,selected,columns})!;
+                if (tuple[0] is not true) throw new Exception("analysis failed");
+                var a=(List<崴正.Models.TenderImportRowDto>)tuple[1]!;
+                var b=(List<崴正.Models.TenderImportRowDto>)final.Invoke(null,new[]{request})!;
+                Console.WriteLine($"D199 priced={priced} manual={manual} sheets={selected.Length} analysis={a.Count} final={b.Count}");
+                foreach (var rows in new[]{a,b})
+                {
+                    if(rows.Count!=selected.Length*4) throw new Exception("count mismatch");
+                    foreach(var n in selected)
+                    for(int i=0;i<4;i++)
+                    {
+                        var x=rows.Single(r=>r.SheetName==n && r.RowNumber==i+2);
+                        var q=quantities[i]*(Array.IndexOf(names,n)+1);
+                        if(x.ItemName!=items[i] || x.Unit!=units[i] || x.Qty!=q || x.ExplicitNote!=notes[i]
+                           || (priced ? x.UnitPrice!=10 || x.Amount!=10*q : x.UnitPrice!=null || x.Amount!=null))
+                            throw new Exception($"unexpected {n} {i+2} {x.ItemName} {x.Unit} {x.Qty} {x.ExplicitNote} {x.UnitPrice} {x.Amount}");
+                    }
+                }
+                if (System.Text.Json.JsonSerializer.Serialize(a)!=System.Text.Json.JsonSerializer.Serialize(b))
+                    throw new Exception("DTO mismatch");
+            }
+        }
+        return 0;
+    }
+}
