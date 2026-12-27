@@ -42,6 +42,7 @@ interface InspectionRow {
   confirmedQuantityDecision?: string | null
   requiresDetailReview?: boolean
   confirmedDetailDecision?: string | null
+  explicitNote?: string
 }
 interface QuantitySummary {
   candidateType: CandidateType
@@ -309,6 +310,10 @@ function typeName(type: CandidateType) {
       <TenderImportError :message="inspectionError" />
       <div v-if="inspection" class="mt-2 bg-white rounded border p-3 workbook-inspection">
         <h6 class="fw-bold mb-2">候選量價明細與數量預檢</h6>
+        <div v-if="inspection.rows.some(r=>r.requiresDetailReview)" class="alert alert-warning py-2 small">
+          明細／摘要仍待確認 {{ inspection.rows.filter(r=>r.requiresDetailReview && !confirmed[rowKey(r)]?.detailDecision).length }} 筆。
+          請核對原始標單，逐列確認是否為獨立工程明細；未確認時不能匯入。選擇後可重新檢查以更新候選合計。
+        </div>
         <p class="small text-warning-emphasis mb-3">{{ inspection.notice }}</p>
         <div class="row g-2 mb-3">
           <div v-for="summary in inspection.quantitySummaries" :key="summary.candidateType" class="col-md-6">
@@ -356,7 +361,7 @@ function typeName(type: CandidateType) {
             <tbody>
               <tr v-for="row in shownRows" :key="row.sheetName + ':' + row.rowNumber">
                 <td class="text-nowrap">{{ row.sheetName }} 第 {{ row.rowNumber }} 列</td>
-                <td style="min-width: 320px; max-width: 480px; white-space: normal; overflow-wrap: anywhere;">{{ row.itemName }}<div v-if="row.spec" class="text-muted">{{ row.spec }}</div></td>
+                <td style="min-width: 320px; max-width: 480px; white-space: normal; overflow-wrap: anywhere;">{{ row.itemName }}<div v-if="row.spec" class="text-muted">{{ row.spec }}</div><div v-if="row.explicitNote" class="small text-muted">備註 {{ row.explicitNote }}</div></td>
                 <td class="text-nowrap">{{ confirmed[rowKey(row)]?.majorCategory ?? row.effectiveMajorCategory ?? '未辨識' }}</td>
                 <td style="min-width: 220px">
                   <div>{{ row.standardWorkName ?? '尚無標準工項建議' }}</div>
