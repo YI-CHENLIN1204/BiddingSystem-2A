@@ -3,6 +3,7 @@ export interface TenderRowClassification {
   rowToken: string
   majorCategory: string
   quantityDecision?: string
+  detailDecision?: string
 }
 export interface TenderColumnSelection {
   sheetName: string
