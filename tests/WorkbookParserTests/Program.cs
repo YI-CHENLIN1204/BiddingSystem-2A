@@ -885,6 +885,16 @@ static class D203Review
             var request=System.Text.Json.JsonSerializer.Deserialize(System.Text.Json.JsonSerializer.Serialize(new{
                 ExcelBytes=bytes,FileName=filename,IncludedSheetNames=new[]{"明細"},ColumnSelections=new[]{settings}
             }),importer.GetParameters()[0].ParameterType);
+            var reviewedChoices=settings.RowClassifications;
+            settings.RowClassifications=null;
+            var blankRequest=System.Text.Json.JsonSerializer.Deserialize(System.Text.Json.JsonSerializer.Serialize(new{
+                ExcelBytes=bytes,FileName=filename,IncludedSheetNames=new[]{"明細"},ColumnSelections=new[]{settings}
+            }),importer.GetParameters()[0].ParameterType);
+            var blocked=(System.Runtime.CompilerServices.ITuple)analysis.Invoke(null,new object?[]{bytes,filename,new[]{"明細"},new[]{settings}})!;
+            if(blocked[0] is not false)throw new Exception("analysis accepted unresolved");
+            try { importer.Invoke(null,new[]{blankRequest}); throw new Exception("final accepted unresolved"); }
+            catch(System.Reflection.TargetInvocationException e) when(e.InnerException is InvalidDataException err && err.Message.Contains("可能是工程明細或摘要")){}
+            settings.RowClassifications=reviewedChoices;
             var a=(System.Runtime.CompilerServices.ITuple)analysis.Invoke(null,new object?[]{bytes,filename,new[]{"明細"},new[]{settings}})!;
             if(a[0] is not true)throw new Exception("analysis parse failed");
             var ar=(List<崴正.Models.TenderImportRowDto>)a[1]!;
