@@ -559,7 +559,7 @@ namespace 崴正.Services
 
             var preprocess = _twoAPreprocessService.Build(
                 analysisCaseId, ToPreprocessSourceItems(orderedItems),
-                orderedItems.Select(x=>TargetQuantityReview.Read(x.SourceEvidenceJson)).ToArray());
+                orderedItems.Select(x=>TargetQuantityReview.Effective(x.ItemName,x.Spec,x.Unit,x.Quantity,x.SourceEvidenceJson)).ToArray());
 
             var scopeRows = orderedItems.Select((sourceItem, index) =>
             {
@@ -647,7 +647,7 @@ namespace 崴正.Services
             var preprocess =
                 _twoAPreprocessService.Build(
                     analysisCaseId,
-                    sourceItems, orderedItems.Select(x=>TargetQuantityReview.Read(x.SourceEvidenceJson)).ToArray());
+                    sourceItems, orderedItems.Select(x=>TargetQuantityReview.Effective(x.ItemName,x.Spec,x.Unit,x.Quantity,x.SourceEvidenceJson)).ToArray());
 
             var target =
                 ToSimilarityTarget(version.AnalysisCase);
@@ -1055,7 +1055,7 @@ namespace 崴正.Services
                         Quantity = row.Qty,
                         UnitPrice = row.UnitPrice,
                         Amount = row.Amount,
-                        SourceEvidenceJson = TargetQuantityReview.Save(row.SourceEvidenceJson,row.ConfirmedQuantityDecision),
+                        SourceEvidenceJson = TargetQuantityReview.Save(TargetQuantityReview.WithNote(row.SourceEvidenceJson,row.ExplicitNote),row.ConfirmedQuantityDecision),
                         Note = NormalizeOptional(row.Note)
                     });
             }
