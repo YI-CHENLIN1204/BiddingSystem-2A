@@ -881,3 +881,12 @@
 - 崴正/Services/AnalysisCaseService.cs 新標單 scope 提供 unresolvedBundleCount，數量 Run 對結構體中尚未核定的連工帶料返回 validation 且不寫 Run，價格 Run 獨立原邏輯；frontend/src/views/AnalysisCaseDetailView.vue 顯示原因及停用數量按鈕、提示新增版本重新核定。只阻擋已識別的未核定合列，不是阻擋所有不明工項或非結構 Pending，不修改模型估算方法。
 - D206六列基準、三歷史案及三目標版本回歸，增加實際 GetMappingItems 回傳檢查：待核定合列出現、備註純工不顯示量候選、人工核定後量候選及狀態正確。V1 未核定拒絕數量 Run、DB零 Run，實際價格 Run 成功；V2 核定 2200kg/100m3、解除閘門並成功執行且寫入恰一筆 Quantity Run；V3 人工排除 200kg 後 2000kg/100m3，三版各保留386000元。保留D206歷史重開/重發/無重複等測試。不宣稱模型準確率。
 - 仍待 D208：實際 HTTP/瀏覽器回歸、核定理由及同批重複列連結證據（目前僅人工確認及排除，未自動判重）、舊快照及編輯撤核定驗證、全量 parser 回歸（D200 舊合列不可確認假設須更新）；一般工料未知的待審及非合列排除可逆性亦未擴充。前端編譯與服務層成功不等於瀏覽器驗收。未驗真實標單或組員87%，不部署、不合併。
+
+
+## D208 — 明示純工備註修復、編輯撤核定與解析回歸（2026-12-28）
+
+- 隔離分支 `test/d208-parser-regression-20261228` 由 D207 `8d21d23be98fb76d9980e34b0a3d794d9b1c6531` 建立。首輪 `43bbe4136fbd41b9e1d430802fc7eb04b6f0c0f1` CI 52152139797：parser job161265295955 D204/D203/D202 PASS 但 D200 row9 FAIL（target=True, history=True；預期 false），PG job161265296281 PASS 100 assertions，frontend job161265296529 PASS。確認是實際規則缺口，不是只改舊測試期望。
+- 崴正/Services/TenderChargeEvidence.cs：僅完整、明示「本列僅工資，材料另列」類句型允許移除分析用的另列片語，不修改原始備註；沿用工料衝突、契約變更、疑義及否定判斷；一般材料另列不自動判純工。修正前 D204 D201/8,9 unknown/unhandled_negation_review；修正後 labor/labor_charge_evidence/exclude_candidate。保留原 D204 fixture，版本化 tests/D208Regression/parity-d208.tsv 明列兩處標籤更新、其餘122列不變；非獨立盲測。tests/WorkbookParserTests/Program.cs D200 改測實際 Effective decision、逐列核定前後、純工、非結構、錯類別、stale token、原量價及 legacy 無 ExplicitNote 的舊行為；6個窄規則反例/正例。
+- 最終 commit `ec4a64a06dec7aefe7b757b918ee0f1105774f4d`，CI 52152324213：parser job161265882907 SUCCESS（124列版本化語意、D203/D202/D200/D199/D196及預設解析套件），PG16/.NET10 job161265883238 SUCCESS 100 assertions，frontend job161265883297 SUCCESS。既有 nullable 警告。D200 合成10列：未核定前鋼筋2000/2500kg、混凝土32/42m3，差異僅2筆等待人工核定合列；核定後逐列與真值一致，原量價不變。不是實際工程標單精度。
+- tests/D208Regression/{Program.cs,D208Regression.csproj}、.github/workflows/d208.yml：保留 D207 服務/DB 回歸，新增已核定200kg合列不得直接編輯；重開後改250kg清除正向核定、保留 ExplicitNote、未核定發布拒絕及零有效交易；重新確認後2250kg（僅增50），復原後排除測試仍維持2000kg，未新增正式資料或修改估算模型。
+- Legacy 用合成 FinalBidItem 不帶 ExplicitNote 作相容性測試，確認舊快照仍沿用既有判斷，包括兩筆僅工備註舊歷史 gate 仍可能算入；不能視為已修復歷史資料。下一步 D209：先以隔離資料重播／核定舊快照及記錄回溯策略，避免未經人工核准回填或改正式DB；接續實際HTTP/瀏覽器、核定理由與重複列關聯證據、一般未知工料閘門與真正獨立標單驗證。未驗實際歷史資料、真實解析準確率或組員87%，無正式合併/部署/Migration。
