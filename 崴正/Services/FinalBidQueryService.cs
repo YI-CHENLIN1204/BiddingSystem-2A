@@ -425,7 +425,14 @@ namespace 崴正.Services
                         ? Dictionary().Decide(x.itemName, x.spec, x.unit, x.qty, _unitConversionService.CanConvert)
                         : null;
                     bool composite = TwoAScopePolicy.IsExplicitSupplyAndInstall(x.itemName, x.spec);
-                    bool excludesMaterialQuantity = TwoAScopePolicy.ExcludesMaterialQuantity(x.itemName, x.spec);
+                    var source = new FinalBidItem {
+                        ItemName=x.itemName, Spec=x.spec, Unit=x.unit, Qty=x.qty, SourceEvidenceJson=x.sourceEvidence,
+                        MajorCategoryOverride=x.majorCategoryOverride, Category1=x.category1, Category2=x.category2, Category3=x.category3
+                    };
+                    bool excludesMaterialQuantity = TargetQuantityReview.HistoryExcluded(source);
+                    bool bundleQuantityReview = x.isDraft && !x.isIgnored && TargetQuantityReview.HistoryBundle(source) &&
+                        TwoAScopePolicy.IsQuantityEstimableMajorCategory(TwoAScopePolicy.ResolveEffectiveMajorCategory(x.majorCategoryOverride,x.category1,x.category2,x.category3));
+                    bool quantityReviewPending = !x.isIgnored && TargetQuantityReview.HistoryPending(source);
                     bool identityOnly = x.mappingStatus == "Auto" &&
                         (SafeMaterialDictionary.IsIdentityOnly(x.matchedKeyword) ||
                          SafeMaterialDictionary.IsIdentityOnly(decision?.Match?.Keyword));
@@ -469,6 +476,10 @@ namespace 崴正.Services
                         BidLineAmountPolicy.Resolve(x.amount, x.qty, x.unitPrice).HasValue,
 
                     explicitSupplyAndInstall = composite,
+                    bundleQuantityReview,
+                    quantityReviewPending,
+                    confirmedQuantityDecision = TargetQuantityReview.Read(x.sourceEvidence),
+                    explicitNote = TargetQuantityReview.Note(x.sourceEvidence),
                     billingScopeAdvice = BillingScopeReview.Describe(x.itemName, x.spec),
 
                     contributesQuantityHistory =
