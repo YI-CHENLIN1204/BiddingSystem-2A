@@ -780,3 +780,10 @@
 - 由 5d7e61d 建 fix/d196-parser-notes-20261226，崴正/Services/TenderExcelParser.cs 08bc56e65fb81852d1172079279958936b255c6e。先前整列搜尋總計等詞，可能把備註提及總表的明細略過。改為一般及式單位摘要判斷排除已指定備註欄，保留原始值及備註。未改多數量欄選擇、工料規則或 DB。
 - tests/WorkbookParserTests/Program.cs、.github/workflows/d196.yml。首兩次 CI 因新測試 headers 同名 CS0136 失敗，9da8006da8d57b69e349722a5c162a617f270cd3 修正。Action 51946993032 job 160610080136 success。dotnet run --project tests/WorkbookParserTests -- --d196 自動和手動均保留 2–8 列及量價與原備註、排除第 9 列小計。再以 --no-build 執行預設測試通過，日誌 131 筆 PASS。修前只做 Python 篩選代理，無修前 C# 成績。
 - D074 的 353 列與原表文字交叉檢查有兩列含總計，未定位在已辨識備註欄，不計入本次修復。尚未合併、部署或驗證 API。後續驗證摘要落在其他欄、未標題備註、雙數量欄與兩入口一致性，按漏列、誤收及欄值分開評估。
+
+## D197 解析誤差對下游的因果對照（2026-12-27）
+
+- tests/D197ParserImpact/impact.py 727b3950196a21ca9de9dcea9a69d84741b91b98。查 9da8006 的 FinalBidService、DetectionCategoryRangeService、TwoAQuantityAnalysisService、MajorCategoryPriceRangeService。歷史交易影響材料量分位；在目標條件、類別及參考不變時，新案觀測量用於區間比較。價格另依決標明細金額。組員 87% 模型、分母及資料來源未核實，未改估算方法。
+- 沿 D191 的 D067 固定分割，重跑 prepare.py 三檔 SHA 與分組一致。python tests/D197ParserImpact/impact.py split.json raw/boq.csv 兩輪 cmp PASS。24 合成參考、24 留出，每用途 12 筆參考。僅在解析後模擬所有受影響案各漏一列 beam_x 材料，固定同用途面積密度中位數與線性 P15/P85；未執行 Excel 或正式 C#，未測真實發生率。
+- 各情境按鋼筋／混凝土，單位 %。完整 MAPE 13.2027／12.1705。只漏新案：預測全不變，若誤用上傳量評分為 13.5361／12.0804，低中高分類改變 12／13 案。只漏歷史：預測各改變 24 案，對固定真值 MAPE 16.3861／16.7344，分類改變 6／8 案。兩邊漏：固定真值 MAPE 同只漏歷史，若用漏列量評分則 13.2005／11.8495，分類皆 0 改變。分類變動非誤報率。
+- 驗證必須固定獨立核定實際量，避免共用解析器錯誤兩邊抵消。下步比對組員固定模型的資料接口、分割和指標，再以核定輸入及解析輸入配對，未提供模型前不外推數字。
