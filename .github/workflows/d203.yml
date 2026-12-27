@@ -1,0 +1,38 @@
+name: D203 summary review
+on:
+  push:
+    branches: [fix/d203-summary-review-20261227]
+permissions:
+  contents: read
+jobs:
+  parser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/WorkbookParserTests -- --d203
+      - run: dotnet run --project tests/WorkbookParserTests --no-build -- --d202 tests/D202ChargeChallenge/panel.tsv
+      - run: dotnet run --project tests/WorkbookParserTests --no-build -- --d200
+      - run: dotnet run --project tests/WorkbookParserTests --no-build -- --d199
+      - run: dotnet run --project tests/WorkbookParserTests --no-build -- --d196
+      - run: dotnet run --project tests/WorkbookParserTests --no-build
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run build
