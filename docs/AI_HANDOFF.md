@@ -1,3 +1,9 @@
+## 2026-12-27 — D201 工料性質證據研究
+
+- tests/D201ChargeEvidence/{charge,panel,run,dev_checks}.py，最終 792874d7f57ebba13c84b0ee6f0fcecf9cff2c64，詳 docs/2A_EXPERIMENT_TRACKER.md d1aeeae53dfbfb9bbbfedac6f9b8999dc58e72bd。Python/sklearn 兩輪一致及12邊界、py_compile PASS；18參考/12驗證/32合成挑戰，非真實精度。
+- 規則不讀備註 11正3錯，讀備註17正0錯/15不判；TF-IDF強制Top1 15/32正，驗證選門檻全待審，未有混合提示增益，淘汰小參考池自動/強制Top1方案。明確純工排除候選、含料/合列/重複/否定或矛盾待核定。無自動入量、產品碼/DB/部署修改。
+- 下一步新案獨立盲標或合成挑戰及 D198 對帳；隔離 DB 驗證兩入口人工核定與發布，維持 D168/D169 安全限制。未驗組員87%。
+
 ## 2026-12-27 — D200 工程大項與工料資格
 
 - test/d200-scope-20261227，tests/WorkbookParserTests/Program.cs、.github/workflows/d200.yml 最終 3107cceaac56969258a41dd3c9d2172f4bf4b688，52083009997 D200/D199/D196/131 回歸 PASS。詳 docs/2A_EXPERIMENT_TRACKER.md 7aa5ec8bdb1f93b0aee9a29db7325383b7f80fa0。無產品碼新增修改、合併部署或 DB 異動。
