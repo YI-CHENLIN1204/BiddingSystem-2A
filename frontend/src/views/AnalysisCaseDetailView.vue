@@ -98,6 +98,7 @@ interface QuantityScope {
   excludedItemCount: number
   pendingItemCount: number
   excludedQuantityCandidateCount: number
+  unresolvedBundleCount?: number
   items: QuantityScopeItem[]
   note: string
 }
@@ -742,7 +743,7 @@ onMounted(loadCase)
           </div>
 
           <div class="action-controls">
-            <button class="btn btn-primary" type="button" :disabled="analyzing" @click="runQuantity">數量估算</button>
+            <button class="btn btn-primary" type="button" :disabled="analyzing || (quantityScope?.unresolvedBundleCount ?? 0) > 0" @click="runQuantity">數量估算</button>
             <button class="btn btn-outline-primary" type="button" :disabled="analyzing" @click="runPrice">價格異常</button>
             <span v-if="analyzing" role="status">分析中…</span>
           </div>
@@ -1004,6 +1005,7 @@ onMounted(loadCase)
             <div>數量偵錯排除 <strong>{{ quantityScope.excludedItemCount }}</strong></div>
             <div>待確認 <strong>{{ quantityScope.pendingItemCount }}</strong></div>
           </div>
+          <div v-if="(quantityScope.unresolvedBundleCount ?? 0) > 0" class="notice info mb-2">有 {{ quantityScope.unresolvedBundleCount }} 筆連工帶料材料量尚未核定，請新增版本並在預檢確認；暫停數量異常分析，價格分析仍可進行。</div>
           <div v-if="quantityScope.excludedQuantityCandidateCount" class="notice info mb-2">
             <strong>{{ quantityScope.excludedQuantityCandidateCount }} 筆材料相關名稱工項被排除。</strong>
             含加工、組立、綁紮、澆置等複合工項可能同時包含材料與勞務；此處僅呈現系統判定，請核對原始標單，不得直接假設材料數量為零。
