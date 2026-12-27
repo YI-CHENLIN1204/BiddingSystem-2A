@@ -1,0 +1,125 @@
+panel	id	name	spec	note	unit	qty	linked	charge	reason	action
+D202	1	鋼筋材料費	D25 SD420W	第1區	Kg	3600	0	material	material_charge_evidence	material_quantity_review
+D202	2	鋼筋裁切及組立費	D25 SD420W	本項不計鋼筋材料費	KG	3600	1	labor	labor_charge_evidence	exclude_candidate
+D202	3	竹節鋼筋供貨	D16 SD420	加工費分列	t	1.8	0	material	material_charge_evidence	material_quantity_review
+D202	4	鋼筋加工及綁紮	D16 SD420	由承包商自備鋼筋並施作	噸	1.6	0	bundle	bundle_charge_evidence	bundle_quantity_review
+D202	5	預拌混凝土材料費	350公斤級	含運至工地	立方公尺	52	0	material	material_charge_evidence	material_quantity_review
+D202	6	混凝土泵浦服務	350公斤級	料款由業主支付	M3	52	1	labor	labor_charge_evidence	exclude_candidate
+D202	7	混凝土工料合計	3500psi	第二區	m³	22	0	bundle	bundle_charge_evidence	bundle_quantity_review
+D202	8	混凝土車輛等待費		超時費	式	1	0	unknown	insufficient_charge_evidence	scope_unit_quantity_review
+D202	9	鋼筋加工連工帶料	D19 SD420	含第2區鋼筋及人工	公噸	5	0	bundle	bundle_charge_evidence	bundle_quantity_review
+D202	10	鋼筋材料費	D19 SD420	另列僅供參考，與第1項同料	公噸	5	1	unknown	unhandled_negation_review	duplicate_review
+D202	11	鋼筋加工	D10 SD280	本項僅為人工	KG	1800	0	labor	labor_charge_evidence	exclude_candidate
+D202	12	鋼筋材料	D10 SD280	鋼筋由本包商採購	KＧ	1800	0	material	weak_material_name	material_quantity_review
+D202	13	混凝土澆置連工帶料	280kgf/cm2	含材料、機具、人員	Ｍ３	75	0	bundle	bundle_charge_evidence	bundle_quantity_review
+D202	14	預拌混凝土	280kgf/cm2	第3區供料	M3	18	0	material	weak_material_name	material_quantity_review
+D202	15	混凝土材料費	280kgf/cm2	非本次結算，以第5項為準	M3	75	1	unknown	unhandled_negation_review	duplicate_review
+D202	16	混凝土抗壓試驗費		每組計價	組	3	0	unknown	other_charge	exclude_candidate
+D202	17	鋼筋材料	D13 SD420W	非業主供料，由包商購料	KG	2200	0	material	material_charge_evidence	material_quantity_review
+D202	18	鋼筋裁彎組立	D13 SD420W	不含鋼筋本體	KG	2200	1	unknown	unhandled_negation_review	duplicate_review
+D202	19	鋼筋供料及施工	D22 SD420	不含工資	KG	720	0	unknown	conflicting_charge_evidence	charge_review
+D202	20	鋼筋材料費	D10 SD280	工資另計於其他分項	公斤	640	0	material	material_charge_evidence	material_quantity_review
+D202	21	混凝土拌合料費	3000 PSI	不包含人工費	立方米	34	0	material	material_charge_evidence	material_quantity_review
+D202	22	混凝土打設	3000 PSI	業主自購混凝土	M3	34	1	labor	labor_charge_evidence	exclude_candidate
+D202	23	混凝土供料及施工		原契約含料，變更後僅人工	M3	21	0	unknown	contract_change_review	charge_review
+D202	24	混凝土材料費		本列價格未定、數量待確認	M3	0	0	unknown	qualifier_or_uncertain	scope_unit_quantity_review
+D202	25	鋼筋單項供應	D16 SD420	不含加工工資	KG	3300	0	material	material_charge_evidence	material_quantity_review
+D202	26	鋼筋加工綁紮	D16 SD420	甲供鋼筋	KG	3300	1	labor	labor_charge_evidence	exclude_candidate
+D202	27	鋼筋續接器	D16	每顆計價	個	120	0	unknown	other_charge	exclude_candidate
+D202	28	鋼筋材料	D16 SD420	含套筒，整筆計價	KG	400	0	unknown	other_or_mixed_charge_review	charge_review
+D202	29	預拌砼	280kgf/cm²	材料價款	M3	95	0	material	material_charge_evidence	material_quantity_review
+D202	30	混凝土澆灌	280kgf/cm²	本單價不含材料	M3	95	1	labor	labor_charge_evidence	exclude_candidate
+D202	31	混凝土供料及施工		計價單位為車	車	5	0	bundle	bundle_charge_evidence	scope_unit_quantity_review
+D202	32	混凝土試體製作及試驗費		人工及檢驗	組	4	0	unknown	other_or_mixed_charge_review	scope_unit_quantity_review
+D202	33	鋼筋材料	SD420W D19	不含連工帶料之工資	KG	4100	0	unknown	complex_negation_review	charge_review
+D202	34	鋼筋加工	SD420W D19	非純工，含材料	KG	1300	0	unknown	complex_negation_review	charge_review
+D202	35	鋼筋工程	SD280 D10	只計工料費	KG	900	0	bundle	bundle_charge_evidence	bundle_quantity_review
+D202	36	鋼筋材料費	SD420 D25	甲供材料之搬運及加工工資	KG	2000	0	unknown	conflicting_charge_evidence	charge_review
+D202	37	混凝土材料	4000psi	工資另計	M3	44	0	material	material_charge_evidence	material_quantity_review
+D202	38	混凝土灌築	4000psi	料由施作廠商供應	M3	13	0	bundle	bundle_charge_evidence	bundle_quantity_review
+D202	39	混凝土澆置	4000psi	純人工及機具	M3	44	1	labor	labor_charge_evidence	exclude_candidate
+D202	40	混凝土材料費		另列僅估價，未施工	M3	13	1	unknown	unhandled_negation_review	duplicate_review
+D202	41	鋼筋材料費	D13 SD420W	第一區	KG	1000	0	material	material_charge_evidence	material_quantity_review
+D202	42	鋼筋材料費	D13 SD420W	第二區	KG	1000	0	material	material_charge_evidence	material_quantity_review
+D202	43	鋼筋材料及加工	D16 SD420	第三區	KG	2040	0	bundle	bundle_charge_evidence	bundle_quantity_review
+D202	44	鋼筋運費補貼		不足噸數	KG	2040	0	unknown	other_charge	exclude_candidate
+D202	45	預拌混凝土材料	3500psi	地下梁混凝土	m3	30	0	material	weak_material_name	material_quantity_review
+D202	46	預拌混凝土材料	3500psi	地上梁混凝土	m3	30	0	material	weak_material_name	material_quantity_review
+D202	47	混凝土含材料及人工	3500psi	獨立區域	m3	45	0	bundle	bundle_charge_evidence	bundle_quantity_review
+D202	48	混凝土工資	3500psi	數量引用第7列，不另供料	m3	45	1	labor	labor_charge_evidence	exclude_candidate
+D204	1	竹節鋼筋材料費	SD490 D22	單價不包含綁紮人工費	KG	2600	0	material	material_charge_evidence	material_quantity_review
+D204	2	鋼筋彎紮	SD490 D22	本列未含鋼筋材料費	KG	2600	1	labor	labor_charge_evidence	exclude_candidate
+D204	3	鋼筋工程	SD420W	非甲供，由承包商自行購料	噸	1.2	0	material	material_charge_evidence	material_quantity_review
+D204	4	鋼筋加工組立	SD420W	非甲供，供料責任依附件	KG	920	0	unknown	qualifier_or_uncertain	charge_review
+D204	5	混凝土材料費	210kgf/cm2	不包括施工費	M3	38	0	material	material_charge_evidence	material_quantity_review
+D204	6	混凝土運送及澆置	210kgf/cm2	本項僅為人工費	M3	38	1	labor	labor_charge_evidence	exclude_candidate
+D204	7	混凝土供料及施工	280kgf/cm2	變更後僅工資	M3	12	0	unknown	contract_change_review	charge_review
+D204	8	混凝土材料	280kgf/cm2	第二區工資另列	M3	12	0	material	material_charge_evidence	material_quantity_review
+D204	9	鋼筋材料	SD420 D13	不含工資及材料費	KG	870	0	unknown	multi_charge_negation_review	charge_review
+D204	10	鋼筋材料	SD420 D19	不含材料費及人工費	KG	640	0	unknown	multi_charge_negation_review	charge_review
+D204	11	鋼筋加工	SD280 D10	不是不含料	KG	500	0	unknown	complex_negation_review	charge_review
+D204	12	鋼筋工料合一	SD420 D25	獨立樓層	KG	1350	0	bundle	bundle_charge_evidence	bundle_quantity_review
+D204	13	混凝土材料價款	4000psi		A	1	0	material	material_charge_evidence	scope_unit_quantity_review
+D204	14	預拌混凝土	4000psi	未含澆置人工費	立方米	55	0	material	material_charge_evidence	material_quantity_review
+D204	15	混凝土工程	4000psi	非純工但是否供料不明	M3	20	0	unknown	qualifier_or_uncertain	charge_review
+D204	16	混凝土澆置	4000psi	料由施作廠商供應，本列獨立	M3	20	0	bundle	bundle_charge_evidence	bundle_quantity_review
+D204	17	鋼筋材料費	D25 SD420	原數量，改列僅工資	KG	3400	0	unknown	contract_change_review	charge_review
+D204	18	鋼筋材料及加工	D25 SD420	實際計價另議	KG	3400	0	unknown	qualifier_or_uncertain	charge_review
+D204	19	鋼筋材料費	D16 SD420W	第一區	KG	830	0	material	material_charge_evidence	material_quantity_review
+D204	20	鋼筋材料費	D16 SD420W	第二區	KG	830	0	material	material_charge_evidence	material_quantity_review
+D204	21	預拌混凝土	350kgf/cm2	不含料但含其他費用	M3	25	0	unknown	qualifier_or_uncertain	charge_review
+D204	22	混凝土材料費	350kgf/cm2	含泵送，工資另計	M3	36	0	material	material_charge_evidence	material_quantity_review
+D204	23	混凝土澆築	350kgf/cm2	不需甲供	M3	14	0	unknown	unhandled_negation_review	charge_review
+D204	24	混凝土純料	350kgf/cm2	同第6項材料量	M3	36	1	material	material_charge_evidence	duplicate_review
+D204	25	鋼筋裁切	SD420 D16	只含工資；不含任何材料費	KG	410	0	labor	labor_charge_evidence	exclude_candidate
+D204	26	鋼筋材料費	SD420 D16	非業主供料	KG	410	0	unknown	supplier_scope_unconfirmed	charge_review
+D204	27	鋼筋材料費	SD420 D22	工資另計於其他分項	KG	1250	0	material	material_charge_evidence	material_quantity_review
+D204	28	鋼筋加工綁紮	SD420 D22	由施工廠商自備鋼筋	KG	770	0	bundle	bundle_charge_evidence	bundle_quantity_review
+D204	29	混凝土材料費	3000psi	不包含人工費但須含澆置	M3	28	0	unknown	qualifier_or_uncertain	charge_review
+D204	30	預拌混凝土	3000psi	不計入本次結算	M3	28	0	unknown	unhandled_negation_review	charge_review
+D204	31	混凝土供料及施工	3000psi	不含工資	M3	16	0	unknown	conflicting_charge_evidence	charge_review
+D204	32	混凝土澆築工資	3000psi	本列已含原料	M3	16	1	unknown	labor_with_material_evidence	duplicate_review
+edge	1	鋼筋加工工資	D19 SD420	本列包含鋼筋本體	KG	1500	0	unknown	labor_with_material_evidence	charge_review
+edge	2	預拌混凝土澆灌工資	3500psi	已含材料	Ｍ３	20	0	unknown	labor_with_material_evidence	charge_review
+edge	3	鋼筋綁紮工資	D10 SD280	不包含任何材料費	KG	140	0	labor	labor_charge_evidence	exclude_candidate
+edge	4	混凝土施工	3500psi	僅為人工費，不含任何材料	Ｍ３	14	0	labor	labor_charge_evidence	exclude_candidate
+edge	5	鋼筋材料費	D25 SD420	未含人工費及料費	KG	1300	0	unknown	multi_charge_negation_review	charge_review
+edge	6	混凝土材料價款	280kgf/cm2	不含人工及材料	M3	23	0	unknown	multi_charge_negation_review	charge_review
+edge	7	鋼筋工程	D16 SD420W	非業主供料，詳合約	KG	900	0	unknown	supplier_scope_unconfirmed	charge_review
+edge	8	預拌混凝土材料費	3500psi	由包商購料，不計施工費	M3	10	0	material	material_charge_evidence	material_quantity_review
+edge	9	鋼筋材料	D16 SD420W	不含加工工資，工資另計	KG	700	0	material	material_charge_evidence	material_quantity_review
+edge	10	混凝土供料與施工	3500psi	原約僅供料，修訂後含工錢	M3	37	0	unknown	contract_change_review	charge_review
+edge	11	鋼筋工資	D25 SD420	並非不含料	KG	520	0	unknown	complex_negation_review	charge_review
+edge	12	混凝土材料	3500psi	本列不包含人工費；與另一筆材料量重複	M3	28	1	unknown	qualifier_or_uncertain	duplicate_review
+D201	1	鋼筋材料	SD420		KG	1200	0	material	weak_material_name	material_quantity_review
+D201	2	鋼筋加工工資	SD420	純工	KG	1200	0	labor	labor_charge_evidence	exclude_candidate
+D201	3	鋼筋材料	SD420W		KG	800	0	material	weak_material_name	material_quantity_review
+D201	4	預拌混凝土	3500 psi		M3	32	0	material	weak_material_name	material_quantity_review
+D201	5	混凝土澆置人工	3500 psi	純工	M3	32	0	labor	labor_charge_evidence	exclude_candidate
+D201	6	鋼筋加工連工帶料	SD420W	本構件唯一供料列	KG	500	0	bundle	bundle_charge_evidence	bundle_quantity_review
+D201	7	預拌混凝土連工帶料	3500 psi	本構件唯一供料列	M3	10	0	bundle	bundle_charge_evidence	bundle_quantity_review
+D201	8	鋼筋材料	SD420	本列僅工資，材料另列	KG	300	0	labor	labor_charge_evidence	exclude_candidate
+D201	9	預拌混凝土	3500 psi	本列僅工資，材料另列	M3	5	0	labor	labor_charge_evidence	exclude_candidate
+D201	10	鋼筋材料費	SD280	本列僅工資	KG	40	0	unknown	conflicting_charge_evidence	charge_review
+D201	11	鋼筋彎紮加工	SD420	非連工帶料	KG	80	0	unknown	complex_negation_review	charge_review
+D201	12	鋼筋材料	SD420	不含工資	KG	50	0	material	material_charge_evidence	material_quantity_review
+D201	13	混凝土料費	280kgf/cm2	不含澆置人工	M3	4	0	material	material_charge_evidence	material_quantity_review
+D201	14	鋼筋安裝	SD420	不含材料費	KG	90	0	labor	labor_charge_evidence	exclude_candidate
+D201	15	混凝土工程		甲供混凝土	M3	6	0	labor	labor_charge_evidence	exclude_candidate
+D201	16	鋼筋加工	SD420W		KG	100	0	unknown	insufficient_charge_evidence	charge_review
+D201	17	混凝土澆置		依附件約定	M3	8	0	unknown	qualifier_or_uncertain	charge_review
+D201	18	鋼筋供料與安裝	SD420		KG	60	1	bundle	bundle_charge_evidence	duplicate_review
+D201	19	混凝土包工包料			M3	9	1	bundle	bundle_charge_evidence	duplicate_review
+D201	20	鋼筋材料費	SD420		式	1	0	material	material_charge_evidence	scope_unit_quantity_review
+D201	21	混凝土材料費			車	2	0	material	material_charge_evidence	scope_unit_quantity_review
+D201	22	鋼筋續接器	SD420		個	12	0	unknown	other_charge	exclude_candidate
+D201	23	混凝土試驗費			M3	3	0	unknown	other_charge	exclude_candidate
+D201	24	鋼筋料款	SD420W	供貨價	KG	70	0	material	material_charge_evidence	material_quantity_review
+D201	25	混凝土原料		進料款	M3	17	0	material	material_charge_evidence	material_quantity_review
+D201	26	鋼筋加工組立	SD420	工錢另列於本項	KG	85	0	unknown	unhandled_negation_review	charge_review
+D201	27	混凝土澆灌作業		施工薪資	M3	7	0	unknown	insufficient_charge_evidence	charge_review
+D201	28	鋼筋彎紮與給料	SD420		KG	110	0	unknown	insufficient_charge_evidence	charge_review
+D201	29	混凝土灌漿含料			M3	15	0	unknown	insufficient_charge_evidence	charge_review
+D201	30	鋼筋及混凝土	SD420		KG	12	0	unknown	insufficient_charge_evidence	scope_unit_quantity_review
+D201	31	鋼筋工程	SD420	含料或甲供待確認	KG	18	0	unknown	qualifier_or_uncertain	charge_review
+D201	32	混凝土澆灌		供料及施工，未含材料	M3	9	0	unknown	conflicting_charge_evidence	charge_review
