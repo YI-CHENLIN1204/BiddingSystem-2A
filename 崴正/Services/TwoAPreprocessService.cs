@@ -220,6 +220,10 @@ namespace 崴正.Services
 
                 if (quantityDecision == "Exclude")
                     return CreateItem(item,null,"Excluded","人工確認不納入材料量；保留原始量價及工程價格。");
+                if (quantityDecision == "Pending")
+                    return CreateItem(item,null,"Pending","連工帶料須核對獨立實際材料量，未核定不納入。");
+                if (quantityDecision is "ReviewedRebar" or "ReviewedConcrete")
+                    return CreateItem(item,quantityDecision=="ReviewedRebar"?"鋼筋":"混凝土","Included","人工核定連工帶料獨立材料量。");
                 if (quantityDecision is "Rebar" or "Concrete" && candidateType != "Excluded")
                     return CreateItem(item,quantityDecision == "Rebar" ? "鋼筋" : "混凝土","Included","人工確認材料用量，依既有單位換算檢核。");
 
