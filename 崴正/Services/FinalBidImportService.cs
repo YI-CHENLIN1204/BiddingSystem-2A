@@ -417,7 +417,7 @@ namespace 崴正.Services
                             Amount =
                                 row.Amount,
 
-                            SourceEvidenceJson = row.SourceEvidenceJson,
+                            SourceEvidenceJson = TargetQuantityReview.WithNote(row.SourceEvidenceJson,row.ExplicitNote),
 
                             Note =
                                 row.Note,
