@@ -1,0 +1,49 @@
+project	line	family	name	spec	note	unit	qty	linked	charge	include
+A	1	rebar	鋼筋材料費	D25 SD420W	第1區	Kg	3600	0	material	1
+A	2	rebar	鋼筋裁切及組立費	D25 SD420W	本項不計鋼筋材料費	KG	3600	1	labor	0
+A	3	rebar	竹節鋼筋供貨	D16 SD420	加工費分列	t	1.8	0	material	1
+A	4	rebar	鋼筋加工及綁紮	D16 SD420	由承包商自備鋼筋並施作	噸	1.6	0	bundle	1
+A	5	concrete	預拌混凝土材料費	350公斤級	含運至工地	立方公尺	52	0	material	1
+A	6	concrete	混凝土泵浦服務	350公斤級	料款由業主支付	M3	52	1	labor	0
+A	7	concrete	混凝土工料合計	3500psi	第二區	m³	22	0	bundle	1
+A	8	concrete	混凝土車輛等待費		超時費	式	1	0	unknown	0
+B	1	rebar	鋼筋加工連工帶料	D19 SD420	含第2區鋼筋及人工	公噸	5	0	bundle	1
+B	2	rebar	鋼筋材料費	D19 SD420	另列僅供參考，與第1項同料	公噸	5	1	material	0
+B	3	rebar	鋼筋加工	D10 SD280	本項僅為人工	KG	1800	0	labor	0
+B	4	rebar	鋼筋材料	D10 SD280	鋼筋由本包商採購	KＧ	1800	0	material	1
+B	5	concrete	混凝土澆置連工帶料	280kgf/cm2	含材料、機具、人員	Ｍ３	75	0	bundle	1
+B	6	concrete	預拌混凝土	280kgf/cm2	第3區供料	M3	18	0	material	1
+B	7	concrete	混凝土材料費	280kgf/cm2	非本次結算，以第5項為準	M3	75	1	material	0
+B	8	concrete	混凝土抗壓試驗費		每組計價	組	3	0	unknown	0
+C	1	rebar	鋼筋材料	D13 SD420W	非業主供料，由包商購料	KG	2200	0	material	1
+C	2	rebar	鋼筋裁彎組立	D13 SD420W	不含鋼筋本體	KG	2200	1	labor	0
+C	3	rebar	鋼筋供料及施工	D22 SD420	不含工資	KG	720	0	unknown	1
+C	4	rebar	鋼筋材料費	D10 SD280	工資另計於其他分項	公斤	640	0	material	1
+C	5	concrete	混凝土拌合料費	3000 PSI	不包含人工費	立方米	34	0	material	1
+C	6	concrete	混凝土打設	3000 PSI	業主自購混凝土	M3	34	1	labor	0
+C	7	concrete	混凝土供料及施工		原契約含料，變更後僅人工	M3	21	0	unknown	0
+C	8	concrete	混凝土材料費		本列價格未定、數量待確認	M3	0	0	material	0
+D	1	rebar	鋼筋單項供應	D16 SD420	不含加工工資	KG	3300	0	material	1
+D	2	rebar	鋼筋加工綁紮	D16 SD420	甲供鋼筋	KG	3300	1	labor	0
+D	3	rebar	鋼筋續接器	D16	每顆計價	個	120	0	unknown	0
+D	4	rebar	鋼筋材料	D16 SD420	含套筒，整筆計價	KG	400	0	bundle	1
+D	5	concrete	預拌砼	280kgf/cm²	材料價款	M3	95	0	material	1
+D	6	concrete	混凝土澆灌	280kgf/cm²	本單價不含材料	M3	95	1	labor	0
+D	7	concrete	混凝土供料及施工		計價單位為車	車	5	0	bundle	0
+D	8	concrete	混凝土試體製作及試驗費		人工及檢驗	組	4	0	unknown	0
+E	1	rebar	鋼筋材料	SD420W D19	不含連工帶料之工資	KG	4100	0	material	1
+E	2	rebar	鋼筋加工	SD420W D19	非純工，含材料	KG	1300	0	bundle	1
+E	3	rebar	鋼筋工程	SD280 D10	只計工料費	KG	900	0	bundle	1
+E	4	rebar	鋼筋材料費	SD420 D25	甲供材料之搬運及加工工資	KG	2000	0	unknown	0
+E	5	concrete	混凝土材料	4000psi	工資另計	M3	44	0	material	1
+E	6	concrete	混凝土灌築	4000psi	料由施作廠商供應	M3	13	0	bundle	1
+E	7	concrete	混凝土澆置	4000psi	純人工及機具	M3	44	1	labor	0
+E	8	concrete	混凝土材料費		另列僅估價，未施工	M3	13	1	material	0
+F	1	rebar	鋼筋材料費	D13 SD420W	第一區	KG	1000	0	material	1
+F	2	rebar	鋼筋材料費	D13 SD420W	第二區	KG	1000	0	material	1
+F	3	rebar	鋼筋材料及加工	D16 SD420	第三區	KG	2040	0	bundle	1
+F	4	rebar	鋼筋運費補貼		不足噸數	KG	2040	0	unknown	0
+F	5	concrete	預拌混凝土材料	3500psi	地下梁混凝土	m3	30	0	material	1
+F	6	concrete	預拌混凝土材料	3500psi	地上梁混凝土	m3	30	0	material	1
+F	7	concrete	混凝土含材料及人工	3500psi	獨立區域	m3	45	0	bundle	1
+F	8	concrete	混凝土工資	3500psi	數量引用第7列，不另供料	m3	45	1	labor	0
