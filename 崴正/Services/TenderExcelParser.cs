@@ -10,7 +10,7 @@ namespace 崴正.Services
 {
     public class TenderExcelParser
     {
-        public List<TenderImportRowDto> Parse(Stream excelStream, string fileName, IReadOnlyCollection<string>? includedSheetNames = null, long? maxScanCells = null, IReadOnlyCollection<TenderColumnSelection>? columnSelections = null, bool applyRowClassifications = true)
+        public List<TenderImportRowDto> Parse(Stream excelStream, string fileName, IReadOnlyCollection<string>? includedSheetNames = null, long? maxScanCells = null, IReadOnlyCollection<TenderColumnSelection>? columnSelections = null, bool applyRowClassifications = true, bool allowUnresolvedDetailReview = false)
         {
             string extension =
                     Path.GetExtension(fileName)
@@ -49,7 +49,7 @@ namespace 崴正.Services
                         row.SourceEvidenceJson = TenderNumericEvidence.MarkConverted(row.SourceEvidenceJson, extension);
                     }
 
-                    if (applyRowClassifications) TenderRowClassification.Apply(rows, columnSelections);
+                    if (applyRowClassifications) ResolveDetailReview(rows, columnSelections, allowUnresolvedDetailReview);
                     return rows;
                 }
 
@@ -194,17 +194,24 @@ namespace 崴正.Services
                         structuralValues[noteCol] = "";
                     }
                     string normalizedRowText = NormalizeText(string.Join("", structuralValues));
-                    // 過濾常見公司資訊 / 總表說明列
+                    // Metadata and unambiguous summaries retain the existing filter.
                     if (normalizedRowText.Contains("股份有限公司") ||
                         normalizedRowText.Contains("工程名稱") ||
-                        normalizedRowText.Contains("總表") ||
-                        normalizedRowText.Contains("小計") ||
-                        normalizedRowText.Contains("合計") ||
-                        normalizedRowText.Contains("總計"))
-                    {
-                      
+                        normalizedRowText.Contains("總表"))
                         continue;
-                    }
+
+                    bool summaryWord = HasTotalWord(normalizedRowText);
+                    string nameSpec = NormalizeText(col2 + "|" + GetCell(values, specCol));
+                    string reviewUnit = NormalizeText(GetCell(values, unitCol)).ToUpperInvariant();
+                    // A named material row with a physical unit and quantity input may
+                    // be a priced detail OR a subtotal. Keep for explicit review only.
+                    bool detailReview = summaryWord && headerDetected &&
+                        !string.IsNullOrWhiteSpace(col2) && HasTotalWord(nameSpec) &&
+                        (nameSpec.Contains("鋼筋") || nameSpec.Contains("混凝土") || nameSpec.Contains("預拌砼")) &&
+                        (reviewUnit is "KG" or "公斤" or "千克" or "T" or "TON" or "MT" or "噸" or "公噸" or
+                         "M3" or "M^3" or "立方公尺" or "立方米" or "CBM") &&
+                        TenderNumericEvidence.HasInput(ws, row, qtyCol);
+                    if (summaryWord && !detailReview) continue;
 
                     col1 = NormalizeText(col1).TrimEnd('、', '.', ':');
                     // 大分類：壹、貳、參...
@@ -299,7 +306,7 @@ namespace 崴正.Services
                     // Numeric parsing is deferred until after summary filters.
 
                     // Known summary headings with a lump-sum unit are not detail rows.
-                    if (NormalizeText(unit) == "式" && IsSummaryOrCategoryRow(itemName, spec, unit, structuralValues))
+                    if (!detailReview && NormalizeText(unit) == "式" && IsSummaryOrCategoryRow(itemName, spec, unit, structuralValues))
                     {
                         continue;
                     }
@@ -319,6 +326,7 @@ namespace 崴正.Services
                     result.Add(new TenderImportRowDto
                     {
                         SourceFileName = fileName,
+                        RequiresDetailReview = detailReview,
                         SheetName = ws.Name,
                         RowNumber = row,
                         ItemCode = col1,
@@ -340,8 +348,22 @@ namespace 崴正.Services
                 }
             }
 
-            if (applyRowClassifications) TenderRowClassification.Apply(result, columnSelections);
+            if (applyRowClassifications) ResolveDetailReview(result, columnSelections, allowUnresolvedDetailReview);
             return result;
+        }
+
+        private static bool HasTotalWord(string text) =>
+            text.Contains("小計") || text.Contains("合計") || text.Contains("總計");
+
+        private static void ResolveDetailReview(List<TenderImportRowDto> rows,
+            IReadOnlyCollection<TenderColumnSelection>? selections, bool preview)
+        {
+            TenderRowClassification.Apply(rows, selections);
+            if (preview) return;
+            var unresolved = rows.FirstOrDefault(r => r.RequiresDetailReview && r.ConfirmedDetailDecision == null);
+            if (unresolved != null)
+                throw new InvalidDataException($"工作表「{unresolved.SheetName}」第 {unresolved.RowNumber} 列可能是工程明細或摘要，請先在候選明細預檢確認明細／摘要。");
+            rows.RemoveAll(r => r.ConfirmedDetailDecision == "Exclude");
         }
 
         public List<string> GetSheetNames(Stream sourceStream, string fileName)
