@@ -1,3 +1,8 @@
+## 2026-12-27 — D198 解析獨立驗證與整合驗收
+
+- tests/D198QuantityRecovery/recovery.py 09ced671fd8b83166c7aaeb96818a1db2c2b75ba，詳 docs/2A_EXPERIMENT_TRACKER.md 8834b2a77fc834a8b99ebf1312e3df68f89c1f8b。D067 固定合成留出 24 案 × 2 材料 × 7 情境，--fixture split.json raw/boq.csv 兩輪一致及 CSV 邊界測試 PASS。漏最大筆較漏最小筆影響大，等量工料錯置可完全抵消。改用分案總量誤差並列逐列漏算、多算，捨棄單一列數或總量驗收。
+- 只驗證評分工具。未測正式 Excel、真實準確度或組員 87%。未改產品、資料庫或部署。下一步雙入口同檔對帳，再以獨立核定資料與固定模型配對驗收。
+
 ## 2026-12-27 — D197 解析與估算因果對照
 
 - tests/D197ParserImpact/impact.py 727b3950196a21ca9de9dcea9a69d84741b91b98，見 docs/2A_EXPERIMENT_TRACKER.md a8952d45ca117d0d1bc1658996480da624c15656。D067 固定合成資料、簡單基準重跑 PASS。歷史漏列改變預測，新案漏列在固定條件下改變判定，兩邊同漏可掩蓋誤差。測的是下游影響，非正式解析器、組員 87% 或真實精度驗收。
