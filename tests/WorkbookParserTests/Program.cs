@@ -810,6 +810,18 @@ static class ScopeAuditD200
         choice.RowClassifications[0].RowToken="STALE";
         try { Read(new[]{choice}); throw new Exception("stale row token unexpectedly allowed"); }
         catch(InvalidDataException ex) when(ex.Message.Contains("人工工程大項確認")) { }
+        foreach(var edge in new[]{
+            (Name:"鋼筋材料",Note:"本列僅工資，材料另列",Expected:"labor"),
+            (Name:"鋼筋材料",Note:"材料另列",Expected:"unknown"),
+            (Name:"鋼筋材料費",Note:"本列僅工資，材料另列",Expected:"unknown"),
+            (Name:"鋼筋連工帶料",Note:"本列僅工資，材料另列",Expected:"unknown"),
+            (Name:"鋼筋材料",Note:"變更後本列僅工資，材料另列",Expected:"unknown"),
+            (Name:"鋼筋材料",Note:"本列僅工資，材料另列或另議",Expected:"unknown")
+        })
+        {
+            var actual=TenderChargeEvidence.Classify(edge.Name,"SD420",edge.Note,"KG",300);
+            if(actual.Charge!=edge.Expected) throw new Exception("D208 charge boundary "+edge.Note+" "+actual);
+        }
         Console.WriteLine("D208 D200 successor: note-only labor excluded, bundles reviewed, source values retained, wrong family and stale token rejected");
         return 0;
     }
