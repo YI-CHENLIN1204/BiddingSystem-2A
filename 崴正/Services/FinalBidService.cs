@@ -100,6 +100,8 @@ namespace 崴正.Services
                 // 更新工項資料
                 // ==============================
 
+                if (TargetQuantityReview.Read(bidItem.SourceEvidenceJson) is "Rebar" or "Concrete")
+                    bidItem.SourceEvidenceJson=TargetQuantityReview.Clear(bidItem.SourceEvidenceJson);
                 bidItem.ItemName =
                     itemName;
 
@@ -275,6 +277,7 @@ namespace 崴正.Services
                     return ServiceResult.Conflict("已核准歷史必須先 Reopen History Review 才能修改。");
 
                 int? previousMaterialId = bidItem.MaterialId;
+                bidItem.SourceEvidenceJson = TargetQuantityReview.Save(bidItem.SourceEvidenceJson,"Exclude");
                 bidItem.MaterialId = null;
                 bidItem.Material = null;
                 bidItem.MappingStatus = "Pending";
@@ -890,7 +893,7 @@ namespace 崴正.Services
             IsInTwoAHistoryScope(
                 FinalBidItem bidItem)
         {
-            if (TwoAScopePolicy.ExcludesMaterialQuantity(bidItem.ItemName, bidItem.Spec))
+            if (TargetQuantityReview.HistoryExcluded(bidItem))
                 return false;
 
             string? majorCategory =
@@ -932,6 +935,8 @@ namespace 崴正.Services
                         .FirstOrDefault();
             }
 
+            if (TargetQuantityReview.HistoryBundle(bidItem) &&
+                TargetQuantityReview.Read(bidItem.SourceEvidenceJson) != TargetQuantityReview.HistoryChoice(bidItem,materialName??"")) return false;
             return TwoAScopePolicy
                 .IsQuantityHistoryMaterial(
                     materialName
