@@ -30,7 +30,9 @@ public static class TenderImportInspectionService
         string ClassificationReason,
         string? ConfirmedMajorCategory,
         string[] QuantityReviewOptions,
-        string? ConfirmedQuantityDecision
+        string? ConfirmedQuantityDecision,
+        bool RequiresDetailReview,
+        string? ConfirmedDetailDecision
     );
 
     public sealed record QuantitySummary(
@@ -97,6 +99,11 @@ public static class TenderImportInspectionService
             string? majorCategory = TenderRowClassification.Effective(item);
             var classification = Research.StandardWorkCandidate.Classify(item,item.ConfirmedMajorCategory);
             var warnings = new List<string>();
+            if (item.RequiresDetailReview)
+            {
+                warnings.Add("名稱含合計／小計／總計，可能是明細或摘要，請核對原始標單並確認。");
+                if (item.ConfirmedDetailDecision != "Include") category = "Other";
+            }
             if (crossSheet.Contains(item)) warnings.Add("跨工作表有相同工項、規格及量價；請核對是否重複，不會自動刪除。");
             if (item.ConfirmedMajorCategory == null && classification.State == "Review" && classification.WorkCode != null)
                 warnings.Add("標準工項施工範圍有歧義，請確認工程大項。");
@@ -153,7 +160,8 @@ public static class TenderImportInspectionService
                 category, standardQuantity, standardUnit, warnings.ToArray(),
                 TenderRowClassification.Token(item), classification.WorkName, classification.MajorCategory, classification.State,
                 classification.Reason, item.ConfirmedMajorCategory,
-                TargetQuantityReview.Options(item), item.ConfirmedQuantityDecision);
+                TargetQuantityReview.Options(item), item.ConfirmedQuantityDecision,
+                item.RequiresDetailReview, item.ConfirmedDetailDecision);
         }).ToArray();
 
         QuantitySummary CreateSummary(string type, string label, string unit)
