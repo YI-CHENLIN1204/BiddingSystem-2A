@@ -95,6 +95,12 @@ foreach(string tag in new[]{"ordinary","reviewed","duplicate"}){
    }
  }
  Check(!await db.HistoricalTransactions.AnyAsync(x=>x.ProjectMasterId==id&&!x.IsDeleted),"no Draft quantity transactions "+tag);
+ if(tag=="ordinary"){
+    var blockedPublish=await manager.PublishHistoryAsync(id,"fixture",Guid.NewGuid());
+    Check(!blockedPublish.Success,"unconfirmed bundle blocks history publish");
+    Check(!await db.HistoricalTransactions.AnyAsync(x=>x.ProjectMasterId==id&&!x.IsDeleted),"blocked publish no quantity transactions");
+    Check(final.ExcludeQuantityHistory(rows[4].FinalBidItemId,"fixture").Success,"explicit price-only decision resolves pending");
+ }
  var operation=Guid.NewGuid();var publish=await manager.PublishHistoryAsync(id,"fixture",operation);
  Check(publish.Success,"publish "+tag+" "+publish.ErrorMessage);
  db.ChangeTracker.Clear();
@@ -108,6 +114,17 @@ foreach(string tag in new[]{"ordinary","reviewed","duplicate"}){
  Check(byRow[1].history==0&&byRow[3].history==0&&tx.Count==(tag=="reviewed"?4:3),"labor excluded and exact history "+tag);
  var replay=await manager.PublishHistoryAsync(id,"fixture",operation);Check(replay.Success,"idempotent publish "+tag);
  Check(await db.HistoricalTransactions.CountAsync(x=>x.ProjectMasterId==id&&!x.IsDeleted)==tx.Count,"no replay duplicates "+tag);
+ if(tag=="reviewed"){
+   Check((await manager.ReopenHistoryReviewAsync(id,"fixture",Guid.NewGuid())).Success,"reopen reviewed history");
+   Check(!await db.HistoricalTransactions.AnyAsync(x=>x.ProjectMasterId==id&&!x.IsDeleted),"reopen removes active historical quantities");
+   Check((await manager.PublishHistoryAsync(id,"fixture",Guid.NewGuid())).Success,"republish retained confirmation");
+   Check(await db.HistoricalTransactions.Where(x=>x.ProjectMasterId==id&&!x.IsDeleted&&x.MaterialId==material.MaterialId).SumAsync(x=>x.ActualQuantity)==2200,"republish retained 2200kg");
+   Check((await manager.ReopenHistoryReviewAsync(id,"fixture",Guid.NewGuid())).Success,"reopen for duplicate correction");
+   Check(final.ExcludeQuantityHistory(persisted[4].FinalBidItemId,"fixture").Success,"exclude confirmed bundle after reopening");
+   Check((await manager.PublishHistoryAsync(id,"fixture",Guid.NewGuid())).Success,"republish after duplicate correction");
+   Check(await db.HistoricalTransactions.Where(x=>x.ProjectMasterId==id&&!x.IsDeleted&&x.MaterialId==material.MaterialId).SumAsync(x=>x.ActualQuantity)==2000,"duplicate correction 2000kg");
+   Check(await db.FinalBidItems.Where(x=>x.ProjectMasterId==id).SumAsync(x=>x.Amount)==expectedPrice,"reopen retains price");
+ }
 }
 var metadata=new AnalysisCaseMetadataRequest{CaseName="target",ProjectType="住宅",StructureType="RC",City="臺中市",TotalFloorArea=1000,SiteArea=500,FloorCount=4,BasementFloorCount=0,ProjectDate=today};
 var created=await analysis.CreateFromUploadAsync(metadata,Workbook("target"),"target.xlsx",null,"fixture",CancellationToken.None,["結構體工程"]);
@@ -137,4 +154,12 @@ Console.WriteLine("D206 TARGET REVIEWED "+targetReviewed);
 Check(Total(targetReviewed,"鋼筋")==2200&&Total(targetReviewed,"混凝土")==100,"confirmed target quantity");
 Check(targetReviewed[1].GetProperty("status").GetString()=="Excluded"&&targetReviewed[3].GetProperty("status").GetString()=="Excluded","target pure labor excluded");
 Check(await db.AnalysisBidItems.CountAsync()==12&&await db.AnalysisBidItems.Where(x=>x.AnalysisBidVersionId==v2.AnalysisBidVersionId).SumAsync(x=>x.Amount)==expectedPrice,"reviewed target price intact");
+choice.RowClassifications.Single(x=>x.RowNumber==6).QuantityDecision="Exclude";
+var duplicateVersion=await analysis.AddVersionFromUploadAsync(ac.AnalysisCaseId,Workbook("target-duplicate"),"target-duplicate.xlsx",null,"fixture",CancellationToken.None,["結構體工程"],[choice]);
+Check(duplicateVersion.Success,"target duplicate exclusion version "+duplicateVersion.ErrorMessage);
+var v3=await db.AnalysisBidVersions.SingleAsync(x=>x.IsCurrent);
+var scope3=await analysis.GetVersionQuantityScopeAsync(ac.AnalysisCaseId,v3.AnalysisBidVersionId);
+Check(scope3.Success,"target duplicate scope");
+Check(Total(TargetRows(scope3.Data),"鋼筋")==2000&&Total(TargetRows(scope3.Data),"混凝土")==100,"target duplicate quantity excluded");
+Check(await db.AnalysisBidItems.CountAsync()==18&&await db.AnalysisBidItems.Where(x=>x.AnalysisBidVersionId==v3.AnalysisBidVersionId).SumAsync(x=>x.Amount)==expectedPrice,"target duplicate original price and versions retained");
 Console.WriteLine($"D206 CHARACTERIZATION PASS {checks}; synthetic service calls on disposable PostgreSQL; independent bundle included only after confirmation.");
