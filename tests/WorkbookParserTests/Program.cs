@@ -1,6 +1,12 @@
 using ClosedXML.Excel;
 using 崴正.Services;
 
+if (args is ["--d203"])
+{
+    D203Review.Run();
+    return;
+}
+
 if (args is ["--d202",var fixturePath])
 {
     D202Replay.Run(fixturePath);
@@ -800,7 +806,18 @@ static class D202Replay
             }
         }
         using var bytes=new MemoryStream(); wb.SaveAs(bytes);
-        var rows=new TenderExcelParser().Parse(new MemoryStream(bytes.ToArray()),"D202.xlsx",expected.Select(z=>z[0]).Distinct().ToArray());
+        var names=expected.Select(z=>z[0]).Distinct().ToArray();
+        var parser=new TenderExcelParser();
+        var preview=parser.Parse(new MemoryStream(bytes.ToArray()),"D202.xlsx",names,allowUnresolvedDetailReview:true);
+        var pending=preview.Where(r=>r.RequiresDetailReview).ToArray();
+        if(pending.Length!=1 || pending[0].SheetName!="A" || pending[0].RowNumber!=8 || pending[0].Qty!=22)
+            throw new Exception("D202 ambiguous source mismatch");
+        try { parser.Parse(new MemoryStream(bytes.ToArray()),"D202.xlsx",names); throw new Exception("unreviewed import accepted"); }
+        catch(InvalidDataException ex) when(ex.Message.Contains("可能是工程明細或摘要")) {}
+        var rows=parser.Parse(new MemoryStream(bytes.ToArray()),"D202.xlsx",names,columnSelections:new[]{
+            new TenderColumnSelection{SheetName="A",RowClassifications=new(){new TenderRowClassification{
+                RowNumber=8,RowToken=TenderRowClassification.Token(pending[0]),DetailDecision="Include"}}}
+        });
         var index=rows.ToDictionary(x=>(x.SheetName,x.RowNumber));
         int wrong=0, missing=0, mismatched=0, identified=0;
         foreach(var z in expected)
@@ -823,5 +840,70 @@ static class D202Replay
         Console.WriteLine($"D202 replay rows={rows.Count} missing={missing} extra={extra} valueMismatch={mismatched} candidateMatches={identified} candidateVsPhysicalTruthMismatch={wrong}");
         // This is a diagnostic, not a claim that all candidate quantities are valid.
         if(extra!=0 || missing!=0 || mismatched!=0) throw new Exception("D202 parser source fidelity");
+    }
+}
+
+static class D203Review
+{
+    public static void Run()
+    {
+        using var wb=new XLWorkbook();
+        var ws=wb.Worksheets.Add("明細");
+        string[] heads={"項次","工項名稱","規格","單位","數量","單價","複價","備註"};
+        for(int i=0;i<heads.Length;i++) ws.Cell(1,i+1).Value=heads[i];
+        string[] titles={"預拌混凝土","混凝土工料合計","混凝土合計","小計","預拌混凝土"};
+        int[] qty={10,22,32,1,5};
+        for(int i=0;i<titles.Length;i++)
+        {
+            int row=i+2;
+            ws.Cell(row,1).Value=i+1; ws.Cell(row,2).Value=titles[i]; ws.Cell(row,3).Value="3500psi";
+            ws.Cell(row,4).Value=i==3?"式":"M3"; ws.Cell(row,5).Value=qty[i]; ws.Cell(row,6).Value=10;
+            ws.Cell(row,7).Value=qty[i]*10; ws.Cell(row,8).Value=i==4?"含運費，詳總表":"一般";
+        }
+        ws.Cell(4,5).FormulaA1="SUM(E2:E3)"; ws.Cell(4,7).FormulaA1="SUM(G2:G3)";
+        using var stream=new MemoryStream(); wb.SaveAs(stream,new SaveOptions{EvaluateFormulasBeforeSaving=true});
+        var bytes=stream.ToArray();
+        var parser=new TenderExcelParser();
+        foreach(bool manual in new[]{false,true})
+        {
+            var settings=manual?new TenderColumnSelection{SheetName="明細",HeaderRow=1,CodeColumn=1,NameColumn=2,SpecColumn=3,UnitColumn=4,QuantityColumn=5,PriceColumn=6,AmountColumn=7,NoteColumn=8}:new TenderColumnSelection{SheetName="明細"};
+            List<崴正.Models.TenderImportRowDto> Read(bool preview=false) => parser.Parse(new MemoryStream(bytes),"D203.xlsx",new[]{"明細"},
+                columnSelections:new[]{settings},allowUnresolvedDetailReview:preview);
+            var rows=Read(true);
+            if(!rows.Select(r=>r.RowNumber).SequenceEqual(new[]{2,3,4,6}))throw new Exception("summary preview rows");
+            if(!rows.Where(r=>r.RequiresDetailReview).Select(r=>r.RowNumber).SequenceEqual(new[]{3,4}))throw new Exception("review flags");
+            var report=TenderImportInspectionService.Build(rows);
+            if(report.Rows.Where(r=>r.RequiresDetailReview).Any(r=>r.StandardQuantity!=null || r.Warnings.Length==0))
+                throw new Exception("unresolved quantity counted");
+            try { Read(); throw new Exception("unresolved import accepted"); }
+            catch(InvalidDataException e) when(e.Message.Contains("可能是工程明細或摘要")){}
+            settings.RowClassifications=rows.Where(r=>r.RequiresDetailReview).Select(r=>new TenderRowClassification{
+                RowNumber=r.RowNumber,RowToken=TenderRowClassification.Token(r),DetailDecision=r.RowNumber==3?"Include":"Exclude"}).ToList();
+            var importer=typeof(FinalBidImportService).GetMethod("ParseFinalUpload",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static)!;
+            var analysis=typeof(AnalysisCaseService).GetMethod("ParseUpload",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static)!;
+            const string filename="D203.xlsx";
+            var request=System.Text.Json.JsonSerializer.Deserialize(System.Text.Json.JsonSerializer.Serialize(new{
+                ExcelBytes=bytes,FileName=filename,IncludedSheetNames=new[]{"明細"},ColumnSelections=new[]{settings}
+            }),importer.GetParameters()[0].ParameterType);
+            var a=(System.Runtime.CompilerServices.ITuple)analysis.Invoke(null,new object?[]{bytes,filename,new[]{"明細"},new[]{settings}})!;
+            if(a[0] is not true)throw new Exception("analysis parse failed");
+            var ar=(List<崴正.Models.TenderImportRowDto>)a[1]!;
+            var b=(List<崴正.Models.TenderImportRowDto>)importer.Invoke(null,new[]{request})!;
+            foreach(var output in new[]{Read(),ar,b})
+            {
+                if(!output.Select(r=>r.RowNumber).SequenceEqual(new[]{2,3,6}) || output.Sum(r=>r.Amount)!=370)
+                    throw new Exception("summary counted or legitimate row lost");
+                var detail=output.Single(r=>r.RowNumber==3);
+                if(detail.Qty!=22 || detail.ConfirmedDetailDecision!="Include" ||
+                    TenderImportInspectionService.ClassifyQuantityCandidate(detail.ItemName,detail.Spec)!="Excluded")
+                    throw new Exception("combined quantity auto admitted");
+            }
+            var after=Read(true);
+            if(after.Single(r=>r.RowNumber==4).ConfirmedDetailDecision!="Exclude")throw new Exception("excluded preview lost");
+            settings.RowClassifications[0].RowToken="STALE";
+            try { Read(); throw new Exception("stale decision accepted"); }
+            catch(InvalidDataException e) when(e.Message.Contains("與目前明細不符")){}
+            Console.WriteLine($"D203 manual={manual} preview=4 unresolved=2 final=3 price=370 combinedQuantityExcluded=true staleRejected=true");
+        }
     }
 }
