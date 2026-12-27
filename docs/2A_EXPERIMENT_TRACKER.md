@@ -856,3 +856,8 @@
 - 實際 target CreateFromUploadAsync/V1 GetVersionQuantityScopeAsync：4 Included、2 Excluded，鋼筋2000kg/混凝土200m3，名稱純工排除、備註純工誤入；同案 V2 以 server token 及人工 Exclude row3/5/6，實際保存後 3 Included/3 Excluded，2000kg/100m3，兩版本12明細各386000元。按逐列對帳 D198 原則人工查看實際日誌，未直接執行 D198 Python scorer 或模型 Run。服務層+實際 DB，非 HTTP/瀏覽器。
 - 根因：FinalBidService.IsHistoryCandidate 的 Manual 分支通過，但 TwoAScopePolicy.ExcludesMaterialQuantity 只涵蓋窄範圍明示排除與合列；TwoAPreprocessService 只使用名稱+規格，Note 不進判斷；TenderExcelParser 的 ExplicitNote 只在 DTO，持久化 Note 為完整列，SourceEvidenceJson 只有量價快照（target另有核定決策）。FinalBidImportService 拒絕 target QuantityDecision，歷史改用草稿審核。普通材料 mapping 不等於實際用量核定。
 - 下一步 D206：固定本輪基準，在隔離分支設計共用工料核定契約，單獨保存可信備註及核定證據，防一般 mapping 自動把明示純工送入歷史；明確人工包含/排除與重複關聯、材料ID及單位不同層，合列未核定保持待審且不放寬自動發布，價格完整保留；保護舊快照與已發布歷史，需測舊資料相容、重新發布及兩入口同檔核對。D204 規則只作候選，不把合成樣本當真實精度。未驗產品修復、真實精度、組員87% 或正式 DB。
+
+## D206 前置口徑澄清 — 連工帶料（2026-12-27）
+
+- 使用者再次提出鋼筋連工帶料應納入歷史量，依估算部既有工料定義確認原則：含料且數量代表獨立實際材料物理量者，應納入；純工不納入；未知或可能與其他列重複者待核對，不能僅因「加工」「連工帶料」字樣排除，也不因文字提示直接自動入量。適用兩入口，價格獨立完整保留。
+- D205 測得的人工作業 2000kg 是暫排待核定 200kg 合列的基準，並非完整真值。D206 增設合列已核定為獨立材料場景：期待 2200kg（四筆鋼筋原量3200kg扣純工1000kg），混凝土100m3，價格386000元。另測同一批重複量不入、尚無證據維持待審，避免以同重量直接去重；兩入口一致並保存證據。2200kg 為條件式預期，尚未執行測試或修改產品/DB/部署，D205歷史測量結果不改寫。
