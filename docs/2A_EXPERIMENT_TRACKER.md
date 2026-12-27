@@ -802,3 +802,11 @@
 - 初次單量欄 52079744016 PASS。027fa0a 的 52079857950 FAIL，誤以為多欄自動取左欄，檢查 TenderExcelParser 後淘汰此假設，改驗證無唯一公式時雙方拒絕。
 - d0c1a89 的 52079992146 在未儲存公式數值的合成檔失敗。改由 ClosedXML 儲存公式計算結果，8e9389646c81dcbd7e5cb3071ac991bff0c9cc09 CI 52080024798 D196、預設回歸及 D199 PASS。單欄 8 組、人工指定第 8 欄 4 組、唯一 H×E 公式 4 組逐列一致，每入口共 96 列次。另 4 組缺唯一公式且未指定欄位，兩邊皆拒絕。不能從數量欄名稱直接推斷優先序，未驗證公式指向錯欄的情形。
 - 另觀測 16 組解析成功後 AnalysisCaseService.ValidateUploadStructure 均未通過，模擬檔無已確認工程大項，須先在預檢確認。決標 Import 有自己的審核限制，未測是否存檔。下一步同案補工程大項確認前後對照、驗證兩入口保存與材料量資格。未驗證真實準確度或組員模型。
+
+## D200 工程大項確認與材料用量資格差異（2026-12-27）
+
+- test/d200-scope-20261227 自 8e938964 建立，tests/WorkbookParserTests/Program.cs 新增 --d200，.github/workflows/d200.yml 執行 D200/D199/D196 及預設回歸。最終 3107cceaac56969258a41dd3c9d2172f4bf4b688，CI 52083009997 全 PASS（第一輪 52082918447 PASS）。無產品碼新增修改、無合併部署或 DB 異動。
+- 10 筆獨立預設真值合成 XLSX。未確認工程大項時 ValidateUploadStructure 拒絕，依正確工程大項及來源 token 確認後通過。CreateUploadVersionEntity / ToPreprocessSourceItems / TwoAPreprocessService.BuildItem 逐列核對記憶體版本、原量價及分類，未執行 DB 實體保存或單位換算；量以同單位 KG / M3 加總。History 手動對應情境由測試直接建立 Manual、有效材料名稱及 ID，呼叫 FinalBidService.IsHistoryCandidate，不代表 MaterialMappingService 或實際發布成功。
+- 新案篩選：10 筆中 4 筆與合成核定資格不符（2 筆明示連工帶料且已知唯一供料來源被排除、2 筆名稱為材料但備註僅工資誤納入）。兩筆工資名稱明示者正確排除；非結構體基礎列正確排除。鋼筋核定 2500 kg、條件篩選合計 2300 kg（少500、多300，淨-8%）；混凝土核定42 m3、篩選37 m3（少10、多5，淨-11.90%）。
+- 直接設 Manual 後歷史資格測試 6/10 筆不同（2 純工名稱、2 純工備註誤納、2 合列排除）；篩選 3500 kg/69 m3（+40%/+64.29%）。這是風險重現，不是實際 DB 污染或正式歷史誤差率。MaterialMappingService.UpdateMaterialMapping 有其他審核與換算條件，後續需用隔離 DB 驗證普通人工對應及發布，不得推論已污染307等真實案。
+- 人工材料量 Exclude 可修正備註純工兩列，確認儲存在版本 SourceEvidenceJson，原量價未變；已知合列仍不能由 TargetQuantityReview 選 Rebar，舊 token 正確拒絕。兩入口共有的 TwoAScopePolicy.ExcludesMaterialQuantity 保留。依 D168/D169：不因含料推定唯一物理量，不直接放寬現行發布。下一階段建立共用且獨立於工程大項的工料判斷證據（名稱、規格、明確備註、衝突及否定詞、單位、同量重複線索），比較規則＋TF-IDF 審核候選，明確純工排除、含料待核定、合列與重複待核定，與既有人工審核整合。用公開/合成及獨立核定真值比較逐列和 D198 指標；保留全部工程價格明細，不改估算模型。
