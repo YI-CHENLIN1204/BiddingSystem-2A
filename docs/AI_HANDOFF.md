@@ -1,3 +1,9 @@
+## 2026-12-27 — D203 摘要歧義修正
+
+- fix/d203-summary-review-20261227 93a8e2ef809a1833dbaadd2d8604550338bd9ec1，CI 52119389845 parser/frontend SUCCESS，詳 docs/2A_EXPERIMENT_TRACKER.md 0ffb5452851f7e59404f9d1ced090629e312a98d。新增明細／摘要人工確認，Parser 預檢保留具物理量的鋼筋/混凝土合計歧義列，兩入口未決拒絕，人工 Include 才保留價格來源，Exclude 移除；普通摘要維持排除，工料合計仍不自動入材料量。
+- --d203 自動/人工欄位均 PASS，2歧義待審、確認後3列370測試金額且SUM摘要不重計。--d202 48/48，漏列0／值錯0，預檢物理資格仍17差異。D200/D199/D196/131回歸、前端 npm build PASS。舊 token 需重預檢。尚未驗證完整HTTP、DB實際保存/歷史發布、瀏覽器流程及真實標單精度；其他單位/材料/純價摘要歧義尚未擴充。
+- 下一步 D204 工料否定詞及變更語意，另做新案驗證；維持分離價格與材料量、人工核定及隔離DB驗證。不改估算模型，未合併部署。
+
 ## 2026-12-27 — D202 擴大工料測試與 Excel 漏列
 
 - tests/D202ChargeChallenge/panel.tsv、run202.py 4cb33f4017c659f6810554ece22ae594289586a9，詳 docs/2A_EXPERIMENT_TRACKER.md ceeff51e5af2438c5de7600e8ea6817acae5e06a。6案48列合成挑戰，固定D201/D198，兩輪一致、py_compile PASS。規則23正4錯21待審，備註未增總正確數；「非業主供料」「不包含人工費」兩排除候選會少算2200kg/34m3，須保留覆核。TF-IDF強制Top1 21/48正（含備註），不啟用。
