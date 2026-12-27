@@ -1,0 +1,21 @@
+name: D200 scope
+on:
+  push:
+    branches: [test/d200-scope-20261227]
+permissions:
+  contents: read
+jobs:
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/WorkbookParserTests -- --d200
+      - run: dotnet run --project tests/WorkbookParserTests --no-build -- --d199
+      - run: dotnet run --project tests/WorkbookParserTests --no-build -- --d196
+      - run: dotnet run --project tests/WorkbookParserTests --no-build
