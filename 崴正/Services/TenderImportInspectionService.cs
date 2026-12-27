@@ -32,7 +32,8 @@ public static class TenderImportInspectionService
         string[] QuantityReviewOptions,
         string? ConfirmedQuantityDecision,
         bool RequiresDetailReview,
-        string? ConfirmedDetailDecision
+        string? ConfirmedDetailDecision,
+        string ExplicitNote
     );
 
     public sealed record QuantitySummary(
@@ -161,7 +162,7 @@ public static class TenderImportInspectionService
                 TenderRowClassification.Token(item), classification.WorkName, classification.MajorCategory, classification.State,
                 classification.Reason, item.ConfirmedMajorCategory,
                 TargetQuantityReview.Options(item), item.ConfirmedQuantityDecision,
-                item.RequiresDetailReview, item.ConfirmedDetailDecision);
+                item.RequiresDetailReview, item.ConfirmedDetailDecision, item.ExplicitNote);
         }).ToArray();
 
         QuantitySummary CreateSummary(string type, string label, string unit)
