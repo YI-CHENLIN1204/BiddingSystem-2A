@@ -98,15 +98,25 @@ namespace 崴正.Services
                     );
                 }
 
+                bool bundleReview = TargetQuantityReview.HistoryBundle(bidItem);
+                if (bundleReview)
+                {
+                    if (!confirmCoreQuantity || bidItem.IsIgnored || !TargetQuantityReview.CanConfirmBundle(bidItem,material.MaterialName) ||
+                        !_finalBidService.CanUseMaterialUnit(bidItem.Unit,material.UnitId))
+                        return ServiceResult.Validation("連工帶料必須明確核定獨立實際材料量、材料類別及單位。");
+                }
+                else if (TargetQuantityReview.HistoryExcluded(bidItem) && TargetQuantityReview.Note(bidItem.SourceEvidenceJson)!=null)
+                    return ServiceResult.Validation("此工項不符合材料數量採計，保留原始價格。");
+
                 // Re-evaluate on the server: displaying/staging identity evidence is not approval.
                 var coreReview = SafeMaterialDictionary.Load(_context).ReviewPendingCoreIdentity(
                     bidItem.ProjectMaster.HistoryStatus == "Draft", bidItem.IsIgnored,
                     bidItem.MappingStatus, bidItem.MaterialId, bidItem.MappingIssueCode,
                     bidItem.ItemName, bidItem.Spec, bidItem.Unit, bidItem.Qty,
                     _finalBidService.CanUseMaterialUnit);
-                if (confirmCoreQuantity && coreReview is null)
+                if (confirmCoreQuantity && coreReview is null && !bundleReview)
                     return ServiceResult.Conflict("材料候選已變更，請重新載入審核資料。");
-                if (coreReview is not null)
+                if (coreReview is not null && !bundleReview)
                 {
                     if (!confirmCoreQuantity)
                         return ServiceResult.Validation("請先確認本筆實際材料用量、工料範圍及重複計量。");
@@ -124,8 +134,9 @@ namespace 崴正.Services
                 string? keyword = SafeMaterialDictionary.QualifiedKeyword(bidItem.ItemName, bidItem.Spec);
                 string? dictionaryWarning = null;
 
-                if (coreReview is not null)
+                if (coreReview is not null || bundleReview)
                 {
+                    if (bundleReview) bidItem.SourceEvidenceJson=TargetQuantityReview.Save(bidItem.SourceEvidenceJson,TargetQuantityReview.HistoryChoice(bidItem,material.MaterialName));
                     // A reviewed row does not establish a reusable qualified alias.
                     keyword = null;
                     dictionaryWarning = "已儲存本筆人工核定；身份候選不學習通用字典。";
@@ -224,7 +235,7 @@ namespace 崴正.Services
                             mappingStatus =
                                 "Manual",
                             dictionaryWarning,
-                            coreQuantityConfirmed = coreReview is not null
+                            coreQuantityConfirmed = coreReview is not null || bundleReview
                         }
                 );
 
