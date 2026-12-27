@@ -1,3 +1,9 @@
+## 2026-12-27 — D202 擴大工料測試與 Excel 漏列
+
+- tests/D202ChargeChallenge/panel.tsv、run202.py 4cb33f4017c659f6810554ece22ae594289586a9，詳 docs/2A_EXPERIMENT_TRACKER.md ceeff51e5af2438c5de7600e8ea6817acae5e06a。6案48列合成挑戰，固定D201/D198，兩輪一致、py_compile PASS。規則23正4錯21待審，備註未增總正確數；「非業主供料」「不包含人工費」兩排除候選會少算2200kg/34m3，須保留覆核。TF-IDF強制Top1 21/48正（含備註），不啟用。
+- test/d202-challenge-20261227 986c25eaac36d1c62e740558811ecf875acaa7f3 CI 52111390019，既有D200/D199/D196及131回歸 PASS，D202 FAIL 47/48，漏 A7「混凝土工料合計」22m3，其他值一致。TenderExcelParser 摘要篩選含「合計」即跳過，保留失敗驗證。
+- 下一步D203隔離修正摘要歧義，保留真正摘要不重複計價；再修工料否定詞及隔離DB人工核定/發布。未修改產品、正式DB或部署；未驗真實精度及組員模型。
+
 ## 2026-12-27 — D201 工料性質證據研究
 
 - tests/D201ChargeEvidence/{charge,panel,run,dev_checks}.py，最終 792874d7f57ebba13c84b0ee6f0fcecf9cff2c64，詳 docs/2A_EXPERIMENT_TRACKER.md d1aeeae53dfbfb9bbbfedac6f9b8999dc58e72bd。Python/sklearn 兩輪一致及12邊界、py_compile PASS；18參考/12驗證/32合成挑戰，非真實精度。
