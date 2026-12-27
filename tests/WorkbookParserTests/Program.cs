@@ -735,13 +735,23 @@ static class ScopeAuditD200
             if(row.ItemName!=z.Name || row.Spec!=z.Spec || row.Qty!=z.Qty || row.ExplicitNote!=z.Note ||
                 snapshot.Quantity!=z.Qty || snapshot.Amount!=z.Qty*10 || snapshot.MajorCategory!=z.Major)
                 throw new Exception("independent source check "+n);
-            var item=build.Invoke(null,new[]{source[n],null})!;
+            var effective=TargetQuantityReview.Effective(snapshot.ItemName,snapshot.Spec,snapshot.Unit,snapshot.Quantity,snapshot.SourceEvidenceJson);
+            var item=build.Invoke(null,new[]{source[n],effective})!;
             string status=(string)item.GetType().GetProperty("Status")!.GetValue(item)!;
             bool target=status=="Included";
             var bid=new 崴正.Models.FinalBidItem{ItemName=row.ItemName,Spec=row.Spec,Qty=row.Qty,Unit=row.Unit,
                 Note=row.Note,MajorCategoryOverride=row.ConfirmedMajorCategory,MaterialId=1,
                 Material=new 崴正.Models.MaterialMaster{MaterialId=1,MaterialName=z.Family},MappingStatus="Manual"};
+            bool legacy=(bool)historyGate.Invoke(historyService,new object[]{bid})!;
+            bid.SourceEvidenceJson=TargetQuantityReview.WithNote(null,row.ExplicitNote);
             bool history=(bool)historyGate.Invoke(historyService,new object[]{bid})!;
+            bool bundle=z.Name.Contains("連工帶料");
+            bool expectedBeforeReview=z.Truth&&!bundle;
+            if(target!=expectedBeforeReview || history!=expectedBeforeReview)
+                throw new Exception($"D208 unexpected unreviewed scope row {n+2}: target={target}, history={history}, expected={expectedBeforeReview}");
+            if(bundle && status!="Pending") throw new Exception("unreviewed bundle must remain pending");
+            if(bundle && legacy) throw new Exception("legacy bundle unexpectedly included");
+            if(n is 7 or 9 && !legacy) throw new Exception("legacy no-note behavior changed without migration");
             bool permitted=TargetQuantityReview.IsAllowed(row,z.Family=="鋼筋"?"Rebar":"Concrete");
             if(z.Name.Contains("連工帶料") && !permitted) blockedBundle++;
             if(target!=z.Truth)targetWrong++;
@@ -754,7 +764,7 @@ static class ScopeAuditD200
         }
         foreach(var (family,sum) in sums) Console.WriteLine($"D200 totals {family} approved={sum[0]} target={sum[1]} manualHistory={sum[2]}");
         Console.WriteLine($"D200 targetWrong={targetWrong} historyWrong={historyWrong} blockedBundle={blockedBundle}");
-        if(targetWrong!=4 || historyWrong!=6 || blockedBundle!=2)
+        if(targetWrong!=2 || historyWrong!=2 || blockedBundle!=0)
             throw new Exception("unexpected baseline; review evidence");
         // The two ambiguous note-only rows can be corrected at the existing target review gate.
         foreach(var confirm in choice.RowClassifications!.Where(x=>x.RowNumber is 9 or 11))
@@ -779,13 +789,28 @@ static class ScopeAuditD200
         }
         var bundled=choice.RowClassifications.Single(r=>r.RowNumber==7);
         bundled.QuantityDecision="Rebar";
-        try { Read(new[]{choice}); throw new Exception("bundle unexpectedly allowed"); }
+        choice.RowClassifications.Single(r=>r.RowNumber==8).QuantityDecision="Concrete";
+        var bundleReviewed=Read(new[]{choice});
+        var bundleVersion=(崴正.Models.AnalysisBidVersion)create.Invoke(null,new object?[]{1,3,data,"D200.xlsx",null,bundleReviewed})!;
+        var bundleStored=bundleVersion.Items.ToList();
+        var bundleSource=(System.Collections.IList)toSource.Invoke(null,new object[]{bundleStored})!;
+        for(int n=0;n<cases.Length;n++)
+        {
+            var snap=bundleStored[n]; var z=cases[n];
+            var decision=TargetQuantityReview.Effective(snap.ItemName,snap.Spec,snap.Unit,snap.Quantity,snap.SourceEvidenceJson);
+            var item=build.Invoke(null,new[]{bundleSource[n],decision})!;
+            bool included=(string)item.GetType().GetProperty("Status")!.GetValue(item)! == "Included";
+            if(included!=z.Truth) throw new Exception("reviewed target truth mismatch "+(n+2));
+            if(snap.Quantity!=stored[n].Quantity||snap.Amount!=stored[n].Amount||snap.UnitPrice!=stored[n].UnitPrice) throw new Exception("source changed");
+        }
+        bundled.QuantityDecision="Concrete";
+        try { Read(new[]{choice}); throw new Exception("wrong family unexpectedly allowed"); }
         catch(InvalidDataException ex) when(ex.Message.Contains("人工材料量確認")) { }
-        bundled.QuantityDecision=null;
+        bundled.QuantityDecision="Rebar";
         choice.RowClassifications[0].RowToken="STALE";
         try { Read(new[]{choice}); throw new Exception("stale row token unexpectedly allowed"); }
         catch(InvalidDataException ex) when(ex.Message.Contains("人工工程大項確認")) { }
-        Console.WriteLine("D200 manual exclusion saves evidence and source values; bundled inclusion and stale token rejected");
+        Console.WriteLine("D208 D200 successor: note-only labor excluded, bundles reviewed, source values retained, wrong family and stale token rejected");
         return 0;
     }
 }
