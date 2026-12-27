@@ -1,3 +1,9 @@
+## 2026-12-27 — D200 工程大項與工料資格
+
+- test/d200-scope-20261227，tests/WorkbookParserTests/Program.cs、.github/workflows/d200.yml 最終 3107cceaac56969258a41dd3c9d2172f4bf4b688，52083009997 D200/D199/D196/131 回歸 PASS。詳 docs/2A_EXPERIMENT_TRACKER.md 7aa5ec8bdb1f93b0aee9a29db7325383b7f80fa0。無產品碼新增修改、合併部署或 DB 異動。
+- 10 筆合成標單正確確認工程大項後結構驗證通過。新案分類少算合列2筆、多算備註純工2筆。人工標記 Manual 的歷史資格檢查可通過名稱及備註純工共4筆、排除合列2筆；非真正人工 mapping API 或發布。人工 Exclude 可保留原量價修正備註純工，合列無法核定納入，舊 token 拒絕。
+- 下一步建立共用工料證據／含料合列待核定／明示純工／矛盾待審，沿 D168/D169 不直接放寬發布，與 D198 核對工具及隔離 DB 驗證人工對應、歷史發布。未測真實準確率或組員模型。
+
 ## 2026-12-27 — D199 兩入口 Excel 解析
 
 - test/d199-upload-parity-20261227 的崴正/Services/FinalBidImportService.cs 50be4f6 抽出解析方法，tests/WorkbookParserTests/Program.cs 與 .github/workflows/d199.yml 最終 8e9389646c81dcbd7e5cb3071ac991bff0c9cc09。詳 docs/2A_EXPERIMENT_TRACKER.md 8bc17d58e6213f70b9bb631897953b0e8cbf0c19。未合併、部署或更動資料庫。
