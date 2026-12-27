@@ -1,0 +1,13 @@
+name	spec	note	unit	qty	linked	charge
+鋼筋加工工資	D19 SD420	本列包含鋼筋本體	KG	1500	0	unknown
+預拌混凝土澆灌工資	3500psi	已含材料	Ｍ３	20	0	unknown
+鋼筋綁紮工資	D10 SD280	不包含任何材料費	KG	140	0	labor
+混凝土施工	3500psi	僅為人工費，不含任何材料	Ｍ３	14	0	labor
+鋼筋材料費	D25 SD420	未含人工費及料費	KG	1300	0	unknown
+混凝土材料價款	280kgf/cm2	不含人工及材料	M3	23	0	unknown
+鋼筋工程	D16 SD420W	非業主供料，詳合約	KG	900	0	unknown
+預拌混凝土材料費	3500psi	由包商購料，不計施工費	M3	10	0	material
+鋼筋材料	D16 SD420W	不含加工工資，工資另計	KG	700	0	material
+混凝土供料與施工	3500psi	原約僅供料，修訂後含工錢	M3	37	0	unknown
+鋼筋工資	D25 SD420	並非不含料	KG	520	0	unknown
+混凝土材料	3500psi	本列不包含人工費；與另一筆材料量重複	M3	28	1	unknown
