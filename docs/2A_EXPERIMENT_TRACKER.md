@@ -794,3 +794,11 @@
 - python tests/D198QuantityRecovery/recovery.py --fixture split.json raw/boq.csv 沿 D197 的 D067 留出 24 案。每案每材料 7 情境，共 336 組，逐組核對固定合成總量與漏算、多算、待審、重複標記。兩輪 cmp PASS。僅模擬解析後錯誤，無 Excel 或組員模型實測。
 - 鋼筋／混凝土按案等權平均。各漏一列時，含排除列的狀態與計入量完全相符比例同為 93.75%／87.50%。漏最小筆的總量絕對百分比誤差 5.5495%／9.7601%，漏最大筆 27.5792%／60.5460%。最大筆重計、同量工另計、最大筆待審暫不計，絕對誤差同漏最大筆。若漏最大筆且同量施工列誤入，淨誤差為零，逐列少算加多算除核定量為 55.1584%／121.0920%，此值可超過 100%，非準確率。
 - 實際對帳模式以 approved.csv parsed.csv 代替 --fixture 和兩參數，格式見腳本。獨立核定含應排除列，來源鍵需穩定，僅支援非負 kg、m3。整案缺失、額外案核定量為零時比例留空、異單位、非法數值與狀態及重複核定鍵測試 PASS。逐列差額需人工追查，同量不自動判重。下一步以同檔兩入口核對定位鍵、工料和數量，尚缺真實核定資料與組員模型口徑。
+
+## D199 兩入口 Excel 解析對照（2026-12-27）
+
+- test/d199-upload-parity-20261227 從 9da8006 建立。崴正/Services/FinalBidImportService.cs 50be4f6744d3d4906472f6cd2bc087ee08c3ad87 抽出原 Import 的解析呼叫為私有 ParseFinalUpload，保留既有參數與例外處理，釋放 stream。tests/WorkbookParserTests/Program.cs 與 .github/workflows/d199.yml 由 9bf5cb6 起加入測試。未合併部署，無資料庫異動。
+- dotnet run --project tests/WorkbookParserTests -- --d199。以反射直接執行 AnalysisCaseService.ParseUpload、FinalBidImportService.ParseFinalUpload，將同份 XLSX 及同選項逐列對預定工作表、列號、品名、單位、數量、單價、複價及備註，再互比完整 DTO。甲乙區同列不同量，SD420、SD420W、同量純工及混凝土各自保留，排除小計。僅測讀取，未執行材料加總、工料判定、API、資料庫或歷史發布。
+- 初次單量欄 52079744016 PASS。027fa0a 的 52079857950 FAIL，誤以為多欄自動取左欄，檢查 TenderExcelParser 後淘汰此假設，改驗證無唯一公式時雙方拒絕。
+- d0c1a89 的 52079992146 在未儲存公式數值的合成檔失敗。改由 ClosedXML 儲存公式計算結果，8e9389646c81dcbd7e5cb3071ac991bff0c9cc09 CI 52080024798 D196、預設回歸及 D199 PASS。單欄 8 組、人工指定第 8 欄 4 組、唯一 H×E 公式 4 組逐列一致，每入口共 96 列次。另 4 組缺唯一公式且未指定欄位，兩邊皆拒絕。不能從數量欄名稱直接推斷優先序，未驗證公式指向錯欄的情形。
+- 另觀測 16 組解析成功後 AnalysisCaseService.ValidateUploadStructure 均未通過，模擬檔無已確認工程大項，須先在預檢確認。決標 Import 有自己的審核限制，未測是否存檔。下一步同案補工程大項確認前後對照、驗證兩入口保存與材料量資格。未驗證真實準確度或組員模型。
