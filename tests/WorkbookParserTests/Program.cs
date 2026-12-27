@@ -559,9 +559,11 @@ static class UploadParity
         const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
         var analysis = typeof(AnalysisCaseService).GetMethod("ParseUpload", flags)!;
         var final = typeof(FinalBidImportService).GetMethod("ParseFinalUpload", flags)!;
-        foreach (bool dual in new[]{false,true})
+        foreach (string layout in new[]{"single","dual","formula"})
         foreach (bool priced in new[] {true,false})
         {
+            bool dual=layout!="single";
+            if(layout=="formula" && !priced) continue;
             using var book = new XLWorkbook();
             string[] names = {"甲區明細","乙區明細"};
             string[] titles = {"項次","工項名稱","單位","數量","單價","複價","備註"};
@@ -589,7 +591,8 @@ static class UploadParity
                     if (priced)
                     {
                         sheet.Cell(r,5).Value=10;
-                        sheet.Cell(r,6).Value=10*qty;
+                        if(layout=="formula") sheet.Cell(r,6).FormulaA1=$"H{r}*E{r}";
+                        else sheet.Cell(r,6).Value=10*qty;
                     }
                     sheet.Cell(r,7).Value=notes[j];
                 }
@@ -608,12 +611,26 @@ static class UploadParity
                     ExcelBytes=data, FileName=file, IncludedSheetNames=selected, ColumnSelections=columns
                 }),final.GetParameters()[0].ParameterType);
                 var tuple=(System.Runtime.CompilerServices.ITuple)analysis.Invoke(null,new object?[]{data,file,selected,columns})!;
-                if (tuple[0] is not true) throw new Exception("analysis failed");
+                if(layout=="dual" && !manual)
+                {
+                    string reason=System.Text.Json.JsonSerializer.Serialize(tuple[2],new System.Text.Json.JsonSerializerOptions {
+                        Encoder=System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+                    try { final.Invoke(null,new[]{request}); }
+                    catch(System.Reflection.TargetInvocationException ex) when(ex.InnerException is InvalidDataException err &&
+                        err.Message.Contains("無唯一複價公式") && tuple[0] is false && reason.Contains("無唯一複價公式"))
+                    {
+                        Console.WriteLine($"D199 guarded priced={priced} sheets={selected.Length}");
+                        continue;
+                    }
+                    throw new Exception("missing ambiguity guard: "+reason);
+                }
+                if (tuple[0] is not true) throw new Exception("analysis failed "+layout);
                 var a=(List<崴正.Models.TenderImportRowDto>)tuple[1]!;
                 var b=(List<崴正.Models.TenderImportRowDto>)final.Invoke(null,new[]{request})!;
                 var validation=typeof(AnalysisCaseService).GetMethod("ValidateUploadStructure",flags)!.Invoke(null,new object[]{a});
+                if(selected.Length==2 && !manual) Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(validation,new System.Text.Json.JsonSerializerOptions { Encoder=System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
                 var first=a.Single(x=>x.SheetName==selected[0] && x.RowNumber==2);
-                Console.WriteLine($"D199 dual={dual} first={first.Qty} analysisStructureOK={validation==null} priced={priced} manual={manual} sheets={selected.Length} analysis={a.Count} final={b.Count}");
+                Console.WriteLine($"D199 layout={layout} first={first.Qty} analysisStructureOK={validation==null} priced={priced} manual={manual} sheets={selected.Length} analysis={a.Count} final={b.Count}");
                 foreach (var rows in new[]{a,b})
                 {
                     if(rows.Count!=selected.Length*4) throw new Exception("count mismatch");
@@ -622,8 +639,6 @@ static class UploadParity
                     {
                         var x=rows.Single(r=>r.SheetName==n && r.RowNumber==i+2);
                         var q=quantities[i]*(Array.IndexOf(names,n)+1);
-                        // Observe current leftmost behavior separately from the scenario's final quantity.
-                        if(dual && !manual) q+=100;
                         if(x.ItemName!=items[i] || x.Unit!=units[i] || x.Qty!=q || x.ExplicitNote!=notes[i]
                            || (priced ? x.UnitPrice!=10 || x.Amount!=10*q : x.UnitPrice!=null || x.Amount!=null))
                             throw new Exception($"unexpected {n} {i+2} {x.ItemName} {x.Unit} {x.Qty} {x.ExplicitNote} {x.UnitPrice} {x.Amount}");
