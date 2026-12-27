@@ -1,0 +1,48 @@
+name: D207 isolated history review
+on:
+  push:
+    branches: [fix/d207-review-ui-20261228]
+    paths:
+      - 'tests/D207ReviewUi/**'
+      - '崴正/Services/**'
+      - 'frontend/src/**'
+      - '.github/workflows/d207.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  close-date-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: d207_fixture
+          POSTGRES_USER: d207_fixture
+          POSTGRES_PASSWORD: d207_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U d207_fixture -d d207_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/D207ReviewUi/D207ReviewUi.csproj -c Release
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
