@@ -1,6 +1,12 @@
 using ClosedXML.Excel;
 using 崴正.Services;
 
+if (args is ["--d202",var fixturePath])
+{
+    D202Replay.Run(fixturePath);
+    return;
+}
+
 if (args is ["--d200"])
 {
     Environment.ExitCode=ScopeAuditD200.Run();
@@ -769,5 +775,53 @@ static class ScopeAuditD200
         catch(InvalidDataException ex) when(ex.Message.Contains("人工工程大項確認")) { }
         Console.WriteLine("D200 manual exclusion saves evidence and source values; bundled inclusion and stale token rejected");
         return 0;
+    }
+}
+
+static class D202Replay
+{
+    public static void Run(string path)
+    {
+        var expected=File.ReadAllLines(path).Skip(1).Select(l=>l.Split('\t')).ToArray();
+        if(expected.Length!=48)throw new Exception("D202 fixture count");
+        using var wb=new XLWorkbook();
+        string[] headers={"項次","工項名稱","規格","單位","數量","單價","複價","備註"};
+        foreach(var group in expected.GroupBy(r=>r[0]))
+        {
+            var ws=wb.Worksheets.Add(group.Key);
+            for(int j=0;j<headers.Length;j++) ws.Cell(1,j+1).Value=headers[j];
+            foreach(var z in group)
+            {
+                int i=int.Parse(z[1]), r=i+1;
+                decimal q=decimal.Parse(z[7],System.Globalization.CultureInfo.InvariantCulture);
+                ws.Cell(r,1).Value=i; ws.Cell(r,2).Value=z[3]; ws.Cell(r,3).Value=z[4];
+                ws.Cell(r,4).Value=z[6]; ws.Cell(r,5).Value=q; ws.Cell(r,6).Value=10;
+                ws.Cell(r,7).Value=q*10; ws.Cell(r,8).Value=z[5];
+            }
+        }
+        using var bytes=new MemoryStream(); wb.SaveAs(bytes);
+        var rows=new TenderExcelParser().Parse(new MemoryStream(bytes.ToArray()),"D202.xlsx",expected.Select(z=>z[0]).Distinct().ToArray());
+        var index=rows.ToDictionary(x=>(x.SheetName,x.RowNumber));
+        int wrong=0, missing=0, mismatched=0, identified=0;
+        foreach(var z in expected)
+        {
+            if(!index.TryGetValue((z[0],int.Parse(z[1])+1),out var row))
+            {
+                missing++; Console.WriteLine($"D202 missing {z[0]}/{z[1]}"); continue;
+            }
+            decimal q=decimal.Parse(z[7],System.Globalization.CultureInfo.InvariantCulture);
+            bool same=row.ItemName==z[3] && row.Spec==z[4] && row.ExplicitNote==z[5] &&
+                row.Unit==z[6] && row.Qty==q && row.UnitPrice==10 && row.Amount==q*10;
+            if(!same) mismatched++;
+            var candidate=TenderImportInspectionService.ClassifyQuantityCandidate(row.ItemName,row.Spec);
+            bool matchedFamily=candidate==(z[2]=="rebar"?"Rebar":"Concrete");
+            if(matchedFamily) identified++;
+            if(matchedFamily!=(z[10]=="1")) wrong++;
+            Console.WriteLine($"D202 row {z[0]}/{z[1]} values={same} candidate={candidate} approved={z[10]}");
+        }
+        var extra=rows.Count-expected.Length+missing;
+        Console.WriteLine($"D202 replay rows={rows.Count} missing={missing} extra={extra} valueMismatch={mismatched} candidateMatches={identified} candidateVsPhysicalTruthMismatch={wrong}");
+        // This is a diagnostic, not a claim that all candidate quantities are valid.
+        if(extra!=0 || missing!=0 || mismatched!=0) throw new Exception("D202 parser source fidelity");
     }
 }
