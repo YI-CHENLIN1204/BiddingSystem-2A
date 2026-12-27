@@ -1,3 +1,11 @@
+## 2026-12-28 — D207 決標回寫核定UI／新標單上傳數量Run閘門
+
+- 使用者術語澄清：決標回寫（已決標標單建立歷史參考，核定後發布）及新標單上傳（供異常比較的目標標單）共用材料量解析原則，不合併功能或估算模型。
+- 隔離 fix/d207-review-ui-20261228 `8d21d23be98fb76d9980e34b0a3d794d9b1c6531`，CI 52145867947/job161245232602 89 assertions PG16/.NET10 SUCCESS，job161245232304 npm ci/vue-tsc/Vite SUCCESS；3既有 nullable warnings。詳 tracker 673e2e644762ca9a07e704d098f4a084779491e7，tests/D207ReviewUi/、.github/workflows/d207.yml。
+- 崴正/Services/FinalBidQueryService.cs 修正數量候選顯示及新增合列核定提示/狀態/原始備註，frontend/src/views/FinalBidView.vue 接既有 confirmCoreQuantity API flag 與人工排除價格保留；AnalysisCaseService.cs scope unresolvedBundleCount，未核定結構體合列拒絕數量Run且不保存，frontend/src/views/AnalysisCaseDetailView.vue 停用數量分析並提示新增版本，價格分析獨立。未更動估算算法。
+- 實際服務/DB：GetMappingItems 合列可核定提示、純工非量候選、核定後正確；V1未核定Run拒絕且零寫入，價格Run成功；V2 2200kg/100m3且實際數量Run成功恰一筆，V3明確排除合列2000kg/100m3，三版各386000元；D206歷史流程回歸通過。
+- D208：實際HTTP／瀏覽器、新舊快照及編輯撤核定、核定理由與同批重複列關聯證據、完整parser regression（D200舊禁止合列確認預期須更新）。目前前端僅build，未驗瀏覽器；人工排除非自動判重；其他未知工料未全面防護。未合併部署、無正式DB或migration、未測真實標單準確率或組員87%。
+
 ## 2026-12-27 — D206 共用工料核定與歷史發布閘門
 
 - 隔離 fix/d206-quantity-review-20261227 `04bff05caab95dfb5d57886b489d2bcc0b4a5bf4` 最終 CI 52125369112/job161179570385 SUCCESS 72 assertions，PG16/.NET10；初版 52125070387 56 PASS，中間 52125337150 FAIL（摘要匿名投影 CS1061/CS1503，改用 reviewEntities），最終3既有 nullable warnings。詳 tracker b2d06bd3da09d64eced8225ae4c2a67c4af1e83d。測試 tests/D206QuantityReview/、.github/workflows/d206.yml。
