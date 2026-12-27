@@ -43,7 +43,7 @@ public class TenderImportController : ControllerBase
             await excelFile.CopyToAsync(stream, cancellationToken);
             stream.Position = 0;
             var parser = new TenderExcelParser();
-            var rows = parser.Parse(stream, excelFile.FileName, names, columnSelections: columns);
+            var rows = parser.Parse(stream, excelFile.FileName, names, columnSelections: columns, allowUnresolvedDetailReview: true);
             if (rows.Count == 0)
                 return BadRequest(new { message = "選取的工作表沒有可檢查的候選明細" });
             if (rows.Count > 5000)
@@ -81,7 +81,7 @@ public class TenderImportController : ControllerBase
                 try
                 {
                     using var parseStream = new MemoryStream(buffer.ToArray());
-                    parsed = parser.Parse(parseStream, excelFile.FileName, new[] { name }, maxScanCells: 250_000);
+                    parsed = parser.Parse(parseStream, excelFile.FileName, new[] { name }, maxScanCells: 250_000, allowUnresolvedDetailReview: true);
                 }
                 catch (Exception ex) when (ex is InvalidDataException || ex is ArgumentException || ex is NotSupportedException || ex is IOException)
                 {
