@@ -596,6 +596,8 @@ namespace 崴正.Services
                 preprocess.IncludedItemCount,
                 preprocess.ExcludedItemCount,
                 preprocess.PendingItemCount,
+                unresolvedBundleCount = orderedItems.Count(x => TwoAScopePolicy.IsQuantityEstimableMajorCategory(x.MajorCategory) &&
+                    TargetQuantityReview.Effective(x.ItemName,x.Spec,x.Unit,x.Quantity,x.SourceEvidenceJson)=="Pending"),
                 excludedQuantityCandidateCount = scopeRows.Count(x =>
                     x.Status == "Excluded" && x.CandidateType == "Excluded"),
                 items = scopeRows,
@@ -642,6 +644,10 @@ namespace 崴正.Services
             }
 
             var orderedItems = version.Items.OrderBy(x => x.AnalysisBidItemId).ToList();
+            var unresolvedBundleCount = orderedItems.Count(x => TwoAScopePolicy.IsQuantityEstimableMajorCategory(x.MajorCategory) &&
+                TargetQuantityReview.Effective(x.ItemName,x.Spec,x.Unit,x.Quantity,x.SourceEvidenceJson)=="Pending");
+            if(unresolvedBundleCount>0)
+                return ServiceResult.Validation($"此版本有 {unresolvedBundleCount} 筆連工帶料材料用量待核定，請新增標單版本確認獨立材料量或僅排除數量。尚未產生本次數量異常判定；工程價格仍可獨立分析。");
             var sourceItems = ToPreprocessSourceItems(orderedItems);
 
             var preprocess =
