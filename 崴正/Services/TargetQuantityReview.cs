@@ -78,10 +78,12 @@ public static class TargetQuantityReview
     public static bool CanConfirmBundle(FinalBidItem row,string materialName)
     {
         var choice=HistoryChoice(row,materialName);
-        var dto=new TenderImportRowDto{ItemName=row.ItemName,Spec=row.Spec,ExplicitNote=Note(row.SourceEvidenceJson)??"",Unit=row.Unit,Qty=row.Qty};
+        var dto=new TenderImportRowDto{ItemName=row.ItemName??"",Spec=row.Spec??"",ExplicitNote=Note(row.SourceEvidenceJson)??"",Unit=row.Unit??"",Qty=row.Qty};
         return HistoryBundle(row)&&choice!=null&&Family(row.ItemName,row.Spec)==choice&&Options(dto).Contains(choice)&&
             TwoAScopePolicy.IsQuantityEstimableMajorCategory(TwoAScopePolicy.ResolveEffectiveMajorCategory(row.MajorCategoryOverride,row.Category1,row.Category2,row.Category3));
     }
+    public static bool HistoryPending(FinalBidItem row) => Note(row.SourceEvidenceJson)!=null &&
+        Effective(row.ItemName,row.Spec,row.Unit,row.Qty,row.SourceEvidenceJson)=="Pending";
     public static bool HistoryExcluded(FinalBidItem row)
     {
         string? note=Note(row.SourceEvidenceJson);
