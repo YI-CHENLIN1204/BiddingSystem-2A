@@ -27,6 +27,10 @@ interface BidItem {
   contributesStructuralPrice?: boolean; contributesQuantityHistory?: boolean; quantityHistoryCategory?: string | null
   projectId: number; sourceFileName?: string | null; sheetName?: string | null
   explicitSupplyAndInstall?: boolean
+  bundleQuantityReview?: boolean
+  quantityReviewPending?: boolean
+  confirmedQuantityDecision?: string | null
+  explicitNote?: string | null
   draftAutoNeedsReview?: boolean; reviewCandidateMaterialId?: number | null
   itemName: string; spec?: string | null; unit?: string | null
   qty?: number | null; unitPrice?: number | null; materialId?: number | null
@@ -362,9 +366,9 @@ async function updateMapping(item: BidItem) {
     return
   }
   if (!materialId) { error.value = '請先選擇標準材料。'; return }
-  const confirmCoreQuantity = !!item.coreIdentityReview
+  const confirmCoreQuantity = !!item.coreIdentityReview || !!item.bundleQuantityReview
   if (confirmCoreQuantity && !window.confirm(
-    '確認本筆材料及實際用量？\n\n請確認所選材料、單位、工料範圍及是否重複計量。核定後仍須正式發布才會成為歷史基準。本次不學習通用字典。'
+    item.bundleQuantityReview ? '確認本筆連工帶料的數量是獨立實際材料用量，且未與其他列重複？\n\n確認後才納入材料數量，原價不變。本次不學習通用字典。' : '確認本筆材料及實際用量？\n\n請確認所選材料、單位、工料範圍及是否重複計量。核定後仍須正式發布才會成為歷史基準。本次不學習通用字典。'
   )) return
   // Refresh after a save must not discard untouched staged candidates on the same page.
   const staged = new Map(items.value.filter(row => row.finalBidItemId !== item.finalBidItemId &&
@@ -638,8 +642,16 @@ watch([status, majorCategoryFilter, issueCode, category, unit], resetAndLoad)
           <div class="d-flex justify-content-between align-items-center gap-2 mb-2 flex-wrap"><div class="small"><strong>目前標準材料：</strong><span v-if="item.materialName">{{ item.materialName }}</span><span v-else class="text-warning">尚未對應</span></div><div class="d-flex gap-2"><button class="btn btn-sm btn-outline-secondary" type="button" @click="openEdit(item)">修正標單資料</button><button class="btn btn-sm btn-outline-primary" type="button" :disabled="busyId === item.finalBidItemId" @click="excludeQuantityHistory(item)">{{ item.isIgnored ? "恢復價格／排除數量歷史" : "僅排除數量歷史" }}</button><button v-if="!item.isIgnored" class="btn btn-sm btn-outline-danger" type="button" @click="ignore(item)">忽略</button></div></div>
           <p v-if="!item.isIgnored && item.mappingIssueMessage" class="small text-warning-emphasis mb-2">{{ item.mappingIssueMessage }}</p>
           <p v-if="item.explicitSupplyAndInstall && !item.isIgnored" class="small text-warning-emphasis mb-2">
-            供料施工工項不納入純材料數量。工程金額依原分類及價款條件處理。
+            供料施工可能包含材料用量；須核對實際數量及重複計量。工程價格獨立保留。
           </p>
+          <div v-if="!item.isIgnored && (item.quantityReviewPending || item.bundleQuantityReview || item.confirmedQuantityDecision)" class="border rounded p-2 small mb-2">
+            <strong>材料用量核定：</strong>
+            <span v-if="item.quantityReviewPending" class="text-warning-emphasis">待核定，尚不能納入歷史資料</span>
+            <span v-else-if="item.confirmedQuantityDecision === 'Exclude'">已確認僅保留價格</span>
+            <span v-else-if="item.confirmedQuantityDecision">已核定獨立材料量</span>
+            <div v-if="item.explicitNote">原標單備註：{{ item.explicitNote }}</div>
+            <div v-if="item.bundleQuantityReview">若數量確為獨立材料用量，請選擇相容材料並按「核定材料用量」。若已包含於其他列，請按「僅排除數量歷史」；原始價格不變。</div>
+          </div>
           <p v-if="item.draftAutoNeedsReview" class="small text-warning-emphasis mb-2">此草稿需重新覆核材料數量資格。</p>
           <div v-if="reviewCandidate(item)" class="small mb-2">
             <span>未核定候選：{{ reviewCandidate(item)?.materialName }}</span>
@@ -647,7 +659,7 @@ watch([status, majorCategoryFilter, issueCode, category, unit], resetAndLoad)
               帶入本頁同來源候選（{{ reviewGroup(item).length }} 筆，逐筆核定）
             </button>
           </div>
-          <div v-if="!item.isIgnored" class="row g-2"><div class="col-md-4"><label class="form-label small fw-bold">材料分類</label><select v-model="selectedCategory[item.finalBidItemId]" class="form-select" @change="changeCategory(item)"><option value="">請選擇材料分類</option><option v-for="entry in filters.categories" :key="entry" :value="entry">{{ entry }}</option></select></div><div class="col-md-5"><label class="form-label small fw-bold">標準材料</label><select v-model="selectedMaterial[item.finalBidItemId]" class="form-select" :disabled="!selectedCategory[item.finalBidItemId]"><option :value="null">請選擇標準材料</option><option v-for="material in materialsFor(item)" :key="material.materialId" :value="material.materialId">{{ material.materialName }} ({{ material.unitName }})</option><option value="__NEW__">＋ 新增標準材料</option></select></div><div class="col-md-3"><label class="form-label small fw-bold">&nbsp;</label><button class="btn btn-outline-primary w-100" type="button" :disabled="busyId === item.finalBidItemId" @click="updateMapping(item)">{{ selectedMaterial[item.finalBidItemId] === '__NEW__' ? '新增標準材料' : item.mappingStatus === 'Pending' ? '人工對應' : '修改對應' }}</button></div></div>
+          <div v-if="!item.isIgnored" class="row g-2"><div class="col-md-4"><label class="form-label small fw-bold">材料分類</label><select v-model="selectedCategory[item.finalBidItemId]" class="form-select" @change="changeCategory(item)"><option value="">請選擇材料分類</option><option v-for="entry in filters.categories" :key="entry" :value="entry">{{ entry }}</option></select></div><div class="col-md-5"><label class="form-label small fw-bold">標準材料</label><select v-model="selectedMaterial[item.finalBidItemId]" class="form-select" :disabled="!selectedCategory[item.finalBidItemId]"><option :value="null">請選擇標準材料</option><option v-for="material in materialsFor(item)" :key="material.materialId" :value="material.materialId">{{ material.materialName }} ({{ material.unitName }})</option><option value="__NEW__">＋ 新增標準材料</option></select></div><div class="col-md-3"><label class="form-label small fw-bold">&nbsp;</label><button class="btn btn-outline-primary w-100" type="button" :disabled="busyId === item.finalBidItemId" @click="updateMapping(item)">{{ selectedMaterial[item.finalBidItemId] === '__NEW__' ? '新增標準材料' : item.bundleQuantityReview ? '核定材料用量' : item.mappingStatus === 'Pending' ? '人工對應' : '修改對應' }}</button></div></div>
         </div></article>
         <div class="d-flex justify-content-between align-items-center mt-3"><button class="btn btn-outline-secondary btn-sm" :disabled="page <= 1" @click="loadItems(page - 1)">上一頁</button><div class="text-muted small">第 {{ page }} / {{ totalPages }} 頁</div><button class="btn btn-outline-secondary btn-sm" :disabled="page >= totalPages" @click="loadItems(page + 1)">下一頁</button></div>
       </div>
