@@ -697,12 +697,14 @@ namespace 崴正.Services
                                 x
                             ));
 
+                int pendingBundleCount = structuralReviewItems.Count(x => TargetQuantityReview.HistoryPending(x));
                 if (unclassifiedItemCount > 0 ||
                     structuralUnpricedItemCount > 0 ||
-                    invalidQuantityBaselineCount > 0)
+                    invalidQuantityBaselineCount > 0 || pendingBundleCount > 0)
                 {
                     var blockers =
                         new List<string>();
+                    if(pendingBundleCount>0) blockers.Add($"連工帶料實際材料用量待核定 {pendingBundleCount} 筆");
 
                     if (unclassifiedItemCount > 0)
                     {
@@ -1583,6 +1585,8 @@ namespace 崴正.Services
 
             var publishBlockingIssues =
                 new List<string>();
+            int pendingBundleCount=structuralItems.Count(x=>!x.IsIgnored&&TargetQuantityReview.HistoryPending(x));
+            if(pendingBundleCount>0) publishBlockingIssues.Add($"連工帶料實際材料用量待核定 {pendingBundleCount} 筆");
 
             if (unclassifiedItemCount > 0)
             {
