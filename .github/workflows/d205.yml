@@ -1,0 +1,34 @@
+name: D205 isolated history review
+on:
+  push:
+    branches: [test/d205-history-review-20261227]
+    paths:
+      - 'tests/D205HistoryReview/**'
+      - '.github/workflows/d205.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  close-date-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: d205_fixture
+          POSTGRES_USER: d205_fixture
+          POSTGRES_PASSWORD: d205_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U d205_fixture -d d205_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/D205HistoryReview/D205HistoryReview.csproj -c Release
