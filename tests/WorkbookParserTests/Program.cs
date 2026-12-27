@@ -598,7 +598,7 @@ static class UploadParity
                 }
             }
             using var bytes=new MemoryStream();
-            book.SaveAs(bytes);
+            book.SaveAs(bytes, new SaveOptions { EvaluateFormulasBeforeSaving=true });
             var data=bytes.ToArray();
             foreach (bool manual in new[]{false,true})
             foreach (var selected in new[]{names,names[1..]})
