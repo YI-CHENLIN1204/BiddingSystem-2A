@@ -861,3 +861,13 @@
 
 - 使用者再次提出鋼筋連工帶料應納入歷史量，依估算部既有工料定義確認原則：含料且數量代表獨立實際材料物理量者，應納入；純工不納入；未知或可能與其他列重複者待核對，不能僅因「加工」「連工帶料」字樣排除，也不因文字提示直接自動入量。適用兩入口，價格獨立完整保留。
 - D205 測得的人工作業 2000kg 是暫排待核定 200kg 合列的基準，並非完整真值。D206 增設合列已核定為獨立材料場景：期待 2200kg（四筆鋼筋原量3200kg扣純工1000kg），混凝土100m3，價格386000元。另測同一批重複量不入、尚無證據維持待審，避免以同重量直接去重；兩入口一致並保存證據。2200kg 為條件式預期，尚未執行測試或修改產品/DB/部署，D205歷史測量結果不改寫。
+
+
+## D206 — 共用工料核定與連工帶料發布閘門（2026-12-27）
+
+- 隔離分支 `fix/d206-quantity-review-20261227` 基於 D205 `30c80e78173c04a42cd5eec97c892b56678fa92b`。新增 tests/D206QuantityReview/{Program.cs,D206QuantityReview.csproj}、.github/workflows/d206.yml。最終 commit `04bff05caab95dfb5d57886b489d2bcc0b4a5bf4`；CI `52125369112` job `161179570385` SUCCESS，72 實際 assertions，PG16/.NET10 固定隔離 fixture、3原有 nullable warnings。初版 `ea716dac1a6b1db7901f1efdb10e9df82402be34` CI 52125070387/job161178616527 SUCCESS 56；中間 52125337150/job161179469088 FAIL（CS1061/CS1503，摘要誤對匿名投影讀 IsIgnored/FinalBidItem），改用 reviewEntities 後最終成功。無正式DB、部署或合併。
+- 崴正/Services/TargetQuantityReview.cs 新增共用判斷、獨立 ExplicitNote 存在原 SourceEvidenceJson、保存/讀取/清除核定。沿用 D204 charge 候選判斷明示純工及正向合列；不直接放行合列，需選材料類別、正量、單位、結構大項及人工核定。既有未有 ExplicitNote 的 legacy 快照保留原判斷，不解析整列 Note 充當獨立備註、不改寫舊資料。D204 非獨立真實精度，不能把本輪修復推及所有歧義。
+- FinalBidImportService.cs/AnalysisCaseService.cs 入庫快照保存 ExplicitNote；AnalysisCaseService.cs/TwoAPreprocessService.cs 將明示純工排除、未核定合列 Pending、合列人工確認後 Included。歷史仍採草稿核定：MaterialMappingService.cs 拒絕純工普通 mapping，合列需明確 confirmCoreQuantity、正確材料ID及可轉單位，不學通用字典；FinalBidService.cs 及 ProjectManagementService.cs 使用共用歷史判斷，修改工項資料撤銷正向核定、明確排除保存決策，發布前及摘要阻擋未核定合列。價格計價服務、規格及估算模型不改；JSON 擴欄無 Migration。
+- 同 D205 合成六列，歷史一般 mapping 純工兩列拒絕（備註純工仍可能 Auto identity，但零交易），合列普通 mapping 拒絕、錯材料確認拒絕。未核定合列發布拒絕、無有效交易，人工只排材料量後可發布 2000kg/100m3；明確獨立合列核定發布 2200kg/100m3、4有效交易；明確排除重複情境 2000kg/100m3。每案6列386000元、IsIgnored=false；兩獨立1000kg 均保留；重播 operationId 無重複。Reopen 停用交易，原核定再發布 2200kg；再次Reopen 排除200kg再發布2000kg，總價不變。
+- Target 真實 service upload/version/scope：V1 未核定合列 Pending，2000kg/100m3，兩純工 Excluded；V2 token 人工 Rebar 核定後2200kg/100m3；V3 Exclude合列2000kg/100m3；18原始明細、各版386000元。未執行模型 Run 或 HTTP/瀏覽器。人工排除為模擬重複情境，未保存/驗證實際重複列關係或自動推斷重複。
+- 不宣稱可交付：歷史端一般UI尚未實際提供本次合列核定入口（沿用API/service flag），未測 HTTP、UI、廣泛舊測試/真實標單、歷史資料相容性/回滾重播；D200 舊「bundle 不可人工核定」斷言須明確遷移新期望，不直接宣稱舊回歸通過。待偵錯未核定仍可顯示部分量，Run 閘門尚未驗。D207 優先接通歷史審核候選與可操作 UI，明示独立/重複/不明理由及關聯證據，驗證 HTTP、舊/新快照、編輯撤銷核定、全量回歸及防部分量誤導，未合併正式分支。組員87%未核實，估算方法不動。
