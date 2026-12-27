@@ -33,7 +33,9 @@ public static class TenderImportInspectionService
         string? ConfirmedQuantityDecision,
         bool RequiresDetailReview,
         string? ConfirmedDetailDecision,
-        string ExplicitNote
+        string ExplicitNote,
+        string ChargeCandidate,
+        string ChargeReason
     );
 
     public sealed record QuantitySummary(
@@ -96,6 +98,7 @@ public static class TenderImportInspectionService
         var rows = source.Select(item =>
         {
             string category = ClassifyQuantityCandidate(item.ItemName, item.Spec);
+            var charge= TenderChargeEvidence.Classify(item.ItemName,item.Spec,item.ExplicitNote,item.Unit,item.Qty);
 
             string? majorCategory = TenderRowClassification.Effective(item);
             var classification = Research.StandardWorkCandidate.Classify(item,item.ConfirmedMajorCategory);
@@ -162,7 +165,7 @@ public static class TenderImportInspectionService
                 TenderRowClassification.Token(item), classification.WorkName, classification.MajorCategory, classification.State,
                 classification.Reason, item.ConfirmedMajorCategory,
                 TargetQuantityReview.Options(item), item.ConfirmedQuantityDecision,
-                item.RequiresDetailReview, item.ConfirmedDetailDecision, item.ExplicitNote);
+                item.RequiresDetailReview, item.ConfirmedDetailDecision, item.ExplicitNote, charge.Charge, charge.Reason);
         }).ToArray();
 
         QuantitySummary CreateSummary(string type, string label, string unit)
