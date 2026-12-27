@@ -4,6 +4,7 @@ on:
     branches: [fix/d206-quantity-review-20261227]
     paths:
       - 'tests/D206QuantityReview/**'
+      - '崴正/Services/**'
       - '.github/workflows/d206.yml'
   workflow_dispatch:
 permissions:
