@@ -1,0 +1,110 @@
+using System.Globalization;
+using ClosedXML.Excel;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using 崴正.Data;
+using 崴正.Models;
+using 崴正.Services;
+
+// Closure mode acceptance: dedicated disposable CI DB, no production credentials.
+const string conn = "Host=127.0.0.1;Port=5432;Database=d205_fixture;Username=d205_fixture;Password=d205_fixture";
+if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true") throw new InvalidOperationException("Disposable CI fixture only");
+using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(conn).Options);
+int checks = 0;
+void Check(bool ok, string name)
+{
+    if (!ok) throw new InvalidOperationException("FAIL: " + name);
+    checks++;
+    Console.WriteLine("PASS: " + name);
+}
+Check(await db.Database.EnsureCreatedAsync(), "fresh isolated database");
+var now = new DateTime(2026,1,1,0,0,0,DateTimeKind.Utc);
+var kg = new UnitMaster { UnitName="kg",UnitCategory=new UnitCategory {CategoryName="重量",AllowConversion=true},IsBaseUnit=true,ToBaseFactor=1,IsActive=true };
+var material = new MaterialMaster {MaterialName="鋼筋",UnitMaster=kg,MaterialCategory=new MaterialCategory{CategoryName="結構體工程"},IsActive=true};
+var category = new DetectionCategory {MajorCategoryName="結構體工程",DetectionCategoryName="鋼筋",UnitMaster=kg};
+db.AddRange(material,category);
+db.EstimationSettings.Add(new EstimationSetting { SettingsId=1,TopK=8,MinimumSampleCount=5,LowerQuantile=.15m,MedianQuantile=.5m,UpperQuantile=.85m,SimilarityExponent=1,TimeHalfLifeYears=3,
+    MinimumSimilarityScore=0,StructureWeight=25,AreaWeight=30,SiteAreaWeight=10,FloorWeight=15,YearWeight=10,CityWeight=10,AreaDifferenceCutoffRatio=1,SiteAreaDifferenceCutoffRatio=1,GroundFloorPenaltyRatio=.1m,BasementFloorPenaltyRatio=.15m,YearDifferenceCutoffYears=20,UpdatedAt=now });
+await db.SaveChangesAsync();
+db.Add(new DetectionCategoryMaterialMap {MaterialId=material.MaterialId,DetectionCategoryId=category.DetectionCategoryId,CreatedAt=now,UpdatedAt=now});
+
+var m3=new UnitMaster{UnitName="m3",UnitCategory=new UnitCategory{CategoryName="體積",AllowConversion=true},ToBaseFactor=1,IsBaseUnit=true,IsActive=true};
+var concrete=new MaterialMaster{MaterialName="混凝土",UnitMaster=m3,MaterialCategory=material.MaterialCategory,IsActive=true};
+var cc=new DetectionCategory{MajorCategoryName="結構體工程",DetectionCategoryName="混凝土",UnitMaster=m3,IsActive=true};
+db.AddRange(concrete,cc);await db.SaveChangesAsync();
+db.Add(new DetectionCategoryMaterialMap{MaterialId=concrete.MaterialId,DetectionCategoryId=cc.DetectionCategoryId,CreatedAt=now,UpdatedAt=now});
+
+await db.SaveChangesAsync();
+var audit=new AuditLogService(db);var units=new UnitConversionService(db);
+var final=new FinalBidService(db,units,audit);var importer=new FinalBidImportService(db,final,audit);
+var mapping=new MaterialMappingService(db,final,audit);var manager=new ProjectManagementService(db,audit,final);
+var settings=new EstimationSettingsService(db,audit);var sim=new ProjectSimilarityService(db,settings);
+var qs=new DetectionCategoryRangeService(db,sim,settings,units);var ps=new MajorCategoryPriceRangeService(db,sim,settings);
+var analysis=new AnalysisCaseService(db,null!,new TwoAPreprocessService(units),new TwoAQuantityAnalysisService(db,qs,units),ps,audit);
+
+var lines=new[]{
+ ("竹節鋼筋","SD420","kg",1000m,30m,"純材料費"),
+ ("鋼筋綁紮工資","","kg",1000m,8m,""),
+ ("預拌混凝土","3000psi","m3",100m,2500m,"材料費"),
+ ("預拌混凝土","3000psi","m3",100m,600m,"業主供料，僅計工資"),
+ ("鋼筋連工帶料","","kg",200m,40m,""),
+ ("竹節鋼筋","SD420","kg",1000m,30m,"另區獨立材料")
+};
+byte[] Workbook(string tag){
+ using var book=new XLWorkbook();var sheet=book.Worksheets.Add("結構體工程");
+ string[] headers=["項次","工項名稱","規格","單位","數量","單價","複價","工程大項","備註"];
+ for(int i=0;i<headers.Length;i++)sheet.Cell(1,i+1).Value=headers[i];
+ for(int i=0;i<lines.Length;i++){
+    var(n,s,u,q,p,note)=lines[i];int row=i+2;
+    sheet.Cell(row,1).Value=(i+1).ToString();sheet.Cell(row,2).Value=n;sheet.Cell(row,3).Value=s;sheet.Cell(row,4).Value=u;sheet.Cell(row,5).Value=q;sheet.Cell(row,6).Value=p;sheet.Cell(row,7).Value=q*p;sheet.Cell(row,8).Value="結構體工程";sheet.Cell(row,9).Value=note;
+ }
+ book.Worksheets.Add("fixture metadata").Cell(1,1).Value=tag;
+ using var ms=new MemoryStream();book.SaveAs(ms);return ms.ToArray();
+}
+var today=HistoricalCloseDatePolicy.TodayTaiwan;
+var expectedPrice=lines.Sum(x=>x.Item4*x.Item5);
+foreach(bool reviewed in new[]{false,true}){
+ string tag=reviewed?"reviewed":"ordinary";
+ var req=new FinalBidImportRequest{ExcelBytes=Workbook(tag),FileName=tag+".xlsx",ProjectName=tag,ProjectType="住宅",StructureType="RC",City="臺中市",ProjectMonth="",CloseDate=today.AddYears(-1).ToString("yyyy-MM-dd",CultureInfo.InvariantCulture),TotalFloorArea=1000,SiteArea=500,FloorCount=4,BasementFloorCount=0,IncludedSheetNames=["結構體工程"]};
+ var res=importer.Import(req,"fixture");Check(res.Success,"history upload "+tag+" "+res.ErrorMessage);
+ var p=await db.ProjectMasters.SingleAsync(x=>x.ProjectName==tag);int id=p.ProjectId;
+ var rows=await db.FinalBidItems.Where(x=>x.ProjectMasterId==id).OrderBy(x=>x.RowNumber).ToListAsync();
+ Check(rows.Count==6&&rows.Sum(x=>x.Amount)==expectedPrice,"source rows and price "+tag);
+ Check(rows[3].Note==lines[3].Item6,"persisted note "+tag);
+ foreach(var row in rows){
+   int index=row.RowNumber!.Value-2;
+   if(reviewed && index is 1 or 3 or 4){
+      var e=final.ExcludeQuantityHistory(row.FinalBidItemId,"fixture");Check(e.Success,"explicit exclusion row "+row.RowNumber+" "+e.ErrorMessage);continue;
+   }
+   var m=row.ItemName.Contains("鋼筋")?material:concrete;
+   var r=mapping.UpdateMaterialMapping(row.FinalBidItemId,m.MaterialId,"fixture");
+   Console.WriteLine($"D205 MAP {tag} row={row.RowNumber} success={r.Success} error={r.ErrorMessage}");
+   if(!r.Success && index is 0 or 2 or 5){
+     r=mapping.UpdateMaterialMapping(row.FinalBidItemId,m.MaterialId,"fixture",true);
+     Check(r.Success,"explicit core confirmation row "+row.RowNumber+" "+r.ErrorMessage);
+   }
+ }
+ Check(!await db.HistoricalTransactions.AnyAsync(x=>x.ProjectMasterId==id&&!x.IsDeleted),"no Draft quantity transactions "+tag);
+ var operation=Guid.NewGuid();var publish=await manager.PublishHistoryAsync(id,"fixture",operation);
+ Check(publish.Success,"publish "+tag+" "+publish.ErrorMessage);
+ db.ChangeTracker.Clear();
+ var persisted=await db.FinalBidItems.Where(x=>x.ProjectMasterId==id).OrderBy(x=>x.RowNumber).ToListAsync();
+ var tx=await db.HistoricalTransactions.Where(x=>x.ProjectMasterId==id&&!x.IsDeleted).ToListAsync();
+ var byRow=persisted.Select(x=>new {row=x.RowNumber,status=x.MappingStatus,qty=x.Qty,amount=x.Amount,history=tx.Where(t=>t.FinalBidItemId==x.FinalBidItemId).Sum(t=>t.ActualQuantity)}).ToArray();
+ Console.WriteLine("D205 HISTORY "+tag+" "+JsonSerializer.Serialize(byRow));
+ Check(persisted.Count==6&&persisted.Sum(x=>x.Amount)==expectedPrice&&persisted.All(x=>!x.IsIgnored),"source price retained "+tag);
+ Check(byRow[0].history==1000&&byRow[2].history==100&&byRow[5].history==1000,"independent material rows preserved "+tag);
+ Check(byRow[4].history==0,"bundle not automatically admitted "+tag);
+ if(reviewed)Check(byRow[1].history==0&&byRow[3].history==0&&tx.Count==3,"manual exclusion no duplicate quantity, price preserved");
+ var replay=await manager.PublishHistoryAsync(id,"fixture",operation);Check(replay.Success,"idempotent publish "+tag);
+ Check(await db.HistoricalTransactions.CountAsync(x=>x.ProjectMasterId==id&&!x.IsDeleted)==tx.Count,"no replay duplicates "+tag);
+}
+var metadata=new AnalysisCaseMetadataRequest{CaseName="target",ProjectType="住宅",StructureType="RC",City="臺中市",TotalFloorArea=1000,SiteArea=500,FloorCount=4,BasementFloorCount=0,ProjectDate=today};
+var created=await analysis.CreateFromUploadAsync(metadata,Workbook("target"),"target.xlsx",null,"fixture",CancellationToken.None,["結構體工程"]);
+Check(created.Success,"target Excel service upload "+created.ErrorMessage);
+var ac=await db.AnalysisCases.SingleAsync();var v=await db.AnalysisBidVersions.SingleAsync();
+var scope=await analysis.GetVersionQuantityScopeAsync(ac.AnalysisCaseId,v.AnalysisBidVersionId);
+Check(scope.Success,"target scope service");
+Console.WriteLine("D205 TARGET "+JsonSerializer.Serialize(scope.Data,new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+Check(await db.AnalysisBidItems.CountAsync()==6&&await db.AnalysisBidItems.SumAsync(x=>x.Amount)==expectedPrice,"target source price intact");
+Console.WriteLine($"D205 CHARACTERIZATION PASS {checks}; synthetic service calls on disposable PostgreSQL; baseline labor inclusion is reported, not an acceptance criterion.");
