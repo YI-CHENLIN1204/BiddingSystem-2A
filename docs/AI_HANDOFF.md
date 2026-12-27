@@ -1,3 +1,9 @@
+## 2026-12-27 — D204 工料語意與唯讀預檢
+
+- main tests/D204ChargeSemantics/，詳 docs/2A_EXPERIMENT_TRACKER.md b0816e9bca402f2167fad01b5eb124f72ab3f3f3。D202開發48筆23正4錯→32正0錯16待審；新32筆初版16正1錯15待審（基準9正7錯），看過結果後修正版17正0錯15待審，12額外開發邊界PASS。合成非盲標，不能外推真實精度。固定否定詞、變更及衝突待審；D198反事實漏量下降非正式量精度。
+- test/d204-charge-preview-20261227 a75dc4818d495b35166d11087fd7635425a39e24 CI 52120425362 parser/frontend SUCCESS。崴正/Services/TenderChargeEvidence.cs、TenderImportInspectionService.cs、frontend/src/components/WorkbookSheetPicker.vue 顯示唯讀工料候選與理由；124 Python/C# parity、D203/D202/D200/D199/D196/131回歸、npm build PASS；現行數量與價格欄、規則不變，未合併部署或改DB。
+- D205 優先隔離DB驗證兩入口人工對應及核定/發布，統一工料審核契約；明確純工、合列、重複及價格保留，用D198核對。尚未測真實精度、瀏覽器操作、完整HTTP及組員模型。
+
 ## 2026-12-27 — D203 摘要歧義修正
 
 - fix/d203-summary-review-20261227 93a8e2ef809a1833dbaadd2d8604550338bd9ec1，CI 52119389845 parser/frontend SUCCESS，詳 docs/2A_EXPERIMENT_TRACKER.md 0ffb5452851f7e59404f9d1ced090629e312a98d。新增明細／摘要人工確認，Parser 預檢保留具物理量的鋼筋/混凝土合計歧義列，兩入口未決拒絕，人工 Include 才保留價格來源，Exclude 移除；普通摘要維持排除，工料合計仍不自動入材料量。
