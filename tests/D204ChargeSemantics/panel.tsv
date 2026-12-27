@@ -1,0 +1,33 @@
+project	line	family	name	spec	note	unit	qty	linked	charge	include
+G	1	rebar	竹節鋼筋材料費	SD490 D22	單價不包含綁紮人工費	KG	2600	0	material	1
+G	2	rebar	鋼筋彎紮	SD490 D22	本列未含鋼筋材料費	KG	2600	1	labor	0
+G	3	rebar	鋼筋工程	SD420W	非甲供，由承包商自行購料	噸	1.2	0	material	1
+G	4	rebar	鋼筋加工組立	SD420W	非甲供，供料責任依附件	KG	920	0	unknown	0
+G	5	concrete	混凝土材料費	210kgf/cm2	不包括施工費	M3	38	0	material	1
+G	6	concrete	混凝土運送及澆置	210kgf/cm2	本項僅為人工費	M3	38	1	labor	0
+G	7	concrete	混凝土供料及施工	280kgf/cm2	變更後僅工資	M3	12	0	unknown	0
+G	8	concrete	混凝土材料	280kgf/cm2	第二區工資另列	M3	12	0	material	1
+H	1	rebar	鋼筋材料	SD420 D13	不含工資及材料費	KG	870	0	unknown	0
+H	2	rebar	鋼筋材料	SD420 D19	不含材料費及人工費	KG	640	0	unknown	0
+H	3	rebar	鋼筋加工	SD280 D10	不是不含料	KG	500	0	unknown	1
+H	4	rebar	鋼筋工料合一	SD420 D25	獨立樓層	KG	1350	0	bundle	1
+H	5	concrete	混凝土材料價款	4000psi		A	1	0	material	0
+H	6	concrete	預拌混凝土	4000psi	未含澆置人工費	立方米	55	0	material	1
+H	7	concrete	混凝土工程	4000psi	非純工但是否供料不明	M3	20	0	unknown	0
+H	8	concrete	混凝土澆置	4000psi	料由施作廠商供應，本列獨立	M3	20	0	bundle	1
+I	1	rebar	鋼筋材料費	D25 SD420	原數量，改列僅工資	KG	3400	0	unknown	0
+I	2	rebar	鋼筋材料及加工	D25 SD420	實際計價另議	KG	3400	0	unknown	0
+I	3	rebar	鋼筋材料費	D16 SD420W	第一區	KG	830	0	material	1
+I	4	rebar	鋼筋材料費	D16 SD420W	第二區	KG	830	0	material	1
+I	5	concrete	預拌混凝土	350kgf/cm2	不含料但含其他費用	M3	25	0	unknown	0
+I	6	concrete	混凝土材料費	350kgf/cm2	含泵送，工資另計	M3	36	0	material	1
+I	7	concrete	混凝土澆築	350kgf/cm2	不需甲供	M3	14	0	unknown	1
+I	8	concrete	混凝土純料	350kgf/cm2	同第6項材料量	M3	36	1	material	0
+J	1	rebar	鋼筋裁切	SD420 D16	只含工資；不含任何材料費	KG	410	0	labor	0
+J	2	rebar	鋼筋材料費	SD420 D16	非業主供料	KG	410	0	unknown	1
+J	3	rebar	鋼筋材料費	SD420 D22	工資另計於其他分項	KG	1250	0	material	1
+J	4	rebar	鋼筋加工綁紮	SD420 D22	由施工廠商自備鋼筋	KG	770	0	bundle	1
+J	5	concrete	混凝土材料費	3000psi	不包含人工費但須含澆置	M3	28	0	unknown	1
+J	6	concrete	預拌混凝土	3000psi	不計入本次結算	M3	28	0	unknown	0
+J	7	concrete	混凝土供料及施工	3000psi	不含工資	M3	16	0	unknown	1
+J	8	concrete	混凝土澆築工資	3000psi	本列已含原料	M3	16	1	unknown	0
