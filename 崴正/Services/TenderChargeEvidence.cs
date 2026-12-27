@@ -89,6 +89,10 @@ public static class TenderChargeEvidence
         if(Regex.IsMatch(text,@"不含連工帶料|非連工帶料|非純工|純工料|並非不|不是不|不得不"))
             return Out("unknown","complex_negation_review");
         var cleaned=fields.Select(x=>SEPARATE_LABOR.Replace(NOT_OWNER.Replace(NEG_MATERIAL.Replace(NEG_LABOR.Replace(x,""),""),""),"")).ToArray();
+        // D208: a complete explicit labor-only note may explain separately listed material.
+        // Do not strip generic "另列" or override conflicting name/spec evidence.
+        if(Regex.IsMatch(b,@"^(?:本列|本項)?(?:僅|只)(?:含|計)?工(?:資|錢)[,，;；、]材料另(?:列|計)$"))
+            cleaned[2]=Regex.Replace(cleaned[2],@"[,，;；、]材料另(?:列|計)$","");
         string remainder=string.Join("|",cleaned);
         if(UNHANDLED_NEGATION.IsMatch(remainder)) return Out("unknown","unhandled_negation_review");
         if(notOwner&&!ownerMaterial) return Out("unknown","supplier_scope_unconfirmed");
