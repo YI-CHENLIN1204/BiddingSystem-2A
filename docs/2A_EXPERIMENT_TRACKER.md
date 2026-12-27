@@ -871,3 +871,13 @@
 - 同 D205 合成六列，歷史一般 mapping 純工兩列拒絕（備註純工仍可能 Auto identity，但零交易），合列普通 mapping 拒絕、錯材料確認拒絕。未核定合列發布拒絕、無有效交易，人工只排材料量後可發布 2000kg/100m3；明確獨立合列核定發布 2200kg/100m3、4有效交易；明確排除重複情境 2000kg/100m3。每案6列386000元、IsIgnored=false；兩獨立1000kg 均保留；重播 operationId 無重複。Reopen 停用交易，原核定再發布 2200kg；再次Reopen 排除200kg再發布2000kg，總價不變。
 - Target 真實 service upload/version/scope：V1 未核定合列 Pending，2000kg/100m3，兩純工 Excluded；V2 token 人工 Rebar 核定後2200kg/100m3；V3 Exclude合列2000kg/100m3；18原始明細、各版386000元。未執行模型 Run 或 HTTP/瀏覽器。人工排除為模擬重複情境，未保存/驗證實際重複列關係或自動推斷重複。
 - 不宣稱可交付：歷史端一般UI尚未實際提供本次合列核定入口（沿用API/service flag），未測 HTTP、UI、廣泛舊測試/真實標單、歷史資料相容性/回滾重播；D200 舊「bundle 不可人工核定」斷言須明確遷移新期望，不直接宣稱舊回歸通過。待偵錯未核定仍可顯示部分量，Run 閘門尚未驗。D207 優先接通歷史審核候選與可操作 UI，明示独立/重複/不明理由及關聯證據，驗證 HTTP、舊/新快照、編輯撤銷核定、全量回歸及防部分量誤導，未合併正式分支。組員87%未核實，估算方法不動。
+
+
+## D207 — 決標回寫核定UI與新標單數量偵錯閘門（2026-12-28）
+
+- 使用者釐清兩入口術語：決標回寫＝以核定的決標標單建立歷史資料，歷史發布是完成草稿審核後才納入參考；新標單上傳＝供數量／價格異常偵測的觀測資料，不直接寫歷史。兩者共用解析及採計口徑，而非合併功能或估算模型。
+- 隔離分支 `fix/d207-review-ui-20261228` 由 D206 `04bff05caab95dfb5d57886b489d2bcc0b4a5bf4` 建立；最終 commit `8d21d23be98fb76d9980e34b0a3d794d9b1c6531`，CI `52145867947` jobs `161245232602` PG16/.NET10 SUCCESS 89 assertions、`161245232304` frontend npm ci/vue-tsc/Vite build SUCCESS，3既有 nullable warnings。新增 tests/D207ReviewUi/{Program.cs,D207ReviewUi.csproj} 和 .github/workflows/d207.yml；無正式DB、Migration、合併或部署。
+- 崴正/Services/FinalBidQueryService.cs 依 D206 共用歷史排除規則產生數量候選指示，新增 bundleQuantityReview/quantityReviewPending/confirmedQuantityDecision/explicitNote；不再讓已核定合列永遠顯示排除，也不把備註純工的 Auto identity 視為數量候選。frontend/src/views/FinalBidView.vue 新增連工帶料待核定提示、獨立量及不重複確認、沿既有材料對應 API 的 confirmCoreQuantity flag，保留人工只排量價格不變；不新增自動學習或任意放行。無實際 HTTP/瀏覽器按鈕操作測試。
+- 崴正/Services/AnalysisCaseService.cs 新標單 scope 提供 unresolvedBundleCount，數量 Run 對結構體中尚未核定的連工帶料返回 validation 且不寫 Run，價格 Run 獨立原邏輯；frontend/src/views/AnalysisCaseDetailView.vue 顯示原因及停用數量按鈕、提示新增版本重新核定。只阻擋已識別的未核定合列，不是阻擋所有不明工項或非結構 Pending，不修改模型估算方法。
+- D206六列基準、三歷史案及三目標版本回歸，增加實際 GetMappingItems 回傳檢查：待核定合列出現、備註純工不顯示量候選、人工核定後量候選及狀態正確。V1 未核定拒絕數量 Run、DB零 Run，實際價格 Run 成功；V2 核定 2200kg/100m3、解除閘門並成功執行且寫入恰一筆 Quantity Run；V3 人工排除 200kg 後 2000kg/100m3，三版各保留386000元。保留D206歷史重開/重發/無重複等測試。不宣稱模型準確率。
+- 仍待 D208：實際 HTTP/瀏覽器回歸、核定理由及同批重複列連結證據（目前僅人工確認及排除，未自動判重）、舊快照及編輯撤核定驗證、全量 parser 回歸（D200 舊合列不可確認假設須更新）；一般工料未知的待審及非合列排除可逆性亦未擴充。前端編譯與服務層成功不等於瀏覽器驗收。未驗真實標單或組員87%，不部署、不合併。
