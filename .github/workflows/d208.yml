@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - run: dotnet run --project tests/WorkbookParserTests -- --d204 tests/D204ChargeSemantics/parity.tsv
+      - run: dotnet run --project tests/WorkbookParserTests -- --d204 tests/D208Regression/parity-d208.tsv
       - run: dotnet run --project tests/WorkbookParserTests --no-build -- --d203
       - run: dotnet run --project tests/WorkbookParserTests --no-build -- --d202 tests/D202ChargeChallenge/panel.tsv
       - run: dotnet run --project tests/WorkbookParserTests --no-build -- --d200
