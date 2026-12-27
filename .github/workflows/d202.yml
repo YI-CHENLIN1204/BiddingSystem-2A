@@ -1,0 +1,22 @@
+name: D202 challenge
+on:
+  push:
+    branches: [test/d202-challenge-20261227]
+permissions:
+  contents: read
+jobs:
+  challenge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/WorkbookParserTests -- --d202 tests/D202ChargeChallenge/panel.tsv
+      - run: dotnet run --project tests/WorkbookParserTests --no-build -- --d200
+      - run: dotnet run --project tests/WorkbookParserTests --no-build -- --d199
+      - run: dotnet run --project tests/WorkbookParserTests --no-build -- --d196
+      - run: dotnet run --project tests/WorkbookParserTests --no-build
