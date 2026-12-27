@@ -40,6 +40,8 @@ interface InspectionRow {
   confirmedMajorCategory?: string | null
   quantityReviewOptions?: string[]
   confirmedQuantityDecision?: string | null
+  requiresDetailReview?: boolean
+  confirmedDetailDecision?: string | null
 }
 interface QuantitySummary {
   candidateType: CandidateType
@@ -76,7 +78,7 @@ function selectedSettings(): TenderColumnSelection[] {
   return props.modelValue.flatMap(sheetName => {
     const columns = manual.value.find(x=>x.sheetName===sheetName)
     const rows = Object.values(confirmed.value).filter(x=>x.sheetName===sheetName)
-      .map(({rowNumber,rowToken,majorCategory,quantityDecision})=>({rowNumber,rowToken,majorCategory,quantityDecision}))
+      .map(({rowNumber,rowToken,majorCategory,quantityDecision,detailDecision})=>({rowNumber,rowToken,majorCategory,quantityDecision,detailDecision}))
     if (!columns && !rows.length) return []
     return [{...(columns ?? emptyColumns(sheetName)),rowClassifications:rows}]
   })
@@ -86,20 +88,31 @@ function confirmRow(row: InspectionRow, majorCategory: string) {
   const key = rowKey(row)
   const prior=confirmed.value[key]
   const quantityDecision=(majorCategory || row.effectiveMajorCategory)!=='結構體工程' ? undefined : prior?.quantityDecision
-  if (!majorCategory && !quantityDecision) delete confirmed.value[key]
-  else if (row.rowToken) confirmed.value[key] = {sheetName:row.sheetName,rowNumber:row.rowNumber,rowToken:row.rowToken,majorCategory,quantityDecision}
+  if (!majorCategory && !quantityDecision && !prior?.detailDecision) delete confirmed.value[key]
+  else if (row.rowToken) confirmed.value[key] = {sheetName:row.sheetName,rowNumber:row.rowNumber,rowToken:row.rowToken,majorCategory,quantityDecision,detailDecision:prior?.detailDecision}
   publishSettings()
 }
 function confirmQuantity(row: InspectionRow, quantityDecision: string) {
   const key=rowKey(row), prior=confirmed.value[key]
-  if (!quantityDecision && !prior?.majorCategory) delete confirmed.value[key]
-  else if(row.rowToken) confirmed.value[key]={sheetName:row.sheetName,rowNumber:row.rowNumber,rowToken:row.rowToken,majorCategory:prior?.majorCategory ?? '',quantityDecision:quantityDecision || undefined}
+  if (!quantityDecision && !prior?.majorCategory && !prior?.detailDecision) delete confirmed.value[key]
+  else if(row.rowToken) confirmed.value[key]={sheetName:row.sheetName,rowNumber:row.rowNumber,rowToken:row.rowToken,majorCategory:prior?.majorCategory ?? '',quantityDecision:quantityDecision || undefined,detailDecision:prior?.detailDecision}
   publishSettings()
+}
+function confirmDetail(row: InspectionRow, detailDecision: string) {
+  const key=rowKey(row), prior=confirmed.value[key]
+  if (!detailDecision && !prior?.majorCategory && !prior?.quantityDecision) delete confirmed.value[key]
+  else if(row.rowToken) confirmed.value[key]={sheetName:row.sheetName,rowNumber:row.rowNumber,rowToken:row.rowToken,
+    detailDecision:detailDecision || undefined,majorCategory:detailDecision==='Exclude'?'':prior?.majorCategory ?? '',
+    quantityDecision:detailDecision==='Exclude'?undefined:prior?.quantityDecision}
+  publishSettings()
+}
+function canClassify(row: InspectionRow) {
+  return !row.requiresDetailReview || confirmed.value[rowKey(row)]?.detailDecision==='Include'
 }
 function confirmSuggested() {
   for (const row of inspection.value?.rows ?? []) {
-    if (row.rowToken && row.suggestedMajorCategory && ['Candidate','Provisional'].includes(row.classificationState ?? '') && !confirmed.value[rowKey(row)]?.majorCategory) {
-      confirmed.value[rowKey(row)] = {sheetName:row.sheetName,rowNumber:row.rowNumber,rowToken:row.rowToken,majorCategory:row.suggestedMajorCategory,quantityDecision:row.suggestedMajorCategory==='結構體工程'?confirmed.value[rowKey(row)]?.quantityDecision:undefined}
+    if (canClassify(row) && row.rowToken && row.suggestedMajorCategory && ['Candidate','Provisional'].includes(row.classificationState ?? '') && !confirmed.value[rowKey(row)]?.majorCategory) {
+      confirmed.value[rowKey(row)] = {sheetName:row.sheetName,rowNumber:row.rowNumber,rowToken:row.rowToken,majorCategory:row.suggestedMajorCategory,quantityDecision:row.suggestedMajorCategory==='結構體工程'?confirmed.value[rowKey(row)]?.quantityDecision:undefined,detailDecision:confirmed.value[rowKey(row)]?.detailDecision}
     }
   }
   publishSettings()
@@ -327,7 +340,7 @@ function typeName(type: CandidateType) {
           <strong>標準工項及工程大項確認</strong>
           <p class="small text-muted mb-2">系統依工項及規格提出分類建議，施工範圍不足者為暫定；原始分類保留。請核對後逐列選擇，或確認本次所有有建議且尚未確認的明細。歧義及無建議列不會自動改類；純工項仍可計價。已確認 {{ Object.values(confirmed).filter(x=>x.majorCategory).length }} 筆工程大項。<span v-if="props.quantityReview">材料量確認 {{ Object.values(confirmed).filter(x=>x.quantityDecision).length }} 筆；原始數量與價格不變。</span></p>
           <button type="button" class="btn btn-sm btn-outline-primary" @click="confirmSuggested"
-            :disabled="!inspection.rows.some(r=>r.rowToken && r.suggestedMajorCategory && ['Candidate','Provisional'].includes(r.classificationState ?? '') && !confirmed[rowKey(r)]?.majorCategory)">確認全部未確認的分類建議</button>
+            :disabled="!inspection.rows.some(r=>canClassify(r) && r.rowToken && r.suggestedMajorCategory && ['Candidate','Provisional'].includes(r.classificationState ?? '') && !confirmed[rowKey(r)]?.majorCategory)">確認全部未確認的分類建議</button>
         </div>
         <p class="small text-muted mb-1">表格可左右捲動，最右欄為注意事項；可使用下方水平捲軸查看完整內容。</p>
         <div class="table-responsive inspection-scroll" tabindex="0" aria-label="候選明細表，可左右及上下捲動">
@@ -348,7 +361,7 @@ function typeName(type: CandidateType) {
                 <td style="min-width: 220px">
                   <div>{{ row.standardWorkName ?? '尚無標準工項建議' }}</div>
                   <div class="small text-muted">{{ row.suggestedMajorCategory ?? '待確認' }}{{ row.classificationState === 'Provisional' ? '（暫定）' : row.classificationState === 'Review' ? '（需核對）' : '' }}</div>
-                  <select v-if="row.rowToken && inspection.majorCategoryOptions?.length" class="form-select form-select-sm mt-1"
+                  <select v-if="canClassify(row) && row.rowToken && inspection.majorCategoryOptions?.length" class="form-select form-select-sm mt-1"
                     :aria-label="'確認 ' + row.sheetName + ' 第 ' + row.rowNumber + ' 列工程大項'"
                     :value="confirmed[rowKey(row)]?.majorCategory ?? ''"
                     @change="confirmRow(row, ($event.target as HTMLSelectElement).value)">
@@ -358,7 +371,16 @@ function typeName(type: CandidateType) {
                 </td>
                 <td style="min-width: 190px">
                   {{ typeName(row.candidateType) }}
-                  <select v-if="props.quantityReview && row.rowToken && row.quantityReviewOptions?.length && (confirmed[rowKey(row)]?.majorCategory || row.effectiveMajorCategory)==='結構體工程'"
+                  <div v-if="row.requiresDetailReview" class="mt-1">
+                    <label class="small fw-bold text-warning-emphasis">明細／摘要必須確認</label>
+                    <select class="form-select form-select-sm" :aria-label="'確認 '+row.sheetName+' 第 '+row.rowNumber+' 列明細或摘要'"
+                      :value="confirmed[rowKey(row)]?.detailDecision ?? ''" @change="confirmDetail(row, ($event.target as HTMLSelectElement).value)">
+                      <option value="">待確認</option>
+                      <option value="Include">確為獨立工程明細</option>
+                      <option value="Exclude">摘要或重複列，不匯入</option>
+                    </select>
+                  </div>
+                  <select v-if="canClassify(row) && props.quantityReview && row.rowToken && row.quantityReviewOptions?.length && (confirmed[rowKey(row)]?.majorCategory || row.effectiveMajorCategory)==='結構體工程'"
                     class="form-select form-select-sm mt-1" :aria-label="'確認 ' + row.sheetName + ' 第 ' + row.rowNumber + ' 列材料量'"
                     :value="confirmed[rowKey(row)]?.quantityDecision ?? ''" @change="confirmQuantity(row, ($event.target as HTMLSelectElement).value)">
                     <option value="">沿用自動辨識</option>
