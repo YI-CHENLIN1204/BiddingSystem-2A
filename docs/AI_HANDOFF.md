@@ -1,3 +1,9 @@
+## 2026-12-27 — D205 隔離 DB 歷史發布與雙入口審核
+
+- test/d205-history-review-20261227 30c80e78173c04a42cd5eec97c892b56678fa92b，tests/D205HistoryReview/ 和 .github/workflows/d205.yml；詳 docs/2A_EXPERIMENT_TRACKER.md 1b425eb9ed6db1b4c171d6770e6fd6cc7b0d3525。首輪 52121939992 FAIL 經確認 Note 是整列而非獨立備註，修正測試而非產品；最終 52122143054/job161169234209 SUCCESS，32 斷言，隔離 PG16/.NET10。
+- 兩個合成歷史案實際匯入／人工對應／Publish：普通6 Manual，5交易鋼筋3000kg/混凝土200m3（純工各誤入1000kg/100m3）；人工排除兩純工與待核定合列後3交易2000kg/100m3，原6列386000元不變；獨立等量鋼筋保留，Draft無交易，重播operationId不增交易。200kg合列仍未核定、不可當純工確定排除。Target V1 2000kg/200m3，V2 明示Exclude後2000kg/100m3，兩版各6列386000元保留。服務層真DB、非HTTP/瀏覽器或模型Run。
+- 根因 Manual gate／target名稱規則不同，ExplicitNote未獨立存入快照。D206 設計及隔離實作共用核定契約，獨立保存備註、核定及重複證據，明示純工阻止普通 mapping 誤入；合列核定前不放行；保留原價、舊快照、核定歷史及規格；測兩入口、相容性及Reopen/Publish。D205 僅測試/文件，無產品、DB schema、正式資料或部署異動。未重驗組員87%及真實標單精度。
+
 ## 2026-12-27 — D204 工料語意與唯讀預檢
 
 - main tests/D204ChargeSemantics/，詳 docs/2A_EXPERIMENT_TRACKER.md b0816e9bca402f2167fad01b5eb124f72ab3f3f3。D202開發48筆23正4錯→32正0錯16待審；新32筆初版16正1錯15待審（基準9正7錯），看過結果後修正版17正0錯15待審，12額外開發邊界PASS。合成非盲標，不能外推真實精度。固定否定詞、變更及衝突待審；D198反事實漏量下降非正式量精度。
