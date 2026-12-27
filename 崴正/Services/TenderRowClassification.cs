@@ -12,11 +12,12 @@ public sealed class TenderRowClassification
     public string RowToken { get; set; } = "";
     public string MajorCategory { get; set; } = "";
     public string? QuantityDecision { get; set; }
+    public string? DetailDecision { get; set; }
 
     public static string Token(TenderImportRowDto r) =>
         Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new {
             r.SheetName,r.RowNumber,r.ItemCode,r.ItemName,r.Spec,r.Unit,r.Qty,
-            r.UnitPrice,r.Amount,r.Category1,r.Category2,r.Category3,r.SourceEvidenceJson,r.ExplicitNote
+            r.UnitPrice,r.Amount,r.Category1,r.Category2,r.Category3,r.SourceEvidenceJson,r.ExplicitNote,r.RequiresDetailReview
         })));
 
     public static string? Effective(TenderImportRowDto r) =>
@@ -37,8 +38,16 @@ public sealed class TenderRowClassification
                     !lookup.TryGetValue((sheet.SheetName.ToUpperInvariant(),choice.RowNumber),out var row) ||
                     !string.Equals(choice.RowToken,Token(row),StringComparison.Ordinal) ||
                     (!string.IsNullOrWhiteSpace(choice.MajorCategory) && !TwoAScopePolicy.IsKnownMajorCategory(choice.MajorCategory)) ||
-                    (string.IsNullOrWhiteSpace(choice.MajorCategory) && string.IsNullOrWhiteSpace(choice.QuantityDecision)))
+                    (string.IsNullOrWhiteSpace(choice.MajorCategory) && string.IsNullOrWhiteSpace(choice.QuantityDecision) && string.IsNullOrWhiteSpace(choice.DetailDecision)))
                     throw new InvalidDataException("人工工程大項確認與目前明細不符，請重新檢查工作表後確認。");
+                if (!string.IsNullOrWhiteSpace(choice.DetailDecision))
+                {
+                    if (!row.RequiresDetailReview || choice.DetailDecision is not ("Include" or "Exclude") ||
+                        (choice.DetailDecision == "Exclude" && (!string.IsNullOrWhiteSpace(choice.MajorCategory) || !string.IsNullOrWhiteSpace(choice.QuantityDecision))))
+                        throw new InvalidDataException("明細／摘要確認不符合目前來源列。");
+                    row.ConfirmedDetailDecision=choice.DetailDecision;
+                    row.Note += $" | 人工確認明細／摘要：{choice.DetailDecision}";
+                }
                 if (!string.IsNullOrWhiteSpace(choice.MajorCategory))
                 {
                     row.ConfirmedMajorCategory=choice.MajorCategory.Trim();
