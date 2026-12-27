@@ -43,6 +43,8 @@ interface InspectionRow {
   requiresDetailReview?: boolean
   confirmedDetailDecision?: string | null
   explicitNote?: string
+  chargeCandidate?: string
+  chargeReason?: string
 }
 interface QuantitySummary {
   candidateType: CandidateType
@@ -234,6 +236,28 @@ function number(value: number | null | undefined) {
   return new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 3 }).format(value)
 }
 
+function chargeLabel(value?: string) {
+  return ({material:'純材料候選',labor:'純工資候選',bundle:'工料合列候選',unknown:'工料待確認'} as Record<string,string>)[value ?? ''] ?? '尚未判斷'
+}
+function chargeReasonLabel(value?: string) {
+  return ({
+    contract_change_review:'有契約變更或前後版本文字',
+    qualifier_or_uncertain:'有例外或不確定說明',
+    other_charge:'其他費用線索，須核對',
+    other_or_mixed_charge_review:'其他費用或混合工項',
+    multi_charge_negation_review:'同時提及多項否定範圍',
+    complex_negation_review:'複合否定，須核對完整文字',
+    unhandled_negation_review:'否定或另計範圍不明',
+    supplier_scope_unconfirmed:'供料責任尚未確認',
+    labor_with_material_evidence:'工資與含料證據矛盾',
+    conflicting_charge_evidence:'工料證據互相矛盾',
+    labor_charge_evidence:'工資或不含料文字',
+    material_charge_evidence:'材料費或工資另計文字',
+    bundle_charge_evidence:'工料合列或供料施工文字',
+    weak_material_name:'僅有材料名稱線索',
+    insufficient_charge_evidence:'文字不足以判斷工料範圍'
+  } as Record<string,string>)[value ?? ''] ?? '請核對名稱、規格及備註'
+}
 function typeName(type: CandidateType) {
   if (type === 'Rebar') return '鋼筋候選'
   if (type === 'Concrete') return '混凝土候選'
@@ -376,6 +400,7 @@ function typeName(type: CandidateType) {
                 </td>
                 <td style="min-width: 190px">
                   {{ typeName(row.candidateType) }}
+                  <div v-if="row.chargeCandidate" class="small text-muted mt-1"><strong>{{ chargeLabel(row.chargeCandidate) }}</strong><div>{{ chargeReasonLabel(row.chargeReason) }}</div><div>僅供工料核對，不改材料量或價格</div></div>
                   <div v-if="row.requiresDetailReview" class="mt-1">
                     <label class="small fw-bold text-warning-emphasis">明細／摘要必須確認</label>
                     <select class="form-select form-select-sm" :aria-label="'確認 '+row.sheetName+' 第 '+row.rowNumber+' 列明細或摘要'"
