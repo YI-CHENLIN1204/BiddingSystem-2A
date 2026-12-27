@@ -1,3 +1,10 @@
+## 2026-12-28 — D208 明示純工備註、編輯撤核定與解析回歸
+
+- 隔離 `test/d208-parser-regression-20261228` 最終 `ec4a64a06dec7aefe7b757b918ee0f1105774f4d`，CI 52152324213 jobs161265882907 parser SUCCESS（124語意列、D203/D202/D200/D199/D196/default），161265883238 PG16/.NET10 SUCCESS 100 assertions，161265883297 frontend npm/Vite SUCCESS。首輪 CI52152139797 D200 row9 FAIL（兩入口都誤採僅工資備註），PG100與前端PASS。詳 tracker 3113695a5f775d327aa3828a9a87eeaef074da99，tests/D208Regression/、.github/workflows/d208.yml。
+- 崴正/Services/TenderChargeEvidence.cs 修復明示「本列僅工資，材料另列」的窄句型，保留衝突及變更待確認；原始 D204 parity 保持不變，D208版本標註兩列更新，其餘122列不變。tests/WorkbookParserTests/Program.cs 按 D206 新口徑逐列核定前後及6邊界、錯類別/stale token、原量價與 legacy 無獨立備註相容測試。D200 未核定2000/2500kg與32/42m3（只差2個合列）；核定後逐列與合成真值一致。
+- D208 PostgreSQL 驗證決標回寫核定200kg→已發布拒編輯→重開編輯250kg撤正向核定且保留 ExplicitNote→未核定拒發布及零有效交易→重核定2250kg→復原排除2000kg。保留原D207兩入口服務流程。無正式DB、Migration、部署或合併，未改估算模型。
+- D209：Legacy 缺 ExplicitNote 時合成測試確認舊 gate 仍可能納入兩筆備註純工，非已修復歷史；應先隔離重播並設計回溯核定策略，不直接批次改正式DB。實際HTTP／瀏覽器、核定理由/重複列關聯證據及其他不明工料、真實獨立標單精度尚待驗證；組員87%未核實。
+
 ## 2026-12-28 — D207 決標回寫核定UI／新標單上傳數量Run閘門
 
 - 使用者術語澄清：決標回寫（已決標標單建立歷史參考，核定後發布）及新標單上傳（供異常比較的目標標單）共用材料量解析原則，不合併功能或估算模型。
