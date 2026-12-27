@@ -1,3 +1,10 @@
+## 2026-12-27 — D206 共用工料核定與歷史發布閘門
+
+- 隔離 fix/d206-quantity-review-20261227 `04bff05caab95dfb5d57886b489d2bcc0b4a5bf4` 最終 CI 52125369112/job161179570385 SUCCESS 72 assertions，PG16/.NET10；初版 52125070387 56 PASS，中間 52125337150 FAIL（摘要匿名投影 CS1061/CS1503，改用 reviewEntities），最終3既有 nullable warnings。詳 tracker b2d06bd3da09d64eced8225ae4c2a67c4af1e83d。測試 tests/D206QuantityReview/、.github/workflows/d206.yml。
+- 崴正/Services/TargetQuantityReview.cs 共用判斷及核定存原 SourceEvidenceJson，FinalBidImportService/AnalysisCaseService 儲存獨立 ExplicitNote，TwoAPreprocessService 未核定合列 Pending；MaterialMappingService 拒明示純工，一般對應不能放行連工帶料，須人工 confirmCoreQuantity、正量及相容材料/單位，不學字典；FinalBidService/ProjectManagementService 共用歷史排除閘門，未核定合列阻擋發布，明確排除保價、編輯撤正向核定。舊無備註欄快照不回填，無schema migration。
+- 六合成列：純工零交易，獨立合列200kg核定雙入口2200kg/100m3，明確重複排除雙入口2000kg/100m3，原價各386000元；歷史未核定拒發布、Reopen停用、原核定再發布2200、排除後再發布2000、operationId不增交易；Target V1/V2/V3各6列，未核定顯示Pending。人工作業模擬重複，不是自動重複識別，也未證實列間關聯。
+- D207：先接通歷史一般UI合列核定候選（目前僅service/API既有flag，未完整HTTP/瀏覽器驗證），加核定理由及重複列證據，檢查目標未核定時 Run 部分量防護、Legacy 資料與編輯撤銷核定、全量回歸（D200舊禁止合列人工確認預期需更新）。未合併共享分支、未部署、未修改正式DB，未驗真實標單或組員87%／模型Run，不宣稱可交付。
+
 ## 2026-12-27 — D206 前置口徑澄清
 
 - 使用者再次確認鋼筋連工帶料應納入歷史量：含料且代表獨立實際材料物理量者應納入，純工排除，不明或可能重計待核定；不能因加工／連工帶料字樣直接排除，也不直接自動放行。兩入口同口徑、價格獨立完整。D205 2000kg 為暫排待核定合列的實測基準，不是完整真值；D206 若核定200kg合列為獨立實際材料，預期鋼筋2200kg、混凝土100m3、386000元，另測重複、未核定情境。詳 tracker 56920e837c6671ab5956c2bbf9ebaae16628b36e。本次僅決策文件，尚未改程式、DB或部署，未執行新測試。
