@@ -1,6 +1,12 @@
 using ClosedXML.Excel;
 using 崴正.Services;
 
+if (args is ["--d204",var chargeFixture])
+{
+    D204Parity.Run(chargeFixture);
+    return;
+}
+
 if (args is ["--d203"])
 {
     D203Review.Run();
@@ -915,5 +921,33 @@ static class D203Review
             catch(InvalidDataException e) when(e.Message.Contains("與目前明細不符")){}
             Console.WriteLine($"D203 manual={manual} preview=4 unresolved=2 final=3 price=370 combinedQuantityExcluded=true staleRejected=true");
         }
+    }
+}
+
+static class D204Parity
+{
+    public static void Run(string path)
+    {
+        int count=0;
+        foreach(var raw in File.ReadLines(path).Skip(1))
+        {
+            var r=raw.Split('\t');
+            if(r.Length!=11)throw new Exception("D204 parity format");
+            decimal qty=decimal.Parse(r[6],System.Globalization.CultureInfo.InvariantCulture);
+            var d=TenderChargeEvidence.Classify(r[2],r[3],r[4],r[5],qty,r[7]=="1");
+            if(d.Charge!=r[8] || d.Reason!=r[9] || d.Action!=r[10])
+                throw new Exception($"D204 parity mismatch {r[0]}/{r[1]} {d} expected {r[8]}/{r[9]}/{r[10]}");
+            count++;
+        }
+        if(count!=124)throw new Exception("D204 parity count");
+        // Source note affects only the new read-only hypothesis, not legacy quantity or price.
+        var row=new 崴正.Models.TenderImportRowDto{SheetName="明細",RowNumber=2,ItemName="鋼筋材料",Spec="SD420W",
+            ExplicitNote="非業主供料，由包商購料",Unit="KG",Qty=2200,UnitPrice=10,Amount=22000};
+        var before=TenderImportInspectionService.ClassifyQuantityCandidate(row.ItemName,row.Spec);
+        var inspected=TenderImportInspectionService.Build(new[]{row}).Rows.Single();
+        if(inspected.ChargeCandidate!="material"||inspected.ChargeReason!="material_charge_evidence"||
+            inspected.CandidateType!=before||inspected.Qty!=2200||inspected.Amount!=22000)
+            throw new Exception("D204 preview must preserve legacy fields");
+        Console.WriteLine($"D204 C# parity rows={count}, preview candidate={inspected.ChargeCandidate}, legacy={before}, unchanged amount=22000");
     }
 }
