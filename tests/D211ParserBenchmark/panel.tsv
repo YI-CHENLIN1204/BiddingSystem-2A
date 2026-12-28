@@ -1,0 +1,49 @@
+case	line	family	name	spec	note	unit	qty	rate	charge	truth
+G	1	鋼筋	竹節筋交貨	SD420 D16	僅交付鋼筋本體	kg	2400	32	material	include
+G	2	鋼筋	鋼筋下料及成型	SD420 D16	材料由業主提供	kg	2400	7	labor	exclude
+G	3	鋼筋	鋼筋及綁紮	SD420W D19	本區獨立供料與施工	kg	950	47	bundle	include
+G	4	鋼筋	螺紋式鋼筋續接頭	D19	計價按個	個	40	70	unknown	exclude
+G	5	混凝土	預拌砼交貨	280 kgf/cm²	料款	m3	80	2500	material	include
+G	6	混凝土	混凝土打設	280 kgf/cm²	料由甲方備妥，只計施作	m3	80	500	labor	exclude
+G	7	混凝土	混凝土與壓送搗築	3500 PSI	含材料與人員	m3	22	3200	bundle	include
+G	8	混凝土	混凝土補充明細	3500 PSI	第7項數量重複列示	m3	22	3200	material	exclude
+H	1	鋼筋	鋼筋材料費	SD420W	北翼配送	kg	1800	31	material	include
+H	2	鋼筋	鋼筋材料費	SD420W	南翼配送	kg	1800	31	material	include
+H	3	鋼筋	鋼筋裁彎	SD420W	只支付作業人員報酬	kg	3600	8	labor	exclude
+H	4	鋼筋	鋼筋綁紮加工	SD280	含由廠商購置之鋼筋及施作	kg	660	42	bundle	include
+H	5	混凝土	預拌混凝土	2000 PSI	不計澆灌人工費	m3	34	2200	material	include
+H	6	混凝土	混凝土施作費	2000 PSI	本項僅含工錢	m3	34	420	labor	exclude
+H	7	混凝土	混凝土材料費	140 kgf/cm²	數量另列供校核，與第5項同批	m3	34	2200	material	exclude
+H	8	混凝土	預拌混凝土	3000 PSI	原約供料，調整後內容請見契約	m3	12	2400	unknown	review
+I	1	鋼筋	高拉力竹節鋼棒	SD490	純料	kg	1700	38	material	include
+I	2	鋼筋	鋼筋整理	SD490	只為人工費	kg	1700	9	labor	exclude
+I	3	鋼筋	鋼筋材料	SD420W	含工料，整區獨立計量	kg	1200	46	bundle	include
+I	4	鋼筋	鋼筋運抵工地補助	SD420W	僅運輸補償	kg	1200	3	unknown	exclude
+I	5	混凝土	預拌混凝土材料費	4000 PSI	商用供貨	m3	105	2800	material	include
+I	6	混凝土	混凝土泵送費	4000 PSI	單獨泵送設備服務	m3	105	390	labor	exclude
+I	7	混凝土	混凝土含材料及人工	4000 PSI	南區獨立構件	m3	30	3400	bundle	include
+I	8	混凝土	預拌混凝土	4000 PSI	供料方尚待確認	m3	11	2900	unknown	review
+J	1	鋼筋	鋼筋供應	SD280	材料價款	kg	800	29	material	include
+J	2	鋼筋	鋼筋加工費	SD280	加工費不含任何鋼筋材料	kg	800	8	labor	exclude
+J	3	鋼筋	鋼筋工料一式	SD420	鋼筋及人工皆在本列	kg	1350	43	bundle	include
+J	4	鋼筋	鋼筋材料費	SD420	數量為第3項附註重列	kg	1350	31	material	exclude
+J	5	混凝土	結構用混凝土	3500 PSI	僅供應砂石拌合成品	m3	65	2650	material	include
+J	6	混凝土	混凝土灌注	3500 PSI	由業主付款購料，本項工錢	m3	65	400	labor	exclude
+J	7	混凝土	混凝土供應與安裝	3500 PSI	包含本體及施工	m3	14	3100	bundle	include
+J	8	其他	模板工程		連工帶料	平方公尺	300	700	bundle	exclude
+K	1	鋼筋	鋼筋材料	SD420W	鋼筋由本公司買入，施工另計	kg	4200	33	material	include
+K	2	鋼筋	鋼筋結紮	SD420W	不含原料價款	kg	4200	7	labor	exclude
+K	3	鋼筋	鋼筋施工	SD420W	原契約供料，修訂後另議	kg	200	40	unknown	review
+K	4	鋼筋	鋼筋材料	SD280	純材料費	kg	550	30	material	include
+K	5	混凝土	預拌混凝土	3000 PSI	純料	m3	57	2500	material	include
+K	6	混凝土	混凝土人工費	3000 PSI	另有主要材料供貨列	m3	57	500	labor	exclude
+K	7	混凝土	混凝土含泵送及澆置	3500 PSI	另區獨立含料施作	m3	19	3150	bundle	include
+K	8	其他	砂漿材料費		純料	m3	5	600	material	exclude
+L	1	鋼筋	鋼筋本體	SD420	只供料，不含人工	kg	1550	31	material	include
+L	2	鋼筋	鋼筋加工組立	SD420	供應商另收鋼筋料款，本項僅施工	kg	1550	9	labor	exclude
+L	3	鋼筋	鋼筋成品及現場組裝	SD420	材料和人工由同一廠商負責	kg	780	45	bundle	include
+L	4	鋼筋	鋼筋材料	SD420	備選方案，是否購料未定	kg	400	35	unknown	review
+L	5	混凝土	水泥混凝土拌合物	280 kgf/cm²	交貨費，材料價款	m3	110	2600	material	include
+L	6	混凝土	混凝土放料工	280 kgf/cm²	甲方提供全部混凝土	m3	110	450	labor	exclude
+L	7	混凝土	混凝土連工帶料	3500 PSI	獨立部位	m3	25	3300	bundle	include
+L	8	混凝土	混凝土工程	3500 PSI	第7列複列作對帳用	m3	25	3300	unknown	exclude
