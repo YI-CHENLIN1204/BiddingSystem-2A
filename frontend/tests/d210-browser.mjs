@@ -34,7 +34,7 @@ try{
  const bundle=rows.find(x=>x.rowNumber===6)
  assert.equal(bundle.quantityReviewPending,true)
  const map=(row,material,confirm,status=200)=>request('/Estimation/update-material-mapping',{method:'POST',multipart:{finalBidItemId:String(row.finalBidItemId),materialId:String(material.materialId),confirmCoreQuantity:String(confirm)}},status)
- for(const row of rows.filter(x=>[2,4,7].includes(x.rowNumber))) await map(row,row.rowNumber===4?concrete:rebar,true)
+ for(const row of rows.filter(x=>[2,4,7].includes(x.rowNumber))) await map(row,row.rowNumber===4?concrete:rebar,!!row.coreIdentityReview)
  await map(bundle,rebar,false,400)
  await request('/projects/'+hid+'/publish-history',{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()}},400)
  assert.equal((await summary(hid)).historyStatus,'Draft')
