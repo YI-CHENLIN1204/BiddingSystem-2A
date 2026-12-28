@@ -908,3 +908,13 @@
 - 歷史：HTTP multipart 匯入6列386000元、備註純工非數量候選、未核定合列普通 mapping 400、提前 publish 400 且仍 Draft；其他材料列以 HTTP 对應，真實頁面 article 選材料及接受確認，POST mapping 200；發布按鈕由 disabled 轉可用，點擊 publish 200、顯示已納入歷史、合列確認 Rebar、結構價格386000不變。D210 未直接查 DB 交易總量（D208/D209已有服務層實證），初次匯入採 HTTP 而非完整 UI 表單。
 - 新標單：HTTP multipart 建 V1，scope 鋼筋2000kg/混凝土100m3、1未核定，直接 quantity-analysis 400 且零 Run；真實頁面提示且數量按鈕 disabled，點擊價格異常產 Run。真實瀏覽器新增版本、選 XLSX、選工作表、按 inspect、選第6列 Rebar、提交 v2 200；scope 鋼筋2200kg/混凝土100m3、零未核定、6列386000元，V1仍待核定；點擊數量估算返回200、顯示已保存、零 pageerror。非組員87%或真值獨立精度驗證。
 - D211 建議集中解析實際準確率：凍結獨立人工標註集，分欄位/工項家族/工料/採計、逐案數量誤差及待審比例；可用獲授權的真實原檔或公開/合成資料分開記錄，不能用受控回歸代替真實精度。另有歷史重播 API/UI、原欄位證據、核定理由及重複列關聯缺口，未自動判重。不調整組員估算模型，不部署、不改正式DB、無Migration或合併。
+
+
+## D211 — 固定合成挑戰集、解析及 TF-IDF 實測（2026-12-28）
+
+- 隔離 `test/d211-parser-benchmark-20261228` 由 D210 ca5070f8a11b6d426a349b22781f7eba95f9d6e8 建立，先凍結 tests/D211ParserBenchmark/panel.tsv 48列、6案G–L、3欄位排列，commit 2b0d8674e7ee805d9e6a65466aa9a23be44cc4f1；自建合成情境及作者標籤，非工程師獨立真值、非隨機實際樣本，不限於過往規則已通過句型。預期字段及工料/採計分開，24 include/20 exclude/4 review。未使用新集調整產品規則。
+- tests/D211ParserBenchmark/{Program.cs,D211ParserBenchmark.csproj,metrics.py}、.github/workflows/d211.yml，commit `cc206266511845879b5178a4e003588723bfa264`，CI 52267816213/job161637052700 SUCCESS（PG16/.NET10，10程序驗證，實際6案各8列匯入）artifact d211-benchmark ID18038975918，逐列 JSON 及 metrics 日誌。執行成功不等於精度達標。實際 TenderExcelParser、AnalysisCaseService.CreateFromUploadAsync/GetVersionQuantityScopeAsync，無估算 Run。字段名稱/規格/單位/數量/單價/複價/備註各48/48、全欄位48/48；僅三種受控排列，不外推。D211只測新標單 scope，決標歷史發布須另作此 panel 同口徑回歸。
+- 工料標籤（含unknown）28/48=58.33%；22有明確 charge 判斷、21正確1錯（bundle→material），26 unknown（其中7真unknown、19是有真值的工料未辨識），不直接以 unknown 算錯漏量。採計：24應納入中17正確含量、6 Pending、1錯排除；20不應納入中6正確Excluded、2 Pending、12錯誤Included；4應待審全部錯誤Included。合計23正確明確採計、8 Pending、17非預期決策（12多算、4未知放行、1錯排），48未消失。24應納入中17有正確family預覽候選、21有正確人工選項，非純材料身份精度。各案各材料觀測與已知真值差 -25%~+135.29%，包含未知放行量，不可用此數值稱模型誤差。逐列漏/多、未知量分開，不能互相抵消。
+- 核心缺口：TenderChargeEvidence 回 unknown 並非一律 Pending，TargetQuantityReview.Effective 在一般未知時回 null，TwoAPreprocessService 仍可能靠名稱包含材料就 Included；合列未被識別、重複參考列、施工與運輸語意、SD490身份候選及非核心模板出現缺口。下一階段以安全採計閘門和精準語意/身份候選為主，不可一律把所有 unknown排除或自動納入，不可把全部unknown當已解決；先確定真純料召回率及人審負擔的權衡。
+- TF-IDF 固定字元2/3gram、cosine 類別最近鄰，僅 D202 先前40個確定 charge 訓練，正規化文字與新集完全重複0；僅26 rule unknown 且全字段相符的列做候選，強制Top1 9正17錯；預先固定score≥.35及margin≥.10僅3建議3正0錯（3/26覆蓋11.54%，樣本太少，非可靠精度），其一H7為重複列，正確 charge=material 並不代表可採計。決策：不將 TF-IDF 用於自動放行，最多研究待審提示；保留固定 panel 做開發比較，下一輪新獨立樣本避免測試集過擬合。
+- D212：優先修正 charge unknown 且有高風險證據仍直接Included的閘門，分開身份、工料及實際數量證據；以D211固定基準比較 false include/unknown release、eligible recall、pending、逐案量差，再做新留出集及歷史入口實證。資料缺口：授權真實／公開原檔與外部工程師標註尚未完成；未改產品碼、估算模型、正式DB、Migration、合併或部署，組員87%未核實。
