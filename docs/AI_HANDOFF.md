@@ -1,3 +1,10 @@
+## 2026-12-28 — D209 歷史標單唯讀重播及核定回溯
+
+- 隔離 test/d209-legacy-replay-20261228 commit `9ceb33053916e80eb6f089331d9e16fa03787ffc` CI 52213593122 jobs161462941409 legacy PG16/.NET10 SUCCESS31 assertions、161462941799 D208 SUCCESS100、161462941629 parser SUCCESS、161462941634 frontend SUCCESS；詳 tracker eede8fafa93a1820efddb41fde9d633f8fc6d086、tests/D209LegacyReplay/、.github/workflows/d209.yml。
+- 崴正/Services/LegacyHistoryReplay.cs 純唯讀 advisory，原始 .xlsx、SHA256、明確選表、同案完整唯一列坐標及工項/分類/規格/單位/量價逐欄比對，任一不符即停止，不採舊整列Note，不重播人工列決策。依新版規則產生純工排除、合列核定、材料或未知候選；既有獨立備註、決策、ignored不自動改。ProjectMaster/AnalysisBidVersion對應模型只存檔名hash不存原檔本體，缺原檔/雜湊不可自動回溯；來源欄位特別是備註欄仍須人工核實（hash/列比對不是欄位證明）。尚無 API/UI/回填或migration。
+- 合成六列模擬 legacy（刻意去掉ExplicitNote、種舊Manual映射）實際發布3000kg/200m3；唯讀報告兩純工排除、一合列待核定，量價、歷史交易、Approved不變。測試專用人工回補獨立備註：重開停用歷史、未核定阻擋、確認獨立200kg後發布2200kg/100m3，4有效交易，原價386000元。原檔不符/缺檔/缺hash/漏列/量修改等反例PASS。不是實際歷史標單回補或真實精度。
+- D210 優先補完實際 HTTP/瀏覽器端到端驗收（D207後多輪延後），再接人工回溯介面、來源欄位證據、核定理由及重複列關聯，獨立標單真值驗證；不調整估算算法，組員87%未核實。無正式DB、部署或合併。
+
 ## 2026-12-28 — D208 明示純工備註、編輯撤核定與解析回歸
 
 - 隔離 `test/d208-parser-regression-20261228` 最終 `ec4a64a06dec7aefe7b757b918ee0f1105774f4d`，CI 52152324213 jobs161265882907 parser SUCCESS（124語意列、D203/D202/D200/D199/D196/default），161265883238 PG16/.NET10 SUCCESS 100 assertions，161265883297 frontend npm/Vite SUCCESS。首輪 CI52152139797 D200 row9 FAIL（兩入口都誤採僅工資備註），PG100與前端PASS。詳 tracker 3113695a5f775d327aa3828a9a87eeaef074da99，tests/D208Regression/、.github/workflows/d208.yml。
