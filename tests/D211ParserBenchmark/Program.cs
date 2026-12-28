@@ -89,7 +89,7 @@ foreach(var group in panel.GroupBy(x=>x[0])){
    string? Value(string k)=>sc.ValueKind==JsonValueKind.Object&&sc.TryGetProperty(k,out var t)&&t.ValueKind==JsonValueKind.String?t.GetString():null;
    decimal? n=sc.ValueKind==JsonValueKind.Object&&sc.GetProperty("normalizedQuantity").ValueKind==JsonValueKind.Number?sc.GetProperty("normalizedQuantity").GetDecimal():null;
    results.Add(new {Case=x[0],Line=x[1],Family=x[2],Name=x[3],Spec=x[4],Note=x[5],Unit=x[6],Qty=Num(x[7]),Rate=Num(x[8]),Charge=x[9],Truth=x[10],
-       Fields=fields,Found=actual!=null,PredCharge=pred?.Charge,Reason=pred?.Reason,Status=Value("status")??"Blocked",Detection=Value("detectionCategory"),Normalized=n,UnitStatus=Value("unitNormalizationStatus")});
+       Fields=fields,Found=actual!=null,PredCharge=pred?.Charge,Reason=pred?.Reason,PreviewCandidate=actual==null?null:TenderImportInspectionService.ClassifyQuantityCandidate(actual.ItemName,actual.Spec),ReviewOptions=actual==null?Array.Empty<string>():TargetQuantityReview.Options(actual),Status=Value("status")??"Blocked",Detection=Value("detectionCategory"),Normalized=n,UnitStatus=Value("unitNormalizationStatus")});
  }
 }
 Check(results.Count==48,"all frozen rows counted including failures");
