@@ -1,3 +1,10 @@
+## 2026-12-28 — D210 真實 HTTP／瀏覽器整合驗收
+
+- 隔離 test/d210-browser-20261228 commit `ca5070f8a11b6d426a349b22781f7eba95f9d6e8` CI 52220908983/job161486370692 SUCCESS 實際日誌 D210 HTTP BROWSER PASS；artifact d210-browser-evidence ID18019947420（3畫面截圖，795620 bytes），詳 tracker 4b2c4f6cbbc9d48ccd29df16b30612f34f18ea9b。tests/D210BrowserFixture/、frontend/tests/d210-browser.mjs、.github/workflows/d210.yml；PG16、真實 ASP.NET/Vue build、Playwright Chromium loopback standalone、E04五歷史案種子。無產品碼、估算模型、正式DB、Migration或共享分支合併部署。
+- 決標回寫：HTTP匯入6列386000元、備註純工非量候選，普通合列 mapping及提前發布均400；其餘材料 HTTP對應，瀏覽器選鋼筋並接受核定、mapping200、發布按鈕解除 disabled，點發布200且顯示已納入，價格386000、Rebar決策正確。未直接查D210歷史DB總量（D208/209服務DB已驗），初次匯入不是UI操作。
+- 新標單：HTTP V1 2000kg/100m3、1未核定，quantity-analysis400零Run，UI提示/禁用數量，點價格產Run；瀏覽器新增版本、選Excel/工作表、inspect及第6列Rebar確認，V2 2200kg/100m3及6列386000，V1仍待核定；點數量分析200並顯示保存，零pageerror。只驗合成管線，不是模型準確率或組員87%驗收。
+- D211：集中獨立解析準確率，凍結人工標註、欄位/材料身份/工料/採計及逐案總量誤差、待審比例，公開/合成/授權真實分離；歷史唯讀重播 API/UI、備註欄來源證據、核定理由和重複列關聯仍待完成。不直接改正式資料或估算模型。
+
 ## 2026-12-28 — D209 歷史標單唯讀重播及核定回溯
 
 - 隔離 test/d209-legacy-replay-20261228 commit `9ceb33053916e80eb6f089331d9e16fa03787ffc` CI 52213593122 jobs161462941409 legacy PG16/.NET10 SUCCESS31 assertions、161462941799 D208 SUCCESS100、161462941629 parser SUCCESS、161462941634 frontend SUCCESS；詳 tracker eede8fafa93a1820efddb41fde9d633f8fc6d086、tests/D209LegacyReplay/、.github/workflows/d209.yml。
