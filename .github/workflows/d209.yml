@@ -1,0 +1,85 @@
+name: D209 legacy replay
+on:
+  push:
+    branches: [test/d209-legacy-replay-20261228]
+permissions:
+  contents: read
+jobs:
+  parser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/WorkbookParserTests -- --d204 tests/D208Regression/parity-d208.tsv
+      - run: dotnet run --project tests/WorkbookParserTests --no-build -- --d203
+      - run: dotnet run --project tests/WorkbookParserTests --no-build -- --d202 tests/D202ChargeChallenge/panel.tsv
+      - run: dotnet run --project tests/WorkbookParserTests --no-build -- --d200
+      - run: dotnet run --project tests/WorkbookParserTests --no-build -- --d199
+      - run: dotnet run --project tests/WorkbookParserTests --no-build -- --d196
+      - run: dotnet run --project tests/WorkbookParserTests --no-build
+  historical-edit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: d208_fixture
+          POSTGRES_USER: d208_fixture
+          POSTGRES_PASSWORD: d208_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U d208_fixture -d d208_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/D208Regression/D208Regression.csproj -c Release
+  legacy-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: d209_fixture
+          POSTGRES_USER: d209_fixture
+          POSTGRES_PASSWORD: d209_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U d209_fixture -d d209_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/D209LegacyReplay/D209LegacyReplay.csproj -c Release
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run build
