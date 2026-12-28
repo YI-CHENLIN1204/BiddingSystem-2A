@@ -899,3 +899,12 @@
 - 新增 崴正/Services/LegacyHistoryReplay.cs（純唯讀 advisory、尚未接 API/UI、無自動 DB 寫入）；僅 native .xlsx，SHA256 正確、同案及來源坐標、明確工作表集合、唯一列坐標/完整列集合、名稱/規格/單位/工項碼/原分類/量價複價逐欄相同才給 CandidatesOnly。來源列與快照任一不符即整案停止；拒帶舊人工列決策的 parser 選項、不再用舊 Note。依原檔重新解析備註給 ReviewExclude/ReviewBundle/ReviewMaterial/ReviewUnknown 等候選；既有獨立備註、人工核定及 ignored 狀態保留，不自動授權納入/排除。原本人工欄位設定與正確備註欄仍需獨立核實，hash+row fields 不證明備註欄選對；不支援自動回填、批次修正及其他檔型。
 - tests/D209LegacyReplay/{Program.cs,D209LegacyReplay.csproj}、.github/workflows/d209.yml：六合成列模擬舊快照（測試直接移除 ExplicitNote、種入舊 Manual 狀態，不是真實 DB）。實際隔離發布得鋼筋3000kg/混凝土200m3；唯讀重播依序 ReviewMaterial,ReviewExclude,ReviewMaterial,ReviewExclude,ReviewBundle,ReviewUnknown；未寫入快照/歷史交易、狀態 Approved 不變。11類邊界含缺原檔、錯檔、缺hash、錯sheet、舊人工決策、漏列、重複座標、缺座標、量修改、整列Note不可信、既有決策／空獨立備註。測試重開後歷史停用，明確 fixture-only 回補正確獨立備註（不是提供正式 backfill API），未核定連工帶料拒發布及零交易；人工核定後重新發布2200kg/100m3、4有效交易、原始386000元不變。差異為合成特意設置，不代表真實資料誤差/模型87%。
 - D210 優先：實際 HTTP/瀏覽器端對端驗證 D207/D208（已多輪延後），再設計歷史重播可審核介面、欄位證據及核定/關聯理由、回填相容性和回滾，獨立標單真值與解析指標；目前無正式DB、Migration、部署、合併、實際舊標單回補或估算算法變更。
+
+
+## D210 — 實際 HTTP 與 Chromium 端到端驗收（2026-12-28）
+
+- 隔離分支 `test/d210-browser-20261228` 由 D209 9ceb33053916e80eb6f089331d9e16fa03787ffc 建立，最終 commit `ca5070f8a11b6d426a349b22781f7eba95f9d6e8`，CI 52220908983/job161486370692 SUCCESS，實際日誌 D210 HTTP BROWSER PASS。證據 artifact d210-browser-evidence ID18019947420（795620 bytes；歷史核定、待核定、核定後畫面）；非正式部署。
+- tests/D210BrowserFixture/{Program.cs,D210BrowserFixture.csproj} 產三份六列合成 XLSX；既有 E04RecoveryFixture 建立5個已核定歷史案/10有效交易，額外兩入口測試用標單。frontend/tests/d210-browser.mjs、.github/workflows/d210.yml 真實 ASP.NET Core、Vue production build、PostgreSQL16、Playwright1.56.1 headless Chromium，以 loopback standalone InteractiveDemo、無外部1D及正式DB啟動。測試腳本按 coreIdentityReview 決定非合列 confirm flag，不修改產品程式/估算算法。
+- 歷史：HTTP multipart 匯入6列386000元、備註純工非數量候選、未核定合列普通 mapping 400、提前 publish 400 且仍 Draft；其他材料列以 HTTP 对應，真實頁面 article 選材料及接受確認，POST mapping 200；發布按鈕由 disabled 轉可用，點擊 publish 200、顯示已納入歷史、合列確認 Rebar、結構價格386000不變。D210 未直接查 DB 交易總量（D208/D209已有服務層實證），初次匯入採 HTTP 而非完整 UI 表單。
+- 新標單：HTTP multipart 建 V1，scope 鋼筋2000kg/混凝土100m3、1未核定，直接 quantity-analysis 400 且零 Run；真實頁面提示且數量按鈕 disabled，點擊價格異常產 Run。真實瀏覽器新增版本、選 XLSX、選工作表、按 inspect、選第6列 Rebar、提交 v2 200；scope 鋼筋2200kg/混凝土100m3、零未核定、6列386000元，V1仍待核定；點擊數量估算返回200、顯示已保存、零 pageerror。非組員87%或真值獨立精度驗證。
+- D211 建議集中解析實際準確率：凍結獨立人工標註集，分欄位/工項家族/工料/採計、逐案數量誤差及待審比例；可用獲授權的真實原檔或公開/合成資料分開記錄，不能用受控回歸代替真實精度。另有歷史重播 API/UI、原欄位證據、核定理由及重複列關聯缺口，未自動判重。不調整組員估算模型，不部署、不改正式DB、無Migration或合併。
