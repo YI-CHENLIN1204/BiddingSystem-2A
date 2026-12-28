@@ -1,3 +1,10 @@
+## 2026-12-28 — D211 固定挑戰集實測及 TF-IDF 比較
+
+- 隔離 test/d211-parser-benchmark-20261228 commit `cc206266511845879b5178a4e003588723bfa264` CI 52267816213/job161637052700 SUCCESS，artifact d211-benchmark ID18038975918（逐列JSON/metrics），詳 tracker fa3856f2deb5b5a34a2965aa1472696f03169df3。tests/D211ParserBenchmark/、.github/workflows/d211.yml；先凍結panel 2b0d8674e7ee805d9e6a65466aa9a23be44cc4f1。自建合成48列/6案/3排列、作者標籤非工程師獨立真值，未調產品規則。
+- 實際新版解析/AnalysisCaseService 新標單 scope：七字段各48/48，6案匯入成功。工料28/48（包含7真unknown），26預測unknown、22明確（21正1錯）。24應納入：17正確、6待審、1錯排；20應排除：6正確、2待審、12錯納入；4應待審全部Included。總23明確正確、8待審、17非預期決策，非真實精度。24應納入中17正確family候選、21有人工選項；逐案材料量對已知真值差-25%至+135.29%含未知放行量，非組員模型誤差。
+- 核心缺口：工料unknown未必阻擋數量採計，名稱材料候選仍可能放行，含施工/運輸、重複參考、契約變更及未知供料；識別不充分的合列亦漏算；SD490與非核心模板待改善。TF-IDF訓練僅舊D202確定charge 40列，與新集完全相同文字0；26 rule unknown強制Top1 9正17錯，固定cosine .35/margin .10僅3建議3正0錯，覆蓋3/26；H7 charge正確但重複不得採計。不啟用自動放行。
+- D212：先治理unknown高風險放行、保持真材料召回及核定途徑，重測D211同集並增加新留出及歷史入口測試；不以全排除解決。仍缺獨立真實/公開標單及工程師標註、歷史重播API/UI等，無正式DB、估算模型、Migration、合併部署變更。
+
 ## 2026-12-28 — D210 真實 HTTP／瀏覽器整合驗收
 
 - 隔離 test/d210-browser-20261228 commit `ca5070f8a11b6d426a349b22781f7eba95f9d6e8` CI 52220908983/job161486370692 SUCCESS 實際日誌 D210 HTTP BROWSER PASS；artifact d210-browser-evidence ID18019947420（3畫面截圖，795620 bytes），詳 tracker 4b2c4f6cbbc9d48ccd29df16b30612f34f18ea9b。tests/D210BrowserFixture/、frontend/tests/d210-browser.mjs、.github/workflows/d210.yml；PG16、真實 ASP.NET/Vue build、Playwright Chromium loopback standalone、E04五歷史案種子。無產品碼、估算模型、正式DB、Migration或共享分支合併部署。
