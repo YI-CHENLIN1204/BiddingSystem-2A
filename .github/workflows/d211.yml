@@ -1,0 +1,37 @@
+name: D211 frozen parser benchmark
+on:
+  push:
+    branches: [test/d211-parser-benchmark-20261228]
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: d211_fixture
+          POSTGRES_USER: d211_fixture
+          POSTGRES_PASSWORD: d211_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U d211_fixture -d d211_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/D211ParserBenchmark -c Release -- tests/D211ParserBenchmark/panel.tsv /tmp/d211-result.json
+      - run: python3 tests/D211ParserBenchmark/metrics.py /tmp/d211-result.json tests/D202ChargeChallenge/panel.tsv | tee /tmp/d211-metrics.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d211-benchmark
+          path: |
+            /tmp/d211-result.json
+            /tmp/d211-metrics.log
