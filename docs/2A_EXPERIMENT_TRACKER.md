@@ -890,3 +890,12 @@
 - 最終 commit `ec4a64a06dec7aefe7b757b918ee0f1105774f4d`，CI 52152324213：parser job161265882907 SUCCESS（124列版本化語意、D203/D202/D200/D199/D196及預設解析套件），PG16/.NET10 job161265883238 SUCCESS 100 assertions，frontend job161265883297 SUCCESS。既有 nullable 警告。D200 合成10列：未核定前鋼筋2000/2500kg、混凝土32/42m3，差異僅2筆等待人工核定合列；核定後逐列與真值一致，原量價不變。不是實際工程標單精度。
 - tests/D208Regression/{Program.cs,D208Regression.csproj}、.github/workflows/d208.yml：保留 D207 服務/DB 回歸，新增已核定200kg合列不得直接編輯；重開後改250kg清除正向核定、保留 ExplicitNote、未核定發布拒絕及零有效交易；重新確認後2250kg（僅增50），復原後排除測試仍維持2000kg，未新增正式資料或修改估算模型。
 - Legacy 用合成 FinalBidItem 不帶 ExplicitNote 作相容性測試，確認舊快照仍沿用既有判斷，包括兩筆僅工備註舊歷史 gate 仍可能算入；不能視為已修復歷史資料。下一步 D209：先以隔離資料重播／核定舊快照及記錄回溯策略，避免未經人工核准回填或改正式DB；接續實際HTTP/瀏覽器、核定理由與重複列關聯證據、一般未知工料閘門與真正獨立標單驗證。未驗實際歷史資料、真實解析準確率或組員87%，無正式合併/部署/Migration。
+
+
+## D209 — 舊決標標單唯讀重播與核定回溯（2026-12-28）
+
+- 隔離分支 `test/d209-legacy-replay-20261228` 由 D208 ec4a64a06dec7aefe7b757b918ee0f1105774f4d 建立，commit `9ceb33053916e80eb6f089331d9e16fa03787ffc`，CI 52213593122 四 jobs SUCCESS：161462941409 legacy-replay 31 assertions (PG16/.NET10)，161462941799 D208 100 assertions，161462941629 parser（D208全套），161462941634 frontend build。已讀取實際日誌；既有 nullable 警告。
+- 依程式碼，ProjectMaster/AnalysisBidVersion 儲存來源檔名及 SHA256、FinalBidItem 儲存來源列及明細，對應模型未儲存工作簿位元組；TenderNumericEvidence 只含選定量價細胞證據，不含獨立備註。不能用舊整列 Note 當備註，也不能依來源檔名重新匹配。無原檔/無雜湊則停止，不推論歷史資料已修正。
+- 新增 崴正/Services/LegacyHistoryReplay.cs（純唯讀 advisory、尚未接 API/UI、無自動 DB 寫入）；僅 native .xlsx，SHA256 正確、同案及來源坐標、明確工作表集合、唯一列坐標/完整列集合、名稱/規格/單位/工項碼/原分類/量價複價逐欄相同才給 CandidatesOnly。來源列與快照任一不符即整案停止；拒帶舊人工列決策的 parser 選項、不再用舊 Note。依原檔重新解析備註給 ReviewExclude/ReviewBundle/ReviewMaterial/ReviewUnknown 等候選；既有獨立備註、人工核定及 ignored 狀態保留，不自動授權納入/排除。原本人工欄位設定與正確備註欄仍需獨立核實，hash+row fields 不證明備註欄選對；不支援自動回填、批次修正及其他檔型。
+- tests/D209LegacyReplay/{Program.cs,D209LegacyReplay.csproj}、.github/workflows/d209.yml：六合成列模擬舊快照（測試直接移除 ExplicitNote、種入舊 Manual 狀態，不是真實 DB）。實際隔離發布得鋼筋3000kg/混凝土200m3；唯讀重播依序 ReviewMaterial,ReviewExclude,ReviewMaterial,ReviewExclude,ReviewBundle,ReviewUnknown；未寫入快照/歷史交易、狀態 Approved 不變。11類邊界含缺原檔、錯檔、缺hash、錯sheet、舊人工決策、漏列、重複座標、缺座標、量修改、整列Note不可信、既有決策／空獨立備註。測試重開後歷史停用，明確 fixture-only 回補正確獨立備註（不是提供正式 backfill API），未核定連工帶料拒發布及零交易；人工核定後重新發布2200kg/100m3、4有效交易、原始386000元不變。差異為合成特意設置，不代表真實資料誤差/模型87%。
+- D210 優先：實際 HTTP/瀏覽器端對端驗證 D207/D208（已多輪延後），再設計歷史重播可審核介面、欄位證據及核定/關聯理由、回填相容性和回滾，獨立標單真值與解析指標；目前無正式DB、Migration、部署、合併、實際舊標單回補或估算算法變更。
